@@ -482,6 +482,7 @@ function showSeeds() {
 let arrows = [];
 let bowCooldown = 0;
 let bloo, enemies, shots, area, climb, last = 0;
+let seedDrops = [];
 
 function say(message) { if (status.textContent !== message) status.textContent = message; }
 function reset() {
@@ -493,6 +494,7 @@ function reset() {
   climb = null;
   shots = [];
   arrows = [];
+  seedDrops = [];
   bowCooldown = 0;
   enemies = enemySpawns.map((spawn,index) => ({...spawn,maxHP:spawn.bean ? beanMaxHP : spawn.cookie ? 100 : spawn.egg ? 50 : 20,hp:spawn.bean ? beanMaxHP : spawn.cookie ? 100 : spawn.egg ? 50 : 20,homeX:spawn.x,homeY:spawn.y,cooldown:.6+index%3*.35,flash:0}));
   bloo.hp = maxHP;
@@ -533,10 +535,8 @@ function hurt(message,baseDamage = peaDamage,source = null,from = source,melee =
     const reflected = baseDamage*.3;
     if (source === onion) hitOnion(reflected,bloo.x,bloo.y,true);
     else if (source === muffin) hitMuffin(reflected,false,true);
-    else {
-      const reward = damageEnemy(source,reflected);
-      if (reward) awardSeeds(reward);
-    }
+    else if (source === titan) damageTitan(reflected/.6,false);
+    else damageEnemy(source,reflected);
   }
   if (!damage) {
     if (blocked) say(shield.name+' blockerade träffen!');
@@ -766,7 +766,7 @@ function saveGame() {
     world:{area,bloo:{...bloo,guard:false,swing:0},onion:onion && {...onion},
       titan:titan && {...titan,balls:titan.balls.map(ball=>({...ball}))},
       muffin:muffin && {...muffin,sprinkles:muffin.sprinkles.map(drop => ({...drop}))},
-      enemies:enemies.map(enemy => ({...enemy})),climb:climb && {...climb},bowCooldown}};
+      enemies:enemies.map(enemy => ({...enemy})),seedDrops:[...seedDrops],climb:climb && {...climb},bowCooldown}};
   try {
     localStorage.setItem(accountsKey,JSON.stringify({activeGame,games}));
     return true;
@@ -785,6 +785,7 @@ function loadGame(id) {
       (world.area !== 'muffin' || world.muffin) && (world.area !== 'boss' || world.onion)) {
     const newEnemies = enemies;
     ({area,bloo,onion,enemies,climb,bowCooldown} = world);
+    seedDrops = Array.isArray(world.seedDrops) ? [...world.seedDrops] : [];
     bloo = {...bloo,daggerFollowup:0};
     enemies = enemies.filter(enemy => enemy.area !== 'counter').map(enemy => ({...enemy}));
     if (area === 'counter' && !climb && !canMove(bloo.x,bloo.y)) Object.assign(bloo,{x:177,y:466});
@@ -1100,13 +1101,39 @@ bowButton.addEventListener('click', event => {
   if (!event.detail) useGadget();
 });
 function damageEnemy(pea,damage) {
+  if (pea.hp <= 0) return;
   pea.hp = Math.max(0,pea.hp-damage);
   pea.flash = .18;
-  if (pea.hp) return 0;
+  if (pea.hp) return;
   if (pea.area === 'floor' && berryQuestStates.peas === 'active') berryPeaKills = Math.min(5,berryPeaKills+1);
   pea.poison = [];
   pea.respawn = pea.bean ? 25 : 10;
-  return 1+Math.floor(Math.random()*5);
+  scatterSeeds(pea);
+}
+function scatterSeeds(enemy) {
+  const count = 1+Math.floor(Math.random()*5);
+  const start = Math.random()*2*Math.PI;
+  for (let i=0;i<count;i++) {
+    const previous = seedDrops.length;
+    for (let attempt=0;attempt<16;attempt++) {
+      const angle = start+(i/count+attempt/16)*2*Math.PI;
+      const radius = 18+i%2*6;
+      const x = enemy.x+radius*Math.cos(angle), y = enemy.y+radius*Math.sin(angle);
+      if (!canMove(x,y)) continue;
+      seedDrops.push({area:enemy.area,x,y});
+      break;
+    }
+    if (seedDrops.length === previous) {
+      seedDrops.push({area:enemy.area,x:enemy.x,y:enemy.y});
+    }
+  }
+}
+function collectSeeds() {
+  if (!bloo.hp) return;
+  const previous = seedDrops.length;
+  seedDrops = seedDrops.filter(seed=>seed.area !== area || Math.hypot(seed.x-bloo.x,seed.y-bloo.y) > 11);
+  const pickedUp = previous-seedDrops.length;
+  if (pickedUp) awardSeeds(pickedUp);
 }
 function awardSeeds(reward) {
   seeds += reward;
@@ -1183,17 +1210,15 @@ function strike(damage,id,daggerHand = -1) {
     return;
   }
   let hit = null;
-  let reward = 0;
   for (const pea of enemies) {
     if (pea.area !== area || !pea.hp || !inSwordRange(pea)) continue;
-    reward += damageEnemy(pea,damage);
+    damageEnemy(pea,damage);
     weaponHit(pea,id,damage);
     hit = pea;
   }
   if (area === 'counter' && pinata.hp && inSwordRange(pinata)) {
     hitPinata(damage);
-  } else if (!reward) say(hit ? (hit.cookie ? 'Cookie' : hit.egg ? 'Egg' : 'Pea') + ' tog ' + damage + ' skada!' : 'SWORD!');
-  if (reward) awardSeeds(reward);
+  } else say(hit ? (hit.cookie ? 'Cookie' : hit.egg ? 'Egg' : 'Pea') + ' tog ' + damage + ' skada!' : 'SWORD!');
 }
 document.addEventListener('keydown', event => {
   if (berryDialog.open || prologue.open || accounts.open) return;
@@ -1595,22 +1620,19 @@ function update(dt) {
     const pea = enemies.find(target => target.hp && target.area === area &&
       Math.hypot(target.x-arrow.x,target.y-arrow.y) < 15);
     if (!pea) return true;
-    const reward = damageEnemy(pea,arrow.damage);
-    if (reward) awardSeeds(reward);
-    else say((pea.cookie ? 'Cookie' : pea.egg ? 'Egg' : 'Pea') + ' tog '+arrow.damage+' skada!');
+    damageEnemy(pea,arrow.damage);
+    if (pea.hp) say((pea.cookie ? 'Cookie' : pea.egg ? 'Egg' : 'Pea') + ' tog '+arrow.damage+' skada!');
     return false;
   });
   if (area === 'boss') updatePoison(dt,onion,damage=>hitOnion(damage,bloo.x,bloo.y,true));
   if (area === 'muffin') updatePoison(dt,muffin,damage=>hitMuffin(damage,false,true));
   if (area === 'titan') updatePoison(dt,titan,damage=>damageTitan(damage/.6,false));
-  for (const enemy of enemies) if (enemy.area === area) updatePoison(dt,enemy,damage=>{
-    const reward = damageEnemy(enemy,damage);
-    if (reward) awardSeeds(reward);
-  });
+  for (const enemy of enemies) if (enemy.area === area) updatePoison(dt,enemy,damage=>damageEnemy(enemy,damage));
   if (area === 'boss') updateOnion(dt);
   if (area === 'muffin') updateMuffin(dt);
   if (area === 'titan') updateTitan(dt);
   updateEnemies(dt);
+  collectSeeds();
   shopOpen.hidden = !shopNearby();
 }
 
@@ -2137,6 +2159,14 @@ function drawFloor() {
 }
 
 function drawEnemies() {
+  for (const seed of seedDrops) {
+    if (seed.area !== area) continue;
+    const x = Math.round(seed.x), y = Math.round(seed.y);
+    box('#413040',x-4,y-2,8,5);
+    box('#dc9f58',x-3,y-3,6,5);
+    box('#ffe29b',x-2,y-3,3,2);
+    box('#a7e382',x+1,y-5,3,2);
+  }
   const nearby = nearbyChest();
   for (const chest of chests) {
     if (chest.area !== area) continue;
