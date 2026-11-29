@@ -181,7 +181,7 @@ const catalog = {
   staff: {"name":"Magic Staff","slot":"gadget","power":20,"cooldown":1,"cost":65},
   bigPotion: {"name":"Big Healing Potion","slot":"potion","power":60,"cost":50},
   vampire: {"name":"Vampire Blade","slot":"weapon","power":25,"delay":1.25,"cost":100},
-  explosive: {"name":"Explosive Shield","slot":"shield","cost":70},
+  explosive: {"name":"Explosive Shield","slot":"shield","cost":70,"block":0.8,"detail":"80 % skydd"},
   teleport: {"name":"Teleport Orb","slot":"gadget","cooldown":5,"cost":85},
   medKit: {"name":"Med Kit","slot":"potion","cost":150},
 
@@ -537,8 +537,9 @@ function hurt(message,baseDamage = peaDamage,source = null,from = source,melee =
   const shield = shieldStats();
   const dx = from ? from.x-bloo.x : 0, dy = from ? from.y-bloo.y : 0;
   const distance = Math.hypot(dx,dy);
-  const blocked = bloo.guard && (shield.angle === 180 || distance > 0 &&
-    (bloo.fx*dx+bloo.fy*dy)/distance >= Math.cos(shield.angle*Math.PI/180)-1e-9);
+  const angle = shield.angle ?? woodenShield.angle;
+  const blocked = bloo.guard && (angle === 180 || distance > 0 &&
+    (bloo.fx*dx+bloo.fy*dy)/distance >= Math.cos(angle*Math.PI/180)-1e-9);
   const damage = Math.max(0,baseDamage*(blocked ? 1-shield.block : 1)*(1-reduction/100));
   if (blocked && equipped.shield === 'spiked' && source?.hp > 0) {
     const reflected = baseDamage*.3;
