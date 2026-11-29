@@ -638,7 +638,7 @@ window.addEventListener('resize',()=>{if (shop.open) refreshShop();});
 function shopStockCycle(building,now) {
   return Math.floor((now-building.restockSecond*1000)/60000);
 }
-const shopRarityChances = {Common:.80,Uncommon:.60,Rare:.40,Epic:.20,Legendary:.15};
+const shopRarityChances = {Common:.80,Uncommon:.90,Rare:.70,Epic:.40,Legendary:.20};
 function shopItemChance(id) {
   return shopRarityChances[itemRarities[id]] ?? 0;
 }
