@@ -1317,18 +1317,19 @@ function moveStick(event) {
   joystickKnob.style.transform = 'translate('+stick.x*radius+'px,'+stick.y*radius+'px)';
 }
 joystick.addEventListener('pointerdown', event => {
-  if (stick.pointer !== null) return;
+  if (stick.pointer !== null || event.button !== 0) return;
   event.preventDefault();
   stick.pointer = event.pointerId;
   joystick.setPointerCapture(event.pointerId);
   moveStick(event);
 });
 joystick.addEventListener('pointermove',moveStick);
-for (const type of ['pointerup','pointercancel','lostpointercapture']) {
-  joystick.addEventListener(type,event => {
-    if (event.pointerId === stick.pointer) resetStick();
-  });
+function releaseWalkPointer(event) {
+  if (event.pointerId === stick.pointer) resetStick();
 }
+window.addEventListener('pointerup',releaseWalkPointer,true);
+window.addEventListener('pointercancel',releaseWalkPointer,true);
+joystick.addEventListener('lostpointercapture',releaseWalkPointer);
 const attackStick = document.querySelector('#attack-stick');
 const attackKnob = attackStick.firstElementChild;
 let attackPointer = null;
@@ -1471,7 +1472,7 @@ function update(dt) {
     attack(heldCanvasAttack !== null || keys.has('KeyE') ? swordPointer : null);
   }
   const dx = Number(down('KeyD','ArrowRight')) - Number(down('KeyA','ArrowLeft')) + stick.x;
-  const dy = Number(down('KeyS','ArrowDown')) - Number(down('KeyW','ArrowUp')) + stick.y;
+  let dy = Number(down('KeyS','ArrowDown')) - Number(down('KeyW','ArrowUp')) + stick.y;
   if (climb) {
     climb.elapsed += dt;
     const fraction = Math.min(1, climb.elapsed/.48);
@@ -1501,13 +1502,14 @@ function update(dt) {
   if (area === 'boss' && dy > 0 && Math.abs(bloo.x-240) < 37 && bloo.y >= 239) {
     if (onion.hp > 0) {
       say('Dörren är låst tills Onion Lord är besegrad!');
+      dy = 0;
+    } else {
+      area = 'fridge';
+      Object.assign(bloo,{x:bossDoorX*fridgeScale,y:42*fridgeScale});
+      arrows = [];
+      say('Tillbaka i kylen');
       return;
     }
-    area = 'fridge';
-    Object.assign(bloo,{x:bossDoorX*fridgeScale,y:42*fridgeScale});
-    arrows = [];
-    say('Tillbaka i kylen');
-    return;
   }
   if (area === 'floor' && dy < 0 && Math.abs(bloo.x-ovenDoor.x*floorScale) < 34 &&
       bloo.y <= ovenDoor.y*floorScale+32) {
@@ -1549,9 +1551,10 @@ function update(dt) {
   if (area === 'floor' && dy > 0 && bloo.y > 755 && bloo.x > 1330) {
     if (templeKeyTier < 2) {
       say('Du behöver Gold Key från Mega Muffins bossrum.');
-      return;
+      dy = 0;
+    } else {
+      area = 'pantry'; Object.assign(bloo,{x:108,y:720}); shots=[]; arrows=[]; return;
     }
-    area = 'pantry'; Object.assign(bloo,{x:108,y:720}); shots=[]; arrows=[]; return;
   }
   if (area === 'pantry' && dy > 0 && bloo.x < 165 && bloo.y > 750) {
     area = 'floor'; Object.assign(bloo,{x:1370,y:741}); shots=[]; arrows=[]; return;
