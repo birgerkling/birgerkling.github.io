@@ -173,7 +173,7 @@ const catalog = {
   wooden: {"name":"Wooden Shield","slot":"shield","block":0.6,"angle":35},
   slingshot: {"name":"Slingshot","slot":"gadget","power":2,"cooldown":0.5},
   assassin: {"name":"Assassin's Chest","slot":"upper","cost":80,"set":"assassin"},
-  magnetic: {"name":"Magnetic Boots","slot":"lower","cost":60,"set":"magnetic"},
+  magnetic: {"name":"Magnetic Boots","slot":"lower","cost":60,"set":"magnetic","detail":"15 % skadereducering och drar till sig Seeds i närheten"},
   boomerang: {"name":"Boomerang","slot":"gadget","power":10,"cost":35},
   mediumPotion: {"name":"Medium Healing Potion","slot":"potion","power":35,"cost":30},
   poison: {"name":"Poison Dagger","slot":"weapon","power":15,"delay":1,"cost":55},
@@ -1140,10 +1140,23 @@ function scatterSeeds(enemy) {
     }
   }
 }
-function collectSeeds() {
+function collectSeeds(dt) {
   if (!bloo.hp) return;
+  const magnetic = equipped.lower === 'magnetic';
   const previous = seedDrops.length;
-  seedDrops = seedDrops.filter(seed=>seed.area !== area || Math.hypot(seed.x-bloo.x,seed.y-bloo.y) > 11);
+  seedDrops = seedDrops.filter(seed => {
+    if (seed.area !== area) return true;
+    const dx = bloo.x-seed.x, dy = bloo.y-seed.y;
+    const distance = Math.hypot(dx,dy);
+    if (distance <= 11) return false;
+    if (!magnetic || distance > 65) return true;
+    const step = Math.min(distance,150*dt);
+    const x = seed.x+dx/distance*step, y = seed.y+dy/distance*step;
+    if (!canMove(x,y)) return true;
+    seed.x = x;
+    seed.y = y;
+    return distance-step > 11;
+  });
   const pickedUp = previous-seedDrops.length;
   if (pickedUp) awardSeeds(pickedUp);
 }
@@ -1650,7 +1663,7 @@ function update(dt) {
   if (area === 'muffin') updateMuffin(dt);
   if (area === 'titan') updateTitan(dt);
   updateEnemies(dt);
-  collectSeeds();
+  collectSeeds(dt);
   shopOpen.hidden = !shopNearby();
 }
 
