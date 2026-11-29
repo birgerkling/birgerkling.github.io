@@ -1,0 +1,2709 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Legend of Bloo</title>
+<link rel="stylesheet" href="./bloo-item-icons.css?v=3bb50ea">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191427;color:#fff0cd;font:16px system-ui;display:grid;place-items:center;min-height:100dvh;padding:12px}main{width:min(920px,100%)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1{font-family:Georgia,serif;margin:0 0 8px;font-size:clamp(24px,5vw,42px)}#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}canvas{display:block;width:100%;background:#8d512f;image-rendering:pixelated;border:3px solid #593950;border-radius:9px}footer{margin-top:9px;font-size:14px}.controls{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}.pad{display:grid;grid-template-columns:repeat(3,36px);gap:3px}.pad button{padding:0}.actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}button{background:#3c2a52;color:#fff0cd;border:1px solid #836396;border-radius:7px;min-height:34px;padding:4px 9px;font-weight:750;touch-action:none;user-select:none;cursor:pointer}button:active,button.held{background:#78517f}.up{grid-column:2}.left{grid-column:1}
+.health{display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:800}.health progress{flex:1;height:18px;min-width:40px;accent-color:#ee646b}.health output{white-space:nowrap;color:#bce889;font-size:14px}.health span{min-width:100px;text-align:right;font-variant-numeric:tabular-nums}
+dialog{width:min(350px,calc(100% - 24px));padding:18px;border:2px solid #ab87c7;border-radius:12px;background:#2a2044;color:#fff0cd}dialog::backdrop{background:#150d24b0}dialog h2{margin:0 0 8px}dialog p{margin:8px 0 14px}.shop-actions{display:flex;gap:8px;flex-wrap:wrap}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}
+#berry-dialog{max-height:85vh;overflow:auto}#berry-quests{display:grid;gap:8px;margin-bottom:12px}#berry-quests section{border:1px solid #795c95;padding:8px}#berry-quests p{margin:4px 0 7px}
+#gadget-stick{grid-column:1/-1;justify-self:start;border-color:#9187ce;background:#302747}#gadget-stick span{background:#5a4c85}#bow-fire{touch-action:none}
+#inventory-open{grid-column:1/-1;background:#554078} .actions{display:grid;grid-template-columns:repeat(2,auto)}
+#inventory{width:min(590px,calc(100% - 24px));max-height:calc(100dvh - 24px);border-radius:4px;box-shadow:inset 0 0 0 3px #3e2b56}
+.inventory-layout{display:grid;grid-template-columns:3fr 1.5fr 1.5fr;gap:10px;margin:14px 0}
+.inventory-layout section{min-width:0}.inventory-layout h3{font-size:13px;margin:0 0 6px}
+.slots{display:grid;gap:4px}.item-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+.slot{display:grid;place-content:center;text-align:center;min-height:52px;padding:3px;background:#21172f;border:2px solid #554269;font:12px monospace;color:#cbb9dc;overflow-wrap:anywhere}
+.slot.equipped{border-color:#d9ae71;color:#fff0cd;background:#4a3559}.slot b{font-size:17px}
+.potion-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:400px){.inventory-layout{grid-template-columns:1fr 1fr}.inventory-items{grid-column:1/-1}}
+#shop{width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 24px)}
+#shop .shop-actions{display:block}
+#shop .shop-stock{grid-template-columns:repeat(2,minmax(0,1fr))}
+#shop .shop-stock button{min-width:0;overflow-wrap:anywhere}
+#shop .shop-stock .item-preview::before{margin-right:5px}
+#shop-pagination,#shop-footer{display:flex;align-items:center;gap:7px}
+#shop-footer{justify-content:space-between}
+#shop-page{font-size:.85rem;white-space:nowrap}
+@media(max-width:440px){#shop{padding:10px}#shop .shop-stock button{font-size:11px;padding:5px}#shop .shop-stock .item-preview::before{float:none;margin:0 auto 2px}}
+.shop-stock{display:grid;gap:6px;margin-bottom:12px}.shop-stock button{text-align:left}.shop-stock button[data-stock-status]{opacity:1;background:#21192e;border-color:#483a56;text-indent:0;color:#b9adc6!important}.shop-stock button[data-stock-status]::before{filter:saturate(.72) brightness(.88)}.shop-stock button[data-stock-status]::after{content:attr(data-stock-status);display:block;font-size:.85em;margin-top:3px}.shop-stock small{display:block;font-weight:400}.slot button{font-size:11px;padding:3px}
+#bow-fire{grid-column:1/-1}
+#accounts{max-height:calc(100dvh - 24px)}#saved-games button[aria-current="true"]{border-color:#f2c782}
+#discard-confirm{padding:8px 12px;margin:8px 0;border:1px solid #c28c91;background:#492e47}#discard-confirm p{margin:0 0 7px}.item-slots .slot{gap:3px}.discard-item{color:#ffd4d6}
+#joystick{display:none;width:94px;height:94px;flex:none;border:2px solid #836396;border-radius:50%;background:radial-gradient(circle,#402f58,#281d3b);touch-action:none;user-select:none;place-items:center}
+#joystick span{width:39px;height:39px;border:2px solid #b6a2d5;border-radius:50%;background:#624b87;pointer-events:none}
+@media(pointer:coarse){.pad{display:none}#joystick{display:grid}}
+#attack-stick,#gadget-stick{display:none;width:76px;height:76px;place-items:center;touch-action:none;user-select:none;border:2px solid #ad8496;border-radius:50%;background:#412b43}
+#attack-stick span,#gadget-stick span{display:grid;place-items:center;width:35px;height:35px;border-radius:50%;background:#755063;pointer-events:none}
+@media(pointer:coarse){.controls{touch-action:none;user-select:none;-webkit-user-select:none}#attack-stick,#gadget-stick{display:grid}#bow-fire{display:none}.actions [data-key="KeyE"]{display:none}}
+#prologue{width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:3px solid #e2aa62;border-radius:0;background:#261939;box-shadow:inset 0 0 0 4px #503154;color:#fff0bc;font:bold clamp(13px,2.7vw,16px)/1.65 'Courier New',monospace;text-shadow:1px 2px #160e27}
+#prologue h2{color:#ffcf77;letter-spacing:2px;text-transform:uppercase}
+#prologue button{border-radius:0;font:inherit}
+#prologue{width:min(960px,calc(100% - 18px));padding:0}
+#story-art{display:block;width:100%;aspect-ratio:16/9;max-height:65dvh;object-fit:contain;background:#201533}
+.story-caption{padding:12px clamp(12px,4vw,28px) 16px;text-align:center}
+#story-line{margin:0 0 10px}
+[data-icon="assassin"].item-preview::before{background:transparent url("data:image/png;base64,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") center / contain no-repeat}
+.temple-key-icon{display:block;width:36px;height:48px;object-fit:contain;border-radius:4px;margin:0 auto 3px}#chest-rewards .temple-key-icon{display:inline-block;width:24px;height:32px;margin:0 7px 0 0;vertical-align:middle}
+</style>
+<main>
+<header><h1>The Legend of Bloo</h1><span id="status" aria-live="polite">Redo!</span></header>
+<canvas width="480" height="270" aria-label="Bloo på köksbänken. Testa svärdet på kexet och skölden mot gröna ärtor."></canvas>
+<div class="health"><label for="health">HP</label><progress id="health" max="100" value="100"></progress><span id="health-value">100 / 100</span><output id="seeds" aria-label="Seeds">🌱 0 Seeds</output></div>
+<output id="chest-rewards" role="status" style="display:block;color:#ffe1a1;font-weight:bold"></output><footer><span>Gå med WASD eller pilarna · E eller v&auml;nsterklick p&aring; spelplanen för vapnet · håll F för SHIELD · 1 / 2 för drycker · mellanslag för gadget. Gå mot stegen för att klättra. R öppnar butiken · T öppnar kistor när du står nära.</span><button id="chest-open" hidden>Öppna kista · T</button><button id="shop-open" hidden>Butik · R</button><button id="berry-talk" hidden>Prata · R</button><button id="replay-prologue" aria-haspopup="dialog">Se loren igen</button><button id="accounts-open" aria-haspopup="dialog">Accounts</button><button id="reset" aria-label="Börja om">Börja om</button></footer>
+<div class="controls"><div id="joystick" role="group" aria-label="Joystick. Dra för att styra Bloo."><span aria-hidden="true"></span></div><div class="pad"><button class="up" data-key="ArrowUp" aria-label="Upp">▲</button><button class="left" data-key="ArrowLeft" aria-label="Vänster">◀</button><button data-key="ArrowDown" aria-label="Ner">▼</button><button data-key="ArrowRight" aria-label="Höger">▶</button></div><div class="actions"><button id="inventory-open" aria-haspopup="dialog" aria-keyshortcuts="Q">Inventory · Q</button><button data-key="KeyE">⚔ Tree Sword</button><div id="attack-stick" role="group" aria-label="Svärd. Håll åt ett håll för att slå upprepade gånger."><span aria-hidden="true">⚔</span></div><button data-key="KeyF">⬟ Wooden Shield</button><button id="bow-fire" hidden>Bow · Mellanslag</button><div id="gadget-stick" role="group" aria-label="Gadget" hidden><span aria-hidden="true">✦</span></div></div></div>
+<dialog id="prologue" lang="en" aria-label="Prologue">
+  <img id="story-art" src="./bloo-prologue/2.jpg" alt="">
+  <div class="story-caption">
+    <p id="story-line" aria-live="polite"></p>
+    <button id="story-next" autofocus>Next →</button>
+  </div>
+</dialog>
+<dialog id="accounts" aria-labelledby="accounts-title">
+  <h2 id="accounts-title">Accounts</h2>
+  <p id="accounts-message" role="status"></p>
+  <div id="saved-games" class="shop-stock"></div>
+  <div class="shop-actions">
+    <button id="save-game">Spara spelet</button>
+    <button id="new-game">Starta nytt spel</button>
+    <form method="dialog"><button>Tillbaka</button></form>
+  </div>
+</dialog>
+<dialog id="inventory" aria-labelledby="inventory-title">
+  <h2 id="inventory-title">Inventory</h2>
+  <button id="claim-slingshot" type="button" hidden>Hämta Slingshot gratis</button>
+  <div id="discard-confirm" hidden>
+    <p id="discard-message"></p>
+    <button type="button" id="discard-yes">Ja, ta bort</button>
+    <button type="button" id="discard-no">Avbryt</button>
+  </div>
+  <div class="inventory-layout">
+    <section class="inventory-items"><h3>Items</h3><div class="slots item-slots"><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div></div></section>
+    <section><h3>Active Weapon</h3><div class="slot equipped"><b aria-hidden="true">⚔</b><span id="gear-weapon">Tree Sword</span></div><h3>Active Shield</h3><div class="slot equipped"><b aria-hidden="true">⬟</b><span id="gear-shield">Wooden Shield</span></div></section>
+    <section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
+    <section><h3>Active Potions</h3><div class="slots potion-slots"><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div></div></section>
+    <section><h3>Active Gadget</h3><div class="slot" id="gear-gadget">—</div></section>
+  </div>
+  <form method="dialog"><button>Stäng</button></form>
+</dialog>
+<dialog id="berry-dialog" aria-labelledby="berry-title"><h2 id="berry-title">Berryngton Bluu</h2><p id="berry-line" aria-live="polite"></p><button type="button" id="berry-listen" hidden>Lyssna</button><div id="berry-quests"></div><form method="dialog"><button>Stäng</button></form></dialog>
+<dialog id="shop" aria-labelledby="shop-title">
+  <h2 id="shop-title">🫐 Blåbärsbutiken</h2>
+  <p id="shop-countdown"></p><p id="shop-empty" hidden>Inga varor i det här sortimentet.</p><p id="shop-message" aria-live="polite">Hej Bloo! Vad vill du köpa?</p>
+  <div class="shop-actions">
+    <div class="shop-stock"><button data-buy="bow">Bow · 12 Seeds<small>6 skada per pil · 1 sekund mellan skotten</small></button><button data-buy="steel">Steel Sword · 16 Seeds<small>10 skada</small></button><button data-buy="axe">Battle Axe · 30 Seeds<small>22 skada · Efter Onion Lord</small></button><button data-buy="morning">Morning Star · 45 Seeds<small>32 skada · Efter Mega Muffin</small></button><button data-buy="daggers">Twin Daggers · 60 Seeds<small>Två hugg med 12 skada vardera · Efter pastabossen</small></button><button data-buy="iron">Iron Shield · 14 Seeds<small>80 % skydd</small></button><button data-buy="tower">Tower Shield · 28 Seeds<small>80 % skydd · Efter Onion Lord</small></button><button data-buy="spiked">Spiked Shield · 45 Seeds<small>70 % skydd · 30 % tillbaka till angriparen · Efter Mega Muffin</small></button><button data-buy="platinum">Platinum Shield · 65 Seeds<small>100 % skydd · Efter pastabossen</small></button><button data-buy="leatherUpper">Leather Armor · 10 Seeds<small>10 % skadereducering</small></button><button data-buy="leatherLower">Leather Pants · 10 Seeds<small>10 % skadereducering</small></button><button data-buy="chainUpper">Chainmail Armor · 24 Seeds<small>15 % skadereducering · +10 % fart · Efter Onion Lord</small></button><button data-buy="chainLower">Chainmail Pants · 24 Seeds<small>15 % skadereducering · +10 % fart · Efter Onion Lord</small></button><button data-buy="ironUpper">Iron Armor · 38 Seeds<small>20 % skadereducering · 25 % mot närstrid · Efter Mega Muffin</small></button><button data-buy="ironLower">Iron Pants · 38 Seeds<small>20 % skadereducering · 25 % mot närstrid · Efter Mega Muffin</small></button><button data-buy="platinumUpper">Platinum Armor · 55 Seeds<small>35 % skadereducering · Efter Spaghetti Titan</small></button><button data-buy="platinumLower">Platinum Pants · 55 Seeds<small>35 % skadereducering · Efter Spaghetti Titan</small></button><button data-buy="potion">Small Healing Potion · 15 Seeds<small>Återställer upp till 20 HP</small></button><button data-buy="speedPotion">Speed Potion · 7 Seeds<small>+50 % fart i 8 sekunder</small></button></div>
+    <div id="shop-footer"><form method="dialog"><button>Stäng</button></form><nav id="shop-pagination" aria-label="Butikssidor" hidden><button type="button" id="shop-prev" aria-label="Föregående sida">←</button><span id="shop-page" aria-live="polite"></span><button type="button" id="shop-next" aria-label="Nästa sida">→</button></nav></div>
+  </div>
+</dialog>
+</main>
+<script>
+'use strict';
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const healthBar = document.querySelector('#health');
+const seedsDisplay = document.querySelector('#seeds');
+const seedsKey = 'legend-of-bloo.seeds';
+const healthValue = document.querySelector('#health-value');
+const status = document.querySelector('#status');
+const inventory = document.querySelector('#inventory');
+const inventoryOpen = document.querySelector('#inventory-open');
+const shop = document.querySelector('#shop');
+const shopOpen = document.querySelector('#shop-open');
+const shopMessage = document.querySelector('#shop-message');
+const fridgeScale = 3;
+const ovenScale = 4;
+const ovenDoor = {x:341,y:81};
+const ovenExitX = 240;
+const muffinDoorX = 54;
+const muffinMaxHP = 1500;
+const muffinEyes = [{x:218,y:107},{x:262,y:107}];
+const sprinkleColors = ['#fa75ad','#75c5fa','#f9cc59','#b388f4'];
+let muffin = null;
+const ovenWalls = [
+  {x:112,y:19,w:15,h:177}, {x:200,y:70,w:15,h:200},
+  {x:278,y:19,w:15,h:176}, {x:366,y:77,w:15,h:193},
+  {x:15,y:112,w:58,h:14}, {x:127,y:144,w:35,h:13},
+  {x:293,y:113,w:32,h:14}, {x:418,y:157,w:49,h:15}
+];
+const chestButton = document.querySelector('#chest-open');
+const pantryScale = 3;
+const pantryLoot = [[93,221],[210,168],[128,55],[332,65],[415,213]];
+const pantryWalls = [{x:153,y:18,w:16,h:111},{x:153,y:185,w:16,h:85},{x:278,y:74,w:17,h:149},{x:370,y:18,w:16,h:139}];
+const beanMaxHP = 80;
+const titanMaxHP = 2500;
+const titanVolleyInterval = .3;
+const titanDrainInterval = 4;
+let titan = null;
+const templeKeyNames = ['Bronze Key','Silver Key','Gold Key','Diamond Key'];
+const templeKeySprites = ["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"];
+function createTempleKeyIcon(tier) {
+  const icon = document.createElement('img');
+  icon.className = 'temple-key-icon';
+  icon.alt = '';
+  icon.src = 'data:image/webp;base64,'+templeKeySprites[tier];
+  return icon;
+}
+const templeKeyColors = ['#e89354','#d9dcf2','#ffcf4a','#68e5ff'];
+let templeKeyTier = 0;
+const chests = [
+  {id:'muffin-wood-key',area:'muffin',x:295,y:96,seeds:0,keyTier:2,afterMuffin:true},
+  {id:'titan-steel-key',area:'titan',x:240,y:102,seeds:0,keyTier:3,afterPasta:true},
+  ...pantryLoot.map(([x,y],i)=>({id:'pantry-'+i,area:'pantry',x:x*3,y:y*3,seeds:35+i*10,item:['potion','speedPotion','potion','speedPotion','potion'][i]})),
+  {id:'oven-entry',area:'oven',x:249*ovenScale,y:151*ovenScale,seeds:13,item:'potion'},
+  {id:'oven-left',area:'oven',x:48*ovenScale,y:62*ovenScale,seeds:23,item:'speedPotion'},
+  {id:'oven-middle',area:'oven',x:336*ovenScale,y:205*ovenScale,seeds:18,item:'potion'},
+  {id:'oven-far',area:'oven',x:419*ovenScale,y:212*ovenScale,seeds:25,item:'steel'},
+  {id:'onion-golden',area:'boss',x:240,y:42,seeds:0,keyTier:1,golden:true},
+  {id:'fridge-left',area:'fridge',x:53*fridgeScale,y:67*fridgeScale,seeds:7,item:'potion'},
+  {id:'fridge-top',area:'fridge',x:250*fridgeScale,y:55*fridgeScale,seeds:8,item:'bow'},
+  {id:'fridge-shelf',area:'fridge',x:350*fridgeScale,y:120*fridgeScale,seeds:10,item:'speedPotion'},
+  {id:'fridge-corner',area:'fridge',x:438*fridgeScale,y:206*fridgeScale,seeds:12,item:'steel'}
+];
+const openedChests = new Set();
+const armorSets = {"leather":{"names":["Leather Armor","Leather Pants"],"cost":10,"one":[10,10,0,0],"pair":[25,25,0,0],"colors":["#4e2930","#945838","#dc935b"]},"chain":{"names":["Chainmail Armor","Chainmail Pants"],"cost":24,"one":[15,15,10,0],"pair":[30,30,30,0],"colors":["#30334c","#707899","#d1dcf3"]},"iron":{"names":["Iron Armor","Iron Pants"],"cost":38,"one":[20,25,0,0],"pair":[40,55,0,0],"colors":["#393449","#969fbc","#eff5ff"]},"platinum":{"names":["Platinum Armor","Platinum Pants"],"cost":0,"one":[35,35,0,10],"pair":[60,60,0,25],"colors":["#23437a","#99baec","#8ff2ff"]}};
+Object.assign(armorSets,{
+  assassin:{one:[5,5,25,0],colors:['#38204f','#734a9d','#ca93ee']},
+  magnetic:{one:[15,15,0,0],colors:['#343149','#8293b0','#d0deef']},
+  berserker:{one:[20,20,0,0],colors:['#4c253c','#9e4c58','#e3a36e']}
+});
+const catalog = {
+  tree: {"name":"Tree Sword","slot":"weapon","power":5},
+  wooden: {"name":"Wooden Shield","slot":"shield","block":0.6,"angle":35},
+  slingshot: {"name":"Slingshot","slot":"gadget","power":2,"cooldown":0.5},
+  assassin: {"name":"Assassin's Chest","slot":"upper","cost":80,"set":"assassin"},
+  magnetic: {"name":"Magnetic Boots","slot":"lower","cost":60,"set":"magnetic"},
+  boomerang: {"name":"Boomerang","slot":"gadget","power":10,"cost":35},
+  mediumPotion: {"name":"Medium Healing Potion","slot":"potion","power":35,"cost":30},
+  poison: {"name":"Poison Dagger","slot":"weapon","power":15,"delay":1,"cost":55},
+  berserker: {"name":"Berserker Armor","slot":"upper","cost":90,"set":"berserker"},
+  staff: {"name":"Magic Staff","slot":"gadget","power":20,"cooldown":1,"cost":65},
+  bigPotion: {"name":"Big Healing Potion","slot":"potion","power":60,"cost":50},
+  vampire: {"name":"Vampire Blade","slot":"weapon","power":25,"delay":1.25,"cost":100},
+  explosive: {"name":"Explosive Shield","slot":"shield","cost":70},
+  teleport: {"name":"Teleport Orb","slot":"gadget","cooldown":5,"cost":85},
+  medKit: {"name":"Med Kit","slot":"potion","cost":150},
+
+  leatherUpper: {"name":"Leather Armor","slot":"upper","cost":10,"set":"leather","detail":"10 % skadereducering"},
+  leatherLower: {"name":"Leather Pants","slot":"lower","cost":10,"set":"leather","detail":"10 % skadereducering"},
+  chainUpper: {"name":"Chainmail Armor","slot":"upper","cost":24,"set":"chain","gate":"Efter Onion Lord","detail":"15 % skadereducering · +10 % fart"},
+  chainLower: {"name":"Chainmail Pants","slot":"lower","cost":24,"set":"chain","gate":"Efter Onion Lord","detail":"15 % skadereducering · +10 % fart"},
+  ironUpper: {"name":"Iron Armor","slot":"upper","cost":38,"set":"iron","gate":"Efter Mega Muffin","detail":"20 % skadereducering · 25 % mot närstrid"},
+  ironLower: {"name":"Iron Pants","slot":"lower","cost":38,"set":"iron","gate":"Efter Mega Muffin","detail":"20 % skadereducering · 25 % mot närstrid"},
+  platinumUpper: {"name":"Platinum Armor","slot":"upper","cost":55,"set":"platinum","gate":"Efter pastabossen","detail":"35 % skadereducering · 10 % chans att hela 5 HP"},
+  platinumLower: {"name":"Platinum Pants","slot":"lower","cost":55,"set":"platinum","gate":"Efter pastabossen","detail":"35 % skadereducering · 10 % chans att hela 5 HP"},
+  bow: {name:'Bow',slot:'gadget',cost:12,power:6,detail:'Mellanslag skjuter en pil mot musen'},
+  steel: {"name":"Steel Sword","cost":16,"power":10,"delay":0.36,"gate":"","slot":"weapon","detail":"10 skada"},
+  axe: {"name":"Battle Axe","cost":30,"power":22,"delay":0.54,"gate":"Efter Onion Lord","slot":"weapon","detail":"22 skada"},
+  morning: {"name":"Morning Star","cost":45,"power":32,"delay":0.72,"gate":"Efter Mega Muffin","slot":"weapon","detail":"32 skada"},
+  daggers: {"name":"Twin Daggers","cost":60,"power":12,"delay":0.3,"gate":"Efter pastabossen","slot":"weapon","detail":"Två hugg med 12 skada vardera"},
+  iron: {"name":"Iron Shield","cost":14,"block":0.8,"angle":55,"gate":"","slot":"shield","detail":"80 % skydd · 110°"},
+  tower: {"name":"Tower Shield","cost":28,"block":0.8,"angle":90,"gate":"Efter Onion Lord","slot":"shield","detail":"80 % skydd · 180°"},
+  spiked: {"name":"Spiked Shield","cost":45,"block":0.7,"angle":125,"gate":"Efter Mega Muffin","slot":"shield","detail":"70 % skydd · 250°"},
+  platinum: {"name":"Platinum Shield","cost":65,"block":1,"angle":180,"gate":"Efter pastabossen","slot":"shield","detail":"100 % skydd · 360°"},
+  speedPotion: {name:'Speed Potion',slot:'potion',cost:7,power:1.5,duration:8,detail:'+50 % fart i 8 sekunder'},
+  "potion": {
+    "name": "Small Healing Potion",
+    "slot": "potion",
+    "cost": 15,
+    "power": 20,
+    "detail": "Återställer upp till 20 HP"
+  }
+};
+const itemRarities = {"tree":"Common","wooden":"Common","slingshot":"Common","steel":"Uncommon","iron":"Uncommon","leatherUpper":"Uncommon","leatherLower":"Uncommon","chainUpper":"Uncommon","chainLower":"Uncommon","bow":"Uncommon","potion":"Uncommon","ironUpper":"Rare","ironLower":"Rare","assassin":"Rare","magnetic":"Rare","boomerang":"Rare","speedPotion":"Rare","mediumPotion":"Rare","axe":"Epic","morning":"Epic","poison":"Epic","tower":"Epic","berserker":"Epic","staff":"Epic","bigPotion":"Epic","daggers":"Legendary","vampire":"Legendary","spiked":"Legendary","platinum":"Legendary","explosive":"Legendary","platinumUpper":"Legendary","platinumLower":"Legendary","teleport":"Legendary","medKit":"Legendary"};
+const rarityColors = {Common:'#c4c2cf',Uncommon:'#a2df86',Rare:'#8ac9ff',Epic:'#dca4ff',Legendary:'#ffd36e'};
+function markRarity(element,id) {
+  if (id && element.tagName === 'BUTTON') {
+    element.classList.add('item-preview');
+    element.dataset.icon = id;
+  } else if (element.classList.contains('item-preview')) {
+    element.classList.remove('item-preview');
+    delete element.dataset.icon;
+  }
+  const rarity = itemRarities[id];
+  element.style.color = rarityColors[rarity] ?? '';
+  if (!rarity) return;
+  const label = document.createElement('small');
+  label.textContent = ' · '+rarity;
+  element.append(label);
+}
+const existingShopButtons = document.querySelectorAll('[data-buy]');
+const offeredItems = new Set([...existingShopButtons].map(button=>button.dataset.buy));
+const shopStockList = document.querySelector('#shop .shop-stock');
+for (const [id,item] of Object.entries(catalog)) {
+  if (offeredItems.has(id)) continue;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.buy = id;
+  const hasShopTerms = Number.isFinite(item.cost) && !!itemRarities[id];
+  button.textContent = item.name + (hasShopTerms ? ' · '+item.cost+' Seeds' : '');
+  if (hasShopTerms) offeredItems.add(id);
+  button.disabled = true;
+  shopStockList.append(button);
+}
+const shopCatalogButtons = shopStockList.querySelectorAll('[data-buy]');
+const stock = [...shopCatalogButtons].filter(button=>offeredItems.has(button.dataset.buy));
+for (const button of shopCatalogButtons) markRarity(button,button.dataset.buy);
+const itemSlots = document.querySelectorAll('.item-slots .slot');
+const potionSlots = document.querySelectorAll('[data-drink]');
+const storePotionButtons = document.querySelectorAll('[data-store-potion]');
+const progressKey = 'legend-of-bloo.progress';
+const keys = new Set();
+let heldCanvasAttack = null;
+let heldGadget = null;
+const pointers = new Map();
+const valid = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyE','KeyF']);
+const townScale = 2;
+const townBuildings = [
+  {x:56,y:58,w:130,h:70,label:'ARMOR SHOP',restockSecond:0,roof:'#6265ad',slots:['upper','lower']},
+  {x:380,y:58,w:146,h:70,label:'MYSTICAL SHOP',restockSecond:20,roof:'#8d51a4',slots:['gadget','potion']},
+  {x:720,y:58,w:142,h:70,label:'COMBAT SHOP',restockSecond:40,roof:'#ab5a63',slots:['weapon','shield']},
+  {x:295,y:333,w:98,h:62,roof:'#526a9e'},
+  {x:695,y:353,w:104,h:61,roof:'#42528e'},
+  {x:229,y:45,w:103,h:80,roof:'#434f9b'},
+  {x:577,y:49,w:94,h:77,roof:'#4859ac'},
+  {x:234,y:202,w:91,h:72,roof:'#545fb6'},
+  {x:759,y:194,w:84,h:67,roof:'#3e509d'},
+  {x:38,y:404,w:88,h:70,roof:'#505da6'},
+  {x:591,y:405,w:75,h:64,roof:'#4b56a0'}
+];
+const townTents = [
+  {x:63,y:304,w:77,h:52},{x:850,y:291,w:69,h:52},{x:484,y:405,w:78,h:52},
+  {x:219,y:363,w:52,h:57},{x:863,y:402,w:62,h:55},{x:408,y:329,w:52,h:53}
+];
+const townStatue = {x:448,y:237,w:64,h:55};
+const berryStand = {x:627,y:317,w:66,h:24};
+const townObstacles = [...townBuildings,...townTents,townStatue,berryStand];
+const berryDialog = document.querySelector('#berry-dialog');
+const berryTalk = document.querySelector('#berry-talk');
+const berryQuestList = document.querySelector('#berry-quests');
+const berryQuests = [
+  {id:'peas',name:'Ärtpatrullen',goal:'Besegra 5 Peas på köksgolvet.',target:5,reward:8,progress:()=>berryPeaKills},
+  {id:'onion',name:'Lökkuppen',goal:'Besegra Onion Lord.',target:1,reward:20,progress:()=>Number(ovenUnlocked)},
+  {id:'gear',name:'Rustad för äventyr',goal:'Äg både Steel Sword och Iron Shield.',target:2,reward:12,progress:()=>Number(owned.includes('steel'))+Number(owned.includes('iron'))},
+  {id:'chests',name:'Skattletaren',goal:'Öppna 3 olika kistor.',target:3,reward:10,progress:()=>openedChests.size}
+];
+let berryQuestStates = {};
+let berryPeaKills = 0;
+function renderBerryQuests() {
+  berryQuestList.replaceChildren();
+  for (const quest of berryQuests) {
+    const state = berryQuestStates[quest.id];
+    const progress = Math.min(quest.target,quest.progress());
+    const row = document.createElement('section');
+    const heading = document.createElement('strong');
+    heading.textContent = quest.name;
+    const detail = document.createElement('p');
+    detail.textContent = quest.goal+' '+(state === 'claimed' ? 'Klart!' : progress+'/'+quest.target)+' · '+quest.reward+' Seeds';
+    const button = document.createElement('button');
+    button.textContent = state === 'claimed' ? 'Belöning hämtad' : state === 'active' ? 'Hämta belöning' : 'Ta uppdrag';
+    button.disabled = state === 'claimed' || (state === 'active' && progress < quest.target);
+    button.addEventListener('click',() => {
+      if (!berryDialog.open || !berryNearby()) return;
+      if (!berryQuestStates[quest.id]) {
+        berryQuestStates[quest.id] = 'active';
+        saveGame();
+      } else if (berryQuestStates[quest.id] === 'active' && quest.progress() >= quest.target) {
+        berryQuestStates[quest.id] = 'claimed';
+        awardSeeds(quest.reward);
+        selectBerryLine();
+      }
+      renderBerryQuests();
+      berryQuestList.children[berryQuests.indexOf(quest)].querySelector('button:not(:disabled)')?.focus();
+    });
+    row.append(heading,detail,button);
+    berryQuestList.append(row);
+  }
+}
+function berryNearby() {
+  return area === 'counter' && !climb && bloo.hp > 0 &&
+    Math.hypot(bloo.x-660,bloo.y-317) < 54;
+}
+const berryLine = document.querySelector('#berry-line');
+const berryListen = document.querySelector('#berry-listen');
+const berryVoices = {
+  welcome:['God dag, Bloo! Har du tid att hjälpa ett gammalt blåbär?', 'Slå dig ner en stund. Piñatan har redan fått nog för i dag.', 'När jag var ung kändes köksgolvet som en hel kontinent. Det gör det visst fortfarande.'],
+  active:['Ta det i din egen takt, Bloo. Jag står kvar här vid ståndet.', 'Hör du något rulla där nere? Då är det nog ärtorna igen.'],
+  ready:['Där är du ju! Jag har lagt undan din belöning.', 'Bra gjort, Bloo. Kom och hämta dina Seeds innan jag glömmer var jag lade dem.'],
+  done:['Hela byn har hört vad du gjorde. Tack, Bloo!', 'Alla uppdrag klara! Nu tycker jag att vi tar en välförtjänt paus.']
+};
+let berryVisit = 0;
+function selectBerryLine() {
+  const ready = berryQuests.some(quest=>berryQuestStates[quest.id] === 'active' && quest.progress() >= quest.target);
+  const done = berryQuests.every(quest=>berryQuestStates[quest.id] === 'claimed');
+  const active = berryQuests.some(quest=>berryQuestStates[quest.id] === 'active');
+  const lines = berryVoices[ready ? 'ready' : done ? 'done' : active ? 'active' : 'welcome'];
+  berryLine.textContent = lines[berryVisit++ % lines.length];
+}
+if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
+  berryListen.hidden = false;
+  berryListen.addEventListener('click',()=>{
+    const line = new SpeechSynthesisUtterance(berryLine.textContent);
+    line.lang = 'sv-SE';
+    line.rate = .9;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(line);
+  });
+  berryDialog.addEventListener('close',()=>window.speechSynthesis.cancel());
+}
+function talkToBerryngton() {
+  if (!berryNearby() || berryDialog.open || shop.open || inventory.open || accounts.open || prologue.open) return;
+  clearInputs();
+  renderBerryQuests();
+  selectBerryLine();
+  berryDialog.showModal();
+}
+berryTalk.addEventListener('click',talkToBerryngton);
+berryDialog.addEventListener('close',clearInputs);
+const townWalkers = [
+  {from:[45,165],to:[390,165],speed:23,offset:70,color:'#5753b8'},
+  {from:[345,172],to:[690,172],speed:20,offset:420,color:'#7261bf'},
+  {from:[592,161],to:[912,161],speed:19,offset:160,color:'#434fa6'},
+  {from:[178,184],to:[178,455],speed:24,offset:95,color:'#6159b4'},
+  {from:[198,304],to:[804,304],speed:25,offset:580,color:'#474fa2'},
+  {from:[840,295],to:[840,480],speed:20,offset:110,color:'#7770bf'}
+];
+let townTime = 0;
+const pinata = {x:660,y:219,maxHP:50,hp:50,respawn:0};
+const enemySpawns = [
+  ...pantryLoot.flatMap(([x,y])=>[[-16,0],[16,0],[0,-17]].map(([dx,dy])=>({area:'pantry',x:(x+dx)*3,y:(y+dy)*3,bean:true}))),
+  ...[[248,110],[161,47],[59,168],[332,144],[426,93]].map(([x,y]) =>
+    ({area:'oven',x:x*ovenScale,y:y*ovenScale,cookie:true})),
+  {area:'floor',x:252,y:328},
+  {area:'floor',x:734,y:357},
+  {area:'floor',x:1125,y:300},
+  {area:'floor',x:836,y:660},
+  {area:'floor',x:1215,y:684},
+  {area:'fridge',x:231*fridgeScale,y:164*fridgeScale,egg:true},
+  {area:'fridge',x:110*fridgeScale,y:76*fridgeScale,egg:true},
+  {area:'fridge',x:350*fridgeScale,y:195*fridgeScale,egg:true},
+  {area:'fridge',x:437*fridgeScale,y:91*fridgeScale,egg:true}
+];
+const maxHP = 100;
+const swordDamage = 5;
+const peaDamage = 10;
+const regenDelay = 2;
+const regenPerSecond = 2;
+const floorFurniture = [
+  {x:21,y:32,w:229,h:48},
+  {x:300,y:32,w:82,h:49},
+  {x:389,y:32,w:65,h:55},
+  {x:299,y:134,w:128,h:49},
+  {x:320,y:118,w:26,h:15},
+  {x:394,y:118,w:26,h:15},
+  {x:320,y:185,w:26,h:15},
+  {x:394,y:185,w:26,h:15},
+  {x:19,y:124,w:48,h:86}
+];
+const fridgeDoor = {x:422,y:87};
+const fridgeExit = {x:240};
+const bossDoorX = 247;
+const onionMaxHP = 500;
+const slamRadius = 70;
+let onion;
+const fridgeBlocks = [
+  {x:151,y:19,w:18,h:167},
+  {x:297,y:79,w:20,h:191},
+  {x:383,y:19,w:18,h:171},
+  {x:14,y:112,w:65,h:18},
+  {x:207,y:111,w:90,h:17}
+];
+const ladderX = 177;
+const floorScale = 3;
+function areaScale() {
+  return area === 'counter' ? townScale : area === 'floor' ? floorScale : area === 'fridge' ? fridgeScale : area === 'oven' ? ovenScale : area === 'pantry' ? pantryScale : 1;
+}
+let swordPointer = null;
+let ovenUnlocked = false;
+let muffinDefeated = false;
+let pastaDefeated = false;
+const migrateGear = id => ({twig:'steel',thorn:'steel',leaf:'iron',shell:'tower',vest:'leatherUpper',pants:'leatherLower'})[id] ?? id;
+let seeds = 0;
+let owned = [];
+let equipped = {};
+let potions = [false,false];
+let storedPotions = [];
+const isPotion = id => Object.hasOwn(catalog,id) && catalog[id].slot === 'potion';
+const restorePotion = id => id === true ? 'potion' : isPotion(id) ? id : false;
+let starterSlingshotGranted = false;
+function grantStarterSlingshot(recover = false) {
+  if (starterSlingshotGranted && !recover) return;
+  if (!owned.includes('slingshot')) {
+    if (equipped.gadget && bagFull()) return;
+    owned.push('slingshot');
+    equipped.gadget ??= 'slingshot';
+  }
+  starterSlingshotGranted = true;
+}
+function restoreProgress(saved) {
+  starterSlingshotGranted = saved?.starterSlingshotGranted === true;
+  berryQuestStates = Object.fromEntries(berryQuests.flatMap(({id}) => {
+    const state = saved?.berryQuestStates?.[id];
+    return state === 'active' || state === 'claimed' ? [[id,state]] : [];
+  }));
+  berryPeaKills = Number.isSafeInteger(saved?.berryPeaKills) ? Math.min(5,Math.max(0,saved.berryPeaKills)) : 0;
+  muffinDefeated = !!(saved?.muffinDefeated || saved?.world?.muffin?.hp === 0);
+  pastaDefeated = !!(saved?.pastaDefeated || saved?.world?.titan?.hp === 0);
+  ovenUnlocked = !!(saved?.ovenUnlocked || saved?.world?.onion?.hp === 0 || saved?.openedChests?.includes('onion-golden'));
+  seeds = 0;
+  owned = [];
+  equipped = {};
+  potions = [false,false];
+  storedPotions = [];
+  openedChests.clear();
+  if (Array.isArray(saved?.openedChests)) {
+    for (const id of saved.openedChests) if (typeof id === 'string') openedChests.add(id);
+  }
+  templeKeyTier = 0;
+  if (Number.isInteger(saved?.templeKeyTier) && templeKeyNames[saved.templeKeyTier]) {
+    templeKeyTier = saved.templeKeyTier;
+  } else if (Array.isArray(saved?.templeKeys)) {
+    const legacyTiers = ['frost','lava','wood','steel'];
+    templeKeyTier = Math.max(0,...saved.templeKeys.map(key=>legacyTiers.indexOf(key)));
+  } else {
+    if (ovenUnlocked || muffinDefeated || pastaDefeated || ['oven','muffin'].includes(saved?.world?.area)) templeKeyTier = 1;
+    if (muffinDefeated || pastaDefeated || ['pantry','titan'].includes(saved?.world?.area)) templeKeyTier = 2;
+    if (pastaDefeated) templeKeyTier = 3;
+  }
+  const balance = saved?.seeds;
+  if (Number.isSafeInteger(balance) && balance >= 0) seeds = balance;
+  if (Array.isArray(saved?.owned)) {
+    owned = [...new Set(saved.owned.map(migrateGear).filter(id => Object.hasOwn(catalog,id) && !isPotion(id)))];
+  }
+  if (!saved?.world && !saved?.owned) {
+    owned.push('tree','wooden','slingshot');
+    Object.assign(equipped,{weapon:'tree',shield:'wooden',gadget:'slingshot'});
+  }
+  for (const id of owned) {
+    const slot = catalog[id].slot;
+    if (migrateGear(saved?.equipped?.[slot]) === id) equipped[slot] = id;
+  }
+  if (Array.isArray(saved?.potions)) potions = [restorePotion(saved.potions[0]),restorePotion(saved.potions[1])];
+  else if (Number.isInteger(saved?.potions)) potions = [restorePotion(saved.potions >= 1),restorePotion(saved.potions >= 2)];
+  if (Array.isArray(saved?.storedPotions)) storedPotions = saved.storedPotions.filter(isPotion).slice(0,itemSlots.length);
+  else if (Number.isSafeInteger(saved?.storedPotions)) storedPotions = Array(Math.max(0,Math.min(itemSlots.length,saved.storedPotions))).fill('potion');
+  grantStarterSlingshot();
+}
+function showSeeds() {
+  seedsDisplay.textContent = '🌱 ' + seeds + ' Seeds';
+}
+let arrows = [];
+let bowCooldown = 0;
+let bloo, enemies, shots, area, climb, last = 0;
+let seedDrops = [];
+
+function say(message) { if (status.textContent !== message) status.textContent = message; }
+function reset() {
+  bloo = {x:110,y:145,fx:1,fy:0,swing:0,guard:false,flash:0,step:0};
+  area = 'counter';
+  onion = null;
+  muffin = null;
+  titan = null;
+  climb = null;
+  shots = [];
+  arrows = [];
+  seedDrops = [];
+  bowCooldown = 0;
+  enemies = enemySpawns.map((spawn,index) => ({...spawn,maxHP:spawn.bean ? beanMaxHP : spawn.cookie ? 100 : spawn.egg ? 50 : 20,hp:spawn.bean ? beanMaxHP : spawn.cookie ? 100 : spawn.egg ? 50 : 20,homeX:spawn.x,homeY:spawn.y,cooldown:.6+index%3*.35,flash:0}));
+  bloo.hp = maxHP;
+  bloo.speedBoost = 0;
+  bloo.sinceHit = 0;
+  showHealth();
+  showSeeds();
+  updateBowButton();
+  shopOpen.hidden = true;
+  chestButton.hidden = true;
+  pinata.hp = pinata.maxHP;
+  pinata.respawn = 0;
+  say('Välkommen till Blueberry Town!');
+}
+function showHealth() {
+  healthBar.value = bloo.hp;
+  const label = Math.ceil(bloo.hp) + ' / ' + maxHP;
+  if (healthValue.textContent !== label) healthValue.textContent = label;
+}
+const woodenShield = {name:'Wooden Shield',block:.6,angle:35};
+function shieldStats() { return catalog[equipped.shield] ?? woodenShield; }
+function armorStats() {
+  const upper = catalog[equipped.upper]?.set, lower = catalog[equipped.lower]?.set;
+  if (upper && upper === lower) return armorSets[upper].pair;
+  return [0,1,2,3].map(index => (armorSets[upper]?.one[index] ?? 0) + (armorSets[lower]?.one[index] ?? 0));
+}
+function hurt(message,baseDamage = peaDamage,source = null,from = source,melee = false) {
+  if (area === 'counter') return;
+  const [normalReduction,meleeReduction,,healChance] = armorStats();
+  const reduction = melee ? meleeReduction : normalReduction;
+  const shield = shieldStats();
+  const dx = from ? from.x-bloo.x : 0, dy = from ? from.y-bloo.y : 0;
+  const distance = Math.hypot(dx,dy);
+  const blocked = bloo.guard && (shield.angle === 180 || distance > 0 &&
+    (bloo.fx*dx+bloo.fy*dy)/distance >= Math.cos(shield.angle*Math.PI/180)-1e-9);
+  const damage = Math.max(0,baseDamage*(blocked ? 1-shield.block : 1)*(1-reduction/100));
+  if (blocked && equipped.shield === 'spiked' && source?.hp > 0) {
+    const reflected = baseDamage*.3;
+    if (source === onion) hitOnion(reflected,bloo.x,bloo.y,true);
+    else if (source === muffin) hitMuffin(reflected,false,true);
+    else if (source === titan) damageTitan(reflected/.6,false);
+    else damageEnemy(source,reflected);
+  }
+  if (!damage) {
+    if (blocked) say(shield.name+' blockerade träffen!');
+    return;
+  }
+  if (healChance && Math.random()*100 < healChance) {
+    bloo.hp = Math.min(maxHP,bloo.hp+5);
+    showHealth();
+    say('Platinum helade Bloo!');
+    return;
+  }
+  bloo.hp = Math.max(0,bloo.hp-damage);
+  bloo.sinceHit = 0;
+  bloo.flash = .24;
+  showHealth();
+  say(bloo.hp ? message + ' −' + damage + ' HP' : 'Bloo föll! Tryck på Börja om.');
+}
+function shopNearby() {
+  if (climb || !bloo.hp) return undefined;
+  if (area === 'counter') return townBuildings.find(building => building.slots &&
+    Math.hypot(bloo.x-building.x-building.w/2,bloo.y-building.y-building.h) <= 68);
+}
+function storedItems() {
+  return [...owned.filter(id => equipped[catalog[id].slot] !== id), ...storedPotions];
+}
+function bagFull() {
+  return storedItems().length >= itemSlots.length;
+}
+function nearbyChest() {
+  if (!bloo.hp || climb) return undefined;
+  return chests.find(chest => chest.area === area && !openedChests.has(chest.id) && (!chest.golden || onion?.hp === 0) && (!chest.afterMuffin || muffinDefeated) && (!chest.afterPasta || pastaDefeated) &&
+    Math.hypot(bloo.x-chest.x,bloo.y-chest.y) <= 31);
+}
+function openChest() {
+  if (shop.open || inventory.open) return;
+  const chest = nearbyChest();
+  if (!chest) return;
+  const duplicate = !!chest.item && owned.includes(chest.item);
+  const item = duplicate ? undefined : catalog[chest.item];
+  if (item && bagFull()) {
+    say('Items är fullt. Kistan väntar på dig.');
+    return;
+  }
+  if (item?.slot === 'potion') storedPotions.push(chest.item);
+  else if (item) owned.push(chest.item);
+  const reward = Math.ceil((chest.seeds + (duplicate ? (chest.duplicateSeeds ?? catalog[chest.item].cost) : 0)) / 2);
+  seeds += reward;
+  const upgradedKey = chest.keyTier > templeKeyTier;
+  if (upgradedKey) templeKeyTier = chest.keyTier;
+  openedChests.add(chest.id);
+  saveSeeds();
+  chestButton.hidden = true;
+  const loot = [reward ? '+' + reward + ' Seeds' : '',item?.name,upgradedKey ? templeKeyNames[templeKeyTier] : ''].filter(Boolean);
+  const chestRewards = document.querySelector('#chest-rewards');
+  chestRewards.textContent = 'Kista: ' + (loot.join(' och ') || 'Kistan är tom');
+  if (item) markRarity(chestRewards,chest.item);
+  else chestRewards.style.color = '';
+  if (upgradedKey) chestRewards.prepend(createTempleKeyIcon(templeKeyTier));
+  clearTimeout(chestRewards.hideTimer);
+  chestRewards.hideTimer = setTimeout(()=>{chestRewards.textContent='';},5500);
+  say((chest.golden ? 'GOLDEN CHEST: ' : 'Kista: ') + loot.join(' och ') + '!');
+}
+chestButton.addEventListener('click',openChest);
+function weaponUnlocked(id) {
+  const set = catalog[id].set;
+  if (set === 'chain') return ovenUnlocked;
+  if (set === 'iron') return muffinDefeated;
+  if (set === 'platinum') return pastaDefeated;
+  if (id === 'tower') return ovenUnlocked;
+  if (id === 'platinum') return pastaDefeated;
+  if (id === 'axe') return ovenUnlocked;
+  if (id === 'morning' || id === 'spiked') return muffinDefeated;
+  if (id === 'daggers') return pastaDefeated;
+  return true;
+}
+function canBuy(id) {
+  return weaponUnlocked(id) && seeds >= catalog[id].cost && !owned.includes(id) && !bagFull();
+}
+const shopCountdown = document.querySelector('#shop-countdown');
+const shopEmpty = document.querySelector('#shop-empty');
+let displayedStockCycle = null;
+let shopPage = 0;
+const shopPagination = document.querySelector('#shop-pagination');
+const shopPageLabel = document.querySelector('#shop-page');
+const shopPrev = document.querySelector('#shop-prev');
+const shopNext = document.querySelector('#shop-next');
+shopPrev.addEventListener('click',()=>{shopPage--;refreshShop();});
+shopNext.addEventListener('click',()=>{shopPage++;refreshShop();});
+window.addEventListener('resize',()=>{if (shop.open) refreshShop();});
+function shopStockCycle(building,now) {
+  return Math.floor((now-building.restockSecond*1000)/60000);
+}
+const shopRarityChances = {Common:.80,Uncommon:.60,Rare:.40,Epic:.20,Legendary:.15};
+function shopItemChance(id) {
+  return shopRarityChances[itemRarities[id]] ?? 0;
+}
+function shopItemRoll(id,cycle) {
+  let hash = cycle | 0;
+  for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0),0x01000193);
+  hash = Math.imul(hash ^ (hash >>> 16),0x45d9f3b);
+  hash = Math.imul(hash ^ (hash >>> 16),0x45d9f3b);
+  return ((hash ^ (hash >>> 16)) >>> 0)/4294967296;
+}
+function availableShopItems(building,cycle) {
+  return [...stock].map(button=>button.dataset.buy).filter(id =>
+    building.slots.includes(catalog[id].slot) && weaponUnlocked(id) &&
+    shopItemRoll(id,cycle) < shopItemChance(id));
+}
+function refreshShop(building = shopNearby(), now = Date.now()) {
+  if (!building) return;
+  displayedStockCycle = shopStockCycle(building,now);
+  const available = availableShopItems(building,displayedStockCycle);
+  shopEmpty.hidden = available.length > 0;
+  const category = [...shopCatalogButtons].filter(button=>building.slots.includes(catalog[button.dataset.buy].slot));
+  const rowHeight = window.innerWidth <= 440 ? 120 : 88;
+  const pageSize = 2*Math.max(1,Math.floor(((window.visualViewport?.height ?? window.innerHeight)-240)/rowHeight));
+  const pageCount = Math.max(1,Math.ceil(category.length/pageSize));
+  shopPage = Math.max(0,Math.min(shopPage,pageCount-1));
+  const visible = category.slice(shopPage*pageSize,(shopPage+1)*pageSize);
+  shopPagination.hidden = pageCount === 1;
+  shopPageLabel.textContent = (shopPage+1)+' / '+pageCount;
+  shopPrev.disabled = shopPage === 0;
+  shopNext.disabled = shopPage >= pageCount-1;
+  for (const button of shopCatalogButtons) {
+    const id = button.dataset.buy;
+    const item = catalog[id];
+    const inStock = available.includes(id);
+    button.hidden = !visible.includes(button);
+    button.disabled = button.hidden || !inStock || !canBuy(id);
+    const stockStatus = owned.includes(id) ? 'Redan ägd' :
+      !offeredItems.has(id) ? (Number.isFinite(item.cost) ? 'Rarity ej bestämd' : 'Pris ej bestämt') :
+      !weaponUnlocked(id) ? item.gate : !inStock ? 'Ej i lager' : '';
+    if (stockStatus && !button.hidden) button.dataset.stockStatus = stockStatus;
+    else delete button.dataset.stockStatus;
+    button.title = stockStatus || (bagFull() ? 'Items är fullt' : seeds < item.cost ? 'För få Seeds' : '');
+  }
+}
+function updateShopClock() {
+  const building = shopNearby();
+  if (!building) return;
+  const now = Date.now();
+  const cycle = shopStockCycle(building,now);
+  if (displayedStockCycle !== cycle) refreshShop(building,now);
+  const nextRestock = (cycle+1)*60000+building.restockSecond*1000;
+  const label = 'Nytt sortiment om '+Math.ceil((nextRestock-now)/1000)+' s';
+  if (shopCountdown.textContent !== label) shopCountdown.textContent = label;
+}
+function openShop() {
+  if (!shopNearby() || shop.open) return;
+  clearInputs();
+  document.querySelector('#shop-title').textContent = shopNearby().label ?? '🫐 Blåbärsbutiken';
+  shopMessage.textContent = 'Du har ' + seeds + ' Seeds. Items: ' + storedItems().length + '/' + itemSlots.length + '.';
+  shopPage = 0;
+  refreshShop();
+  updateShopClock();
+  shop.showModal();
+}
+shopOpen.addEventListener('click',openShop);
+shop.addEventListener('close',clearInputs);
+for (const button of stock) button.addEventListener('click', () => {
+  const id = button.dataset.buy;
+  const building = shopNearby();
+  if (!shop.open || !building || !canBuy(id)) return;
+  const cycle = shopStockCycle(building,Date.now());
+  if (!availableShopItems(building,cycle).includes(id)) {
+    updateShopClock();
+    return;
+  }
+  const item = catalog[id];
+  seeds -= item.cost;
+  if (isPotion(id)) storedPotions.push(id);
+  else owned.push(id);
+  saveSeeds();
+  shopMessage.textContent = item.name + ' lades i Items. ' + seeds + ' Seeds kvar.' + (bagFull() ? ' Items är nu fullt.' : '');
+  refreshShop();
+});
+const prologue = document.querySelector('#prologue');
+let illustratedPrologueSeen = false;
+const storyLines = [
+  'A long time ago, in KitchenLand, the legendary sugar spice was stolen from the blueberrys.',
+  'King Potato and his crew had taken it to find the fine balance beetween spice and sweet.',
+  'The blueberrys was forced to package and flee their way.',
+  'Then a brave warrior by the name bloo showed up he was no ordinary blueberry! he was the one who could take back the sugar spice.',
+  'He accepted'
+];
+const storyArt = document.querySelector('#story-art');
+const storyLine = document.querySelector('#story-line');
+const storyNext = document.querySelector('#story-next');
+let storyIndex = 0;
+function renderStoryScene() {
+  const scenes = ['2.jpg','balance.jpg','3.jpg','4.jpg','5.jpg'];
+  storyArt.src = './bloo-prologue/'+scenes[storyIndex];
+  storyLine.textContent = storyLines[storyIndex];
+  storyNext.textContent = storyIndex === storyLines.length-1 ? 'Begin adventure →' : 'Next →';
+}
+storyNext.addEventListener('click', () => {
+  if (storyIndex === storyLines.length-1) prologue.close();
+  else {
+    storyIndex++;
+    renderStoryScene();
+  }
+});
+document.querySelector('#replay-prologue').addEventListener('click', () => showPrologue(true));
+prologue.addEventListener('cancel', event => event.preventDefault());
+function showPrologue(replay = false) {
+  if (illustratedPrologueSeen && !replay) return;
+  clearInputs();
+  storyIndex = 0;
+  renderStoryScene();
+  prologue.showModal();
+}
+prologue.addEventListener('close', () => {
+  illustratedPrologueSeen = true;
+  clearInputs();
+  saveGame();
+});
+const accounts = document.querySelector('#accounts');
+const accountsMessage = document.querySelector('#accounts-message');
+const savedGames = document.querySelector('#saved-games');
+const accountsKey = 'legend-of-bloo.accounts.v1';
+let games = {};
+let activeGame = '1';
+let lastAutoSave = 0;
+
+function saveGame() {
+  games[activeGame] = {templeKeyTier,starterSlingshotGranted,berryQuestStates:{...berryQuestStates},berryPeaKills,illustratedPrologueSeen,seeds,ovenUnlocked,muffinDefeated,pastaDefeated,owned:[...owned],equipped:{...equipped},potions:[...potions],
+    storedPotions:[...storedPotions],openedChests:[...openedChests],
+    world:{area,bloo:{...bloo,guard:false,swing:0},onion:onion && {...onion},
+      titan:titan && {...titan,balls:titan.balls.map(ball=>({...ball}))},
+      muffin:muffin && {...muffin,sprinkles:muffin.sprinkles.map(drop => ({...drop}))},
+      enemies:enemies.map(enemy => ({...enemy})),seedDrops:[...seedDrops],climb:climb && {...climb},bowCooldown}};
+  try {
+    localStorage.setItem(accountsKey,JSON.stringify({activeGame,games}));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function loadGame(id) {
+  activeGame = id;
+  const saved = games[id];
+  illustratedPrologueSeen = saved?.illustratedPrologueSeen === true;
+  restoreProgress(saved);
+  reset();
+  const world = saved?.world;
+  if (world && ['counter','floor','fridge','boss','oven','muffin','pantry','titan'].includes(world.area) &&
+      (world.area !== 'muffin' || world.muffin) && (world.area !== 'boss' || world.onion)) {
+    const newEnemies = enemies;
+    ({area,bloo,onion,enemies,climb,bowCooldown} = world);
+    seedDrops = Array.isArray(world.seedDrops) ? [...world.seedDrops] : [];
+    bloo = {...bloo,daggerFollowup:0};
+    enemies = enemies.filter(enemy => enemy.area !== 'counter').map(enemy => ({...enemy}));
+    if (area === 'counter' && !climb && !canMove(bloo.x,bloo.y)) Object.assign(bloo,{x:177,y:466});
+    if (!enemies.some(enemy => enemy.cookie)) enemies.push(...newEnemies.filter(enemy => enemy.cookie));
+    onion = onion && {...onion};
+    titan = world.titan ? {...world.titan,hp:Math.min(world.titan.hp,titanMaxHP),balls:world.titan.balls.map(ball=>({...ball}))} : null;
+    for (const enemy of enemies) {
+      if (!enemy.bean) continue;
+      enemy.hp = Math.min(beanMaxHP, enemy.hp * beanMaxHP / enemy.maxHP);
+      enemy.maxHP = beanMaxHP;
+    }
+    if (!enemies.some(enemy=>enemy.bean)) enemies.push(...newEnemies.filter(enemy=>enemy.bean));
+    muffin = world.muffin ? {
+      ...world.muffin,
+      maxHP:muffinMaxHP,
+      hp:world.muffin.hp*muffinMaxHP/(world.muffin.maxHP ?? 1000),
+      sprinkles:world.muffin.sprinkles.map(drop => ({...drop}))
+    } : null;
+    climb = climb && {...climb};
+    if (area === 'counter' && climb?.endY === 263) Object.assign(climb,{startY:480,endY:506});
+    showHealth();
+    say(bloo.hp ? 'Spel ' + id + ' fortsätter' : 'Bloo föll! Tryck på Börja om.');
+  }
+  clearInputs();
+}
+function renderAccounts(message) {
+  accountsMessage.textContent = message;
+  savedGames.replaceChildren();
+  for (const [id,game] of Object.entries(games)) {
+    const button = document.createElement('button');
+    const current = id === activeGame;
+    button.textContent = 'Spel ' + id + ' · ' + (game.seeds ?? 0) + ' Seeds' + (current ? ' · Aktivt' : ' · Fortsätt');
+    if (current) button.setAttribute('aria-current','true');
+    button.addEventListener('click', () => {
+      saveGame();
+      loadGame(id);
+      saveGame();
+      accounts.close();
+    showPrologue();
+    });
+    savedGames.append(button);
+  }
+}
+document.querySelector('#accounts-open').addEventListener('click', () => {
+  clearInputs();
+  const saved = saveGame();
+  renderAccounts(saved ? 'Spel ' + activeGame + ' sparat.' : 'Webbläsaren kunde inte spara spelet.');
+  accounts.showModal();
+});
+accounts.addEventListener('close',clearInputs);
+document.querySelector('#save-game').addEventListener('click', () => {
+  const saved = saveGame();
+  renderAccounts(saved ? 'Spel ' + activeGame + ' sparat.' : 'Webbläsaren kunde inte spara spelet.');
+});
+document.querySelector('#new-game').addEventListener('click', () => {
+  saveGame();
+  const id = String(Math.max(0,...Object.keys(games).map(Number))+1);
+  loadGame(id);
+  saveGame();
+  accounts.close();
+  showPrologue();
+});
+
+function saveSeeds() {
+  grantStarterSlingshot();
+  showSeeds();
+  updateBowButton();
+  saveGame();
+}
+function equipmentButton(id, onClick, action) {
+  const item = catalog[id];
+  const button = document.createElement('button');
+  button.textContent = item.name;
+  markRarity(button,id);
+  button.title = item.detail ?? '';
+  button.setAttribute('aria-label',action + ' ' + item.name);
+  button.addEventListener('click',onClick);
+  return button;
+}
+const discardPanel = document.querySelector('#discard-confirm');
+const discardMessage = document.querySelector('#discard-message');
+const discardYes = document.querySelector('#discard-yes');
+const discardNo = document.querySelector('#discard-no');
+let pendingDiscard = null;
+
+function cancelDiscard() {
+  const pending = pendingDiscard;
+  pendingDiscard = null;
+  discardPanel.hidden = true;
+  return pending;
+}
+discardNo.addEventListener('click', () => cancelDiscard()?.button.focus());
+discardYes.addEventListener('click', () => {
+  const pending = cancelDiscard();
+  if (!pending || !inventory.open || !storedItems().includes(pending.id)) return;
+  const {id} = pending;
+  const items = isPotion(id) ? storedPotions : owned;
+  items.splice(items.indexOf(id),1);
+  saveSeeds();
+  renderInventory();
+  inventory.querySelector('form button').focus();
+  say(catalog[id].name + ' togs bort.');
+});
+inventory.addEventListener('close',cancelDiscard);
+
+function discardButton(id) {
+  const button = document.createElement('button');
+  button.className = 'discard-item';
+  button.textContent = 'Ta bort';
+  button.setAttribute('aria-label','Ta bort ' + catalog[id].name);
+  button.addEventListener('click', () => {
+    pendingDiscard = {id,button};
+    discardMessage.textContent = 'Ta bort ' + catalog[id].name + ' permanent?';
+    discardPanel.hidden = false;
+    discardNo.focus();
+  });
+  return button;
+}
+const claimSlingshot = document.querySelector('#claim-slingshot');
+claimSlingshot.addEventListener('click', () => {
+  if (!inventory.open || owned.includes('slingshot')) return;
+  grantStarterSlingshot(true);
+  saveSeeds();
+  renderInventory();
+  if (owned.includes('slingshot')) inventory.querySelector('#gear-gadget button, .item-slots button')?.focus();
+});
+function renderInventory() {
+  cancelDiscard();
+  const keySlot = document.querySelector('#gear-key');
+  keySlot.replaceChildren(createTempleKeyIcon(templeKeyTier),templeKeyNames[templeKeyTier]);
+  keySlot.style.color = templeKeyColors[templeKeyTier];
+  claimSlingshot.hidden = owned.includes('slingshot');
+  claimSlingshot.disabled = !!equipped.gadget && bagFull();
+  claimSlingshot.title = claimSlingshot.disabled ? 'Frigör en plats i Items först' : '';
+  const activeSlots = {weapon:'Tree Sword',shield:'Wooden Shield',upper:'Upper · —',lower:'Active Pants · —',gadget:'—'};
+  const bag = storedItems();
+  for (const [slot,fallback] of Object.entries(activeSlots)) {
+    const cell = document.querySelector('#gear-'+slot);
+    const id = equipped[slot];
+    cell.textContent = fallback;
+    if (!id) {
+      const starter = slot === 'weapon' ? 'tree' : slot === 'shield' ? 'wooden' : null;
+      if (starter) {
+        const item = document.createElement('span');
+        item.className = 'item-preview';
+        item.dataset.icon = starter;
+        item.textContent = fallback;
+        cell.replaceChildren(item);
+      }
+      continue;
+    }
+    const button = equipmentButton(id, () => {
+      if (bagFull()) return;
+      delete equipped[slot];
+      saveSeeds();
+      renderInventory();
+      itemSlots[storedItems().indexOf(id)].firstElementChild.focus();
+    }, 'Ta av');
+    button.disabled = bagFull();
+    if (button.disabled) button.title = 'Items är fullt';
+    cell.replaceChildren(button);
+  }
+  itemSlots.forEach((cell,index) => {
+    const id = bag[index];
+    cell.textContent = '—';
+    if (!id) return;
+    const slot = catalog[id].slot;
+    if (isPotion(id)) {
+      const button = equipmentButton(id, () => {
+        const freeSlot = potions.indexOf(false);
+        const storedIndex = storedPotions.indexOf(id);
+        if (freeSlot < 0 || storedIndex < 0) return;
+        storedPotions.splice(storedIndex,1);
+        potions[freeSlot] = id;
+        saveSeeds();
+        renderInventory();
+        storePotionButtons[freeSlot].focus();
+      }, 'Lägg i första lediga dryckesplats');
+      button.disabled = potions.every(Boolean);
+      if (button.disabled) button.title = 'Båda dryckesplatserna är fulla';
+      cell.replaceChildren(button,discardButton(id));
+      return;
+    }
+    cell.replaceChildren(equipmentButton(id, () => {
+      equipped[slot] = id;
+      saveSeeds();
+      renderInventory();
+      document.querySelector('#gear-'+slot+' button').focus();
+    }, 'Utrusta'),discardButton(id));
+  });
+  potionSlots.forEach((button,index) => {
+    const id = potions[index];
+    button.textContent = (index+1) + ' · ' + (id ? catalog[id].name : 'Tom');
+    markRarity(button,id);
+    button.disabled = !id || !bloo.hp || (id !== 'speedPotion' && bloo.hp >= maxHP);
+    storePotionButtons[index].hidden = !potions[index];
+    storePotionButtons[index].disabled = bagFull();
+  });
+}
+function drinkPotion(index) {
+  const id = potions[index];
+  if (shop.open || climb || !bloo.hp || !id || (id !== 'speedPotion' && bloo.hp >= maxHP)) return;
+  potions[index] = false;
+  if (id === 'speedPotion') bloo.speedBoost = catalog[id].duration;
+  else {
+    bloo.hp = Math.min(maxHP,id === 'medKit' ? maxHP : bloo.hp+catalog[id].power);
+    showHealth();
+  }
+  saveSeeds();
+  renderInventory();
+  say(id === 'speedPotion' ? 'Speed Potion! +50 % fart i 8 sekunder.' : catalog[id].name+' användes!');
+}
+potionSlots.forEach((button,index) => button.addEventListener('click', () => drinkPotion(index)));
+storePotionButtons.forEach((button,index) => button.addEventListener('click', () => {
+  if (!inventory.open || !potions[index] || bagFull()) return;
+  storedPotions.push(potions[index]);
+  potions[index] = false;
+  saveSeeds();
+  renderInventory();
+  itemSlots[storedItems().length-1].firstElementChild.focus();
+}));
+function cameraPosition() {
+  const scale = areaScale();
+  if (scale === 1) return {x:0,y:0};
+  return {
+    x:Math.round(Math.max(0,Math.min(canvas.width*(scale-1),bloo.x-canvas.width/2))),
+    y:Math.round(Math.max(0,Math.min(canvas.height*(scale-1),bloo.y-canvas.height/2)))
+  };
+}
+function swordDirection(pointer) {
+  if (pointer) {
+    const rect = canvas.getBoundingClientRect();
+    const camera = cameraPosition();
+    const x = (pointer.clientX-rect.left-canvas.clientLeft)*canvas.width/canvas.clientWidth+camera.x-bloo.x;
+    const y = (pointer.clientY-rect.top-canvas.clientTop)*canvas.height/canvas.clientHeight+camera.y-bloo.y;
+    const distance = Math.hypot(x,y);
+    if (distance > 1) return {x:x/distance,y:y/distance,distance};
+  }
+  return {x:bloo.fx,y:bloo.fy};
+}
+function inSwordRange(target) {
+  const x = target.x-bloo.x, y = target.y-bloo.y;
+  const distance = Math.hypot(x,y);
+  return distance < 38 && (distance < 5 || x*bloo.swordAim.x+y*bloo.swordAim.y > .4*distance);
+}
+function down(...codes) { return codes.some(code => keys.has(code) || [...pointers.values()].includes(code)); }
+const bowButton = document.querySelector('#bow-fire');
+const gadgetStick = document.querySelector('#gadget-stick');
+const gadgetKnob = gadgetStick.firstElementChild;
+let gadgetPointer = null;
+let gadgetDirection = null;
+function resetGadgetStick() {
+  gadgetPointer = null;
+  gadgetDirection = null;
+  gadgetKnob.style.transform = '';
+}
+function moveGadgetStick(event) {
+  if (event.pointerId !== gadgetPointer) return;
+  const rect = gadgetStick.getBoundingClientRect();
+  const x = event.clientX-rect.left-rect.width/2;
+  const y = event.clientY-rect.top-rect.height/2;
+  const distance = Math.hypot(x,y);
+  gadgetDirection = distance > 9 ? {x:x/distance,y:y/distance} : null;
+  const scale = 1/Math.max(1,distance/22);
+  gadgetKnob.style.transform = 'translate('+x*scale+'px,'+y*scale+'px)';
+}
+gadgetStick.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || gadgetPointer !== null) return;
+  event.preventDefault();
+  gadgetPointer = event.pointerId;
+  gadgetStick.setPointerCapture(event.pointerId);
+  moveGadgetStick(event);
+});
+gadgetStick.addEventListener('pointermove',moveGadgetStick);
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  gadgetStick.addEventListener(type,event => {
+    if (event.pointerId === gadgetPointer) resetGadgetStick();
+  });
+}
+function updateBowButton() {
+  const id = equipped.gadget;
+  document.querySelector('[data-key="KeyE"]').textContent = '⚔ ' + (catalog[equipped.weapon]?.name ?? 'Tree Sword');
+  document.querySelector('[data-key="KeyF"]').textContent = '⬟ ' + shieldStats().name;
+  bowButton.hidden = gadgetStick.hidden = !id;
+  if (!id) resetGadgetStick();
+  else gadgetStick.setAttribute('aria-label',catalog[id].name+'. Dra åt ett håll för att sikta och använda gadgeten.');
+  if (id) bowButton.textContent = catalog[id].name + ' · Mellanslag';
+}
+function useGadget(pointer = swordPointer, repeating = false, direction = null) {
+  const id = equipped.gadget;
+  if (!id || !bloo.hp || climb || inventory.open || shop.open || down('KeyF')) return;
+  if (bowCooldown > 0) return;
+  const aim = direction ?? swordDirection(pointer);
+  const gadget = catalog[id];
+  if (!['bow','slingshot','staff'].includes(id)) return;
+  arrows.push({originX:bloo.x,originY:bloo.y,x:bloo.x,y:bloo.y,vx:aim.x*240,vy:aim.y*240,life:id === 'staff' ? 1.5 : 1,damage:gadget.power,gadget:id});
+  bowCooldown = gadget.cooldown ?? 1;
+  say(gadget.name+'!');
+}
+bowButton.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || heldGadget) return;
+  event.preventDefault();
+  heldGadget = {id:event.pointerId,touch:event.pointerType === 'touch'};
+  bowButton.setPointerCapture(event.pointerId);
+  useGadget(heldGadget.touch ? null : swordPointer);
+});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  bowButton.addEventListener(type,event => {
+    if (heldGadget?.id === event.pointerId) heldGadget = null;
+  });
+}
+bowButton.addEventListener('click', event => {
+  if (!event.detail) useGadget();
+});
+function damageEnemy(pea,damage) {
+  if (pea.hp <= 0) return;
+  pea.hp = Math.max(0,pea.hp-damage);
+  pea.flash = .18;
+  if (pea.hp) return;
+  if (pea.area === 'floor' && berryQuestStates.peas === 'active') berryPeaKills = Math.min(5,berryPeaKills+1);
+  pea.poison = [];
+  pea.respawn = pea.bean ? 25 : 10;
+  scatterSeeds(pea);
+}
+function scatterSeeds(enemy) {
+  const count = 1+Math.floor(Math.random()*5);
+  const start = Math.random()*2*Math.PI;
+  for (let i=0;i<count;i++) {
+    const previous = seedDrops.length;
+    for (let attempt=0;attempt<16;attempt++) {
+      const angle = start+(i/count+attempt/16)*2*Math.PI;
+      const radius = 18+i%2*6;
+      const x = enemy.x+radius*Math.cos(angle), y = enemy.y+radius*Math.sin(angle);
+      if (!canMove(x,y)) continue;
+      seedDrops.push({area:enemy.area,x,y});
+      break;
+    }
+    if (seedDrops.length === previous) {
+      seedDrops.push({area:enemy.area,x:enemy.x,y:enemy.y});
+    }
+  }
+}
+function collectSeeds() {
+  if (!bloo.hp) return;
+  const previous = seedDrops.length;
+  seedDrops = seedDrops.filter(seed=>seed.area !== area || Math.hypot(seed.x-bloo.x,seed.y-bloo.y) > 11);
+  const pickedUp = previous-seedDrops.length;
+  if (pickedUp) awardSeeds(pickedUp);
+}
+function awardSeeds(reward) {
+  seeds += reward;
+  saveSeeds();
+  say('+' + reward + ' Seeds');
+}
+function attack(pointer = swordPointer, direction = null) {
+  if (!bloo.hp || climb || bloo.guard || down('KeyF') || bloo.swing > 0 || bloo.weaponDelay > 0 || bloo.daggerFollowup > 0) return;
+  bloo.swordAim = direction ?? swordDirection(pointer);
+  const id = equipped.weapon;
+  const weapon = catalog[id];
+  bloo.weaponDelay = weapon?.delay ?? .27;
+  if (id === 'daggers') {
+    bloo.daggerFollowup = weapon.delay;
+    bloo.daggerArea = area;
+  }
+  strike(weapon?.power ?? swordDamage,id);
+}
+function weaponHit(target,id,damage) {
+  if (id === 'vampire') {
+    bloo.hp = Math.min(maxHP,bloo.hp+5);
+    showHealth();
+  }
+  if (id === 'poison' && target.hp > 0) {
+    (target.poison ??= []).push({time:1,tick:0,multiplier:damage/catalog.poison.power});
+  }
+}
+function updatePoison(dt,target,applyDamage) {
+  if (!target?.poison?.length || !target.hp) return;
+  const damageTicks = [10,5,3,1];
+  for (const dose of target.poison) {
+    dose.time -= dt;
+    if (dose.time > 1e-9) continue;
+    applyDamage(damageTicks[dose.tick]*dose.multiplier);
+    dose.tick++;
+    dose.time += 1;
+    if (!target.hp) break;
+  }
+  target.poison = target.hp ? target.poison.filter(dose=>dose.tick < damageTicks.length) : [];
+}
+function strike(damage,id,daggerHand = -1) {
+  if (equipped.upper === 'berserker' && bloo.hp < 40) damage *= 1.3;
+  if (id === 'daggers') bloo.daggerHand = daggerHand;
+  bloo.swing = id === 'daggers' ? .18 : .27;
+  bloo.swingWeapon = id;
+  if (area === 'boss' && onion.hp > 0) {
+    const dx = onion.x-bloo.x, dy = onion.y-bloo.y;
+    const distance = Math.hypot(dx,dy);
+    if (distance <= 61 && (distance < 5 || dx*bloo.swordAim.x+dy*bloo.swordAim.y > .4*distance)) {
+      hitOnion(damage,bloo.x,bloo.y);
+      weaponHit(onion,id,damage);
+    }
+    return;
+  }
+  if (area === 'muffin' && muffin.hp) {
+    const eyes = muffin.phase === 'beam' && muffinEyes.some(inSwordRange);
+    const dx = 240-bloo.x, dy = 90-bloo.y;
+    if (eyes || (Math.hypot(dx,dy) < 85 && dx*bloo.swordAim.x+dy*bloo.swordAim.y > 8)) {
+      hitMuffin(damage,eyes);
+      weaponHit(muffin,id,damage);
+    }
+    return;
+  }
+  if (area === 'titan' && titan?.hp) {
+    const whip = titanTips().some(inSwordRange);
+    if (whip) {
+      damageTitan(damage,true);
+      weaponHit(titan,id,damage);
+    } else if (Math.hypot(titan.x-bloo.x,titan.y-bloo.y)<72 &&
+      (titan.x-bloo.x)*bloo.swordAim.x+(titan.y-bloo.y)*bloo.swordAim.y>0) {
+      damageTitan(damage,false);
+      weaponHit(titan,id,damage);
+    }
+    return;
+  }
+  let hit = null;
+  for (const pea of enemies) {
+    if (pea.area !== area || !pea.hp || !inSwordRange(pea)) continue;
+    damageEnemy(pea,damage);
+    weaponHit(pea,id,damage);
+    hit = pea;
+  }
+  if (area === 'counter' && pinata.hp && inSwordRange(pinata)) {
+    hitPinata(damage);
+  } else say(hit ? (hit.cookie ? 'Cookie' : hit.egg ? 'Egg' : 'Pea') + ' tog ' + damage + ' skada!' : 'SWORD!');
+}
+document.addEventListener('keydown', event => {
+  if (berryDialog.open || prologue.open || accounts.open) return;
+  if (['Digit1','Digit2','Numpad1','Numpad2'].includes(event.code) && !shop.open) {
+    event.preventDefault();
+    if (!event.repeat) drinkPotion(Number(event.code.slice(-1))-1);
+    return;
+  }
+  if (event.code === 'KeyQ' && !shop.open) {
+    event.preventDefault();
+    if (!event.repeat) toggleInventory();
+    return;
+  }
+  if (shop.open || inventory.open) return;
+  if (event.code === 'Space') {
+    event.preventDefault();
+    keys.add('Space');
+    if (!event.repeat) useGadget();
+    return;
+  }
+  if (event.code === 'KeyT') {
+    event.preventDefault();
+    if (!event.repeat) openChest();
+    return;
+  }
+  if (event.code === 'KeyR' && !event.repeat && berryNearby()) {
+    event.preventDefault();
+    talkToBerryngton();
+    return;
+  }
+  if (event.code === 'KeyR' && !event.repeat && shopNearby()) {
+    event.preventDefault();
+    openShop();
+    return;
+  }
+  if (!valid.has(event.code)) return;
+  event.preventDefault();
+  keys.add(event.code);
+  if (!event.repeat && event.code === 'KeyE') attack();
+});
+canvas.addEventListener('pointermove', event => {
+  if (event.pointerType === 'mouse' || event.pointerType === 'pen') swordPointer = event;
+});
+canvas.addEventListener('pointerleave', () => { swordPointer = null; });
+canvas.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'touch' || event.button !== 0 || heldCanvasAttack !== null) return;
+  if (berryDialog.open || prologue.open || accounts.open || shop.open || inventory.open) return;
+  heldCanvasAttack = event.pointerId;
+  swordPointer = event;
+  canvas.setPointerCapture(event.pointerId);
+  attack(event);
+});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  canvas.addEventListener(type,event => {
+    if (heldCanvasAttack === event.pointerId) heldCanvasAttack = null;
+  });
+}
+canvas.addEventListener('click', event => {
+  if (event.pointerType === 'touch' || !event.detail) attack(event);
+});
+
+document.addEventListener('keyup', event => keys.delete(event.code));
+const joystick = document.querySelector('#joystick');
+const joystickKnob = joystick.firstElementChild;
+const stick = {pointer:null,x:0,y:0};
+function resetStick() {
+  stick.pointer = null;
+  stick.x = stick.y = 0;
+  joystickKnob.style.transform = '';
+}
+function moveStick(event) {
+  if (event.pointerId !== stick.pointer) return;
+  const rect = joystick.getBoundingClientRect();
+  const x = event.clientX-rect.left-rect.width/2;
+  const y = event.clientY-rect.top-rect.height/2;
+  const distance = Math.hypot(x,y);
+  const radius = rect.width*.29;
+  const limit = Math.max(distance,radius);
+  stick.x = distance > 5 ? x/limit : 0;
+  stick.y = distance > 5 ? y/limit : 0;
+  joystickKnob.style.transform = 'translate('+stick.x*radius+'px,'+stick.y*radius+'px)';
+}
+joystick.addEventListener('pointerdown', event => {
+  if (stick.pointer !== null) return;
+  event.preventDefault();
+  stick.pointer = event.pointerId;
+  joystick.setPointerCapture(event.pointerId);
+  moveStick(event);
+});
+joystick.addEventListener('pointermove',moveStick);
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  joystick.addEventListener(type,event => {
+    if (event.pointerId === stick.pointer) resetStick();
+  });
+}
+const attackStick = document.querySelector('#attack-stick');
+const attackKnob = attackStick.firstElementChild;
+let attackPointer = null;
+let attackDirection = null;
+let swungWhileHeld = false;
+function resetAttackStick() {
+  attackPointer = null;
+  attackDirection = null;
+  swungWhileHeld = false;
+  attackKnob.style.transform = '';
+}
+function moveAttackStick(event) {
+  if (event.pointerId !== attackPointer) return;
+  const rect = attackStick.getBoundingClientRect();
+  const x = event.clientX-rect.left-rect.width/2;
+  const y = event.clientY-rect.top-rect.height/2;
+  const distance = Math.hypot(x,y);
+  attackDirection = distance > 9 ? {x:x/distance,y:y/distance} : null;
+  const scale = 1/Math.max(1,distance/22);
+  attackKnob.style.transform = 'translate('+x*scale+'px,'+y*scale+'px)';
+}
+attackStick.addEventListener('pointerdown', event => {
+  if (attackPointer !== null) return;
+  event.preventDefault();
+  attackPointer = event.pointerId;
+  attackStick.setPointerCapture(event.pointerId);
+  moveAttackStick(event);
+});
+attackStick.addEventListener('pointermove',moveAttackStick);
+attackStick.addEventListener('pointerup', event => {
+  if (event.pointerId !== attackPointer) return;
+  moveAttackStick(event);
+  const direction = swungWhileHeld ? null : attackDirection;
+  resetAttackStick();
+  if (direction) attack(null,direction);
+});
+for (const type of ['pointercancel','lostpointercapture']) {
+  attackStick.addEventListener(type,event => {
+    if (event.pointerId === attackPointer) resetAttackStick();
+  });
+}
+function clearInputs() {
+  resetGadgetStick();
+  heldCanvasAttack = null;
+  heldGadget = null;
+  resetAttackStick();
+  resetStick();
+  keys.clear();
+  pointers.clear();
+  document.querySelectorAll('.held').forEach(button => button.classList.remove('held'));
+}
+function toggleInventory() {
+  if (shop.open) return;
+  clearInputs();
+  if (inventory.open) inventory.close();
+  else {
+    renderInventory();
+    inventory.showModal();
+  }
+}
+inventoryOpen.addEventListener('click', toggleInventory);
+inventory.addEventListener('close', clearInputs);
+window.addEventListener('blur', clearInputs);
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearInputs(); });
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, button.dataset.key);
+    button.classList.add('held');
+    if (button.dataset.key === 'KeyE') attack(null);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(type, event => {
+      pointers.delete(event.pointerId);
+      if (![...pointers.values()].includes(button.dataset.key)) button.classList.remove('held');
+    });
+  }
+}
+document.querySelector('#reset').addEventListener('click', reset);
+
+function hitPinata(damage) {
+  pinata.hp = Math.max(0,pinata.hp-damage);
+  if (!pinata.hp) {
+    pinata.respawn = 3;
+    say('Potatispiñatan gick sönder!');
+  }
+}
+function canMove(x,y) {
+  if (area === 'counter') return x > 13 && x < 947 && y > 24 && y < 520 &&
+    !townObstacles.some(o => x > o.x-10 && x < o.x+o.w+10 && y > o.y-9 && y < o.y+o.h+9);
+  const onFloor = area === 'floor';
+  const scale = areaScale();
+  const furniture = onFloor ? floorFurniture : area === 'fridge' ? fridgeBlocks : area === 'oven' ? ovenWalls : area === 'pantry' ? pantryWalls : [];
+  return x > 13 && x < 480*scale-13 && y > 19*scale+6 && y < 270*scale-20 &&
+    !furniture.some(o => x > o.x*scale-10 && x < (o.x+o.w)*scale+10 &&
+      y > o.y*scale-9 && y < (o.y+o.h)*scale+9);
+}
+function update(dt) {
+  if (berryDialog.open || prologue.open || accounts.open || shop.open || inventory.open) return;
+  if (area === 'counter') townTime += dt;
+  if (area === 'counter' && !pinata.hp) {
+    pinata.respawn -= dt;
+    if (pinata.respawn <= 0) pinata.hp = pinata.maxHP;
+  }
+  for (const pea of enemies) {
+    if (pea.hp) continue;
+    pea.respawn -= dt;
+    if (pea.respawn <= 1e-9) {
+      pea.hp = pea.maxHP;
+      pea.x = pea.homeX;
+      pea.y = pea.homeY;
+      pea.cooldown = .6;
+      pea.flash = 0;
+      pea.secondChunk = false;
+    }
+  }
+  if (!bloo.hp) return;
+  const healTime = Math.max(0,bloo.sinceHit+dt-regenDelay) - Math.max(0,bloo.sinceHit-regenDelay);
+  bloo.sinceHit = Math.min(regenDelay,bloo.sinceHit+dt);
+  if (!(area === 'titan' && titan?.hp) && healTime && bloo.hp < maxHP) {
+    bloo.hp = Math.min(maxHP,bloo.hp+healTime*regenPerSecond+1e-9);
+    showHealth();
+  }
+  bloo.speedBoost = Math.max(0,bloo.speedBoost-dt);
+  bloo.swing = Math.max(0,bloo.swing-dt);
+  bloo.weaponDelay = Math.max(0,(bloo.weaponDelay ?? 0)-dt);
+  if (bloo.daggerFollowup > 0) {
+    bloo.daggerFollowup = Math.max(0,bloo.daggerFollowup-dt);
+    if (!bloo.daggerFollowup && area === bloo.daggerArea && !climb && equipped.weapon === 'daggers') {
+      strike(catalog.daggers.power,'daggers',1);
+    }
+  }
+  bloo.flash = Math.max(0,bloo.flash-dt);
+  bloo.guard = down('KeyF') && !bloo.swing;
+  if (attackPointer !== null && !bloo.swing) {
+    attack(null,attackDirection);
+    if (bloo.swing) swungWhileHeld = true;
+  } else if (heldCanvasAttack !== null || down('KeyE')) {
+    attack(heldCanvasAttack !== null || keys.has('KeyE') ? swordPointer : null);
+  }
+  const dx = Number(down('KeyD','ArrowRight')) - Number(down('KeyA','ArrowLeft')) + stick.x;
+  const dy = Number(down('KeyS','ArrowDown')) - Number(down('KeyW','ArrowUp')) + stick.y;
+  if (climb) {
+    climb.elapsed += dt;
+    const fraction = Math.min(1, climb.elapsed/.48);
+    bloo.y = climb.startY + (climb.endY-climb.startY)*fraction;
+    bloo.step += dt*24;
+    if (fraction === 1) {
+      area = climb.next;
+      shots = [];
+      arrows = [];
+      bloo.x = area === 'counter' ? ladderX : ladderX*floorScale;
+      bloo.y = area === 'counter' ? 466 : 106*floorScale;
+      climb = null;
+      say(area === 'counter' ? 'Blueberry Town' : 'Nere på köksgolvet');
+    }
+    return;
+  }
+  if (area === 'fridge' && dy < 0 &&
+      Math.abs(bloo.x-bossDoorX*fridgeScale) < 46 && bloo.y <= 31*fridgeScale) {
+    area = 'boss';
+    Object.assign(bloo,{x:240,y:224});
+    onion ??= {x:240,y:106,fx:0,fy:1,hp:onionMaxHP,cooldown:1.4,windup:0,stuck:0,fog:0,cry:10,impact:0};
+    shots = [];
+    arrows = [];
+    say(onion.hp ? 'ONION LORD!' : 'Onion Lord är besegrad!');
+    return;
+  }
+  if (area === 'boss' && dy > 0 && Math.abs(bloo.x-240) < 37 && bloo.y >= 239) {
+    if (onion.hp > 0) {
+      say('Dörren är låst tills Onion Lord är besegrad!');
+      return;
+    }
+    area = 'fridge';
+    Object.assign(bloo,{x:bossDoorX*fridgeScale,y:42*fridgeScale});
+    arrows = [];
+    say('Tillbaka i kylen');
+    return;
+  }
+  if (area === 'floor' && dy < 0 && Math.abs(bloo.x-ovenDoor.x*floorScale) < 34 &&
+      bloo.y <= ovenDoor.y*floorScale+32) {
+    if (templeKeyTier >= 1) {
+      area = 'oven';
+      Object.assign(bloo,{x:ovenExitX*ovenScale,y:234*ovenScale});
+      shots = [];
+      arrows = [];
+      say('Inne i OVEN. Se upp för Cookies!');
+      return;
+    }
+    say('Du behöver Silver Key från Onion Lords kista.');
+  }
+  if (area === 'oven' && dy < 0 && Math.abs(bloo.x-muffinDoorX*ovenScale) < 58 &&
+      bloo.y <= 31*ovenScale) {
+    area = 'muffin';
+    Object.assign(bloo,{x:240,y:224});
+    muffin ??= {hp:muffinMaxHP,maxHP:muffinMaxHP,phase:'rest',time:1.4,next:'sprinkle',angle:Math.PI/2,contact:0,sprinkles:[]};
+    shots = [];
+    arrows = [];
+    say('MEGA MUFFIN!');
+    return;
+  }
+  if (area === 'muffin' && dy > 0 && Math.abs(bloo.x-240) < 37 && bloo.y >= 239) {
+    area = 'oven';
+    Object.assign(bloo,{x:muffinDoorX*ovenScale,y:43*ovenScale});
+    arrows = [];
+    return;
+  }
+  if (area === 'oven' && dy > 0 && Math.abs(bloo.x-ovenExitX*ovenScale) < 55 &&
+      bloo.y >= 245*ovenScale) {
+    area = 'floor';
+    Object.assign(bloo,{x:ovenDoor.x*floorScale,y:ovenDoor.y*floorScale+41});
+    shots = [];
+    arrows = [];
+    say('Tillbaka i köket');
+    return;
+  }
+  if (area === 'floor' && dy > 0 && bloo.y > 755 && bloo.x > 1330) {
+    if (templeKeyTier < 2) {
+      say('Du behöver Gold Key från Mega Muffins bossrum.');
+      return;
+    }
+    area = 'pantry'; Object.assign(bloo,{x:108,y:720}); shots=[]; arrows=[]; return;
+  }
+  if (area === 'pantry' && dy > 0 && bloo.x < 165 && bloo.y > 750) {
+    area = 'floor'; Object.assign(bloo,{x:1370,y:741}); shots=[]; arrows=[]; return;
+  }
+  if (area === 'pantry' && dy < 0 && bloo.x > 1250 && bloo.y < 91) {
+    area = 'titan'; Object.assign(bloo,{x:240,y:224}); shots=[]; arrows=[];
+    titan ??= {x:240,y:90,hp:pastaDefeated ? 0 : titanMaxHP,clock:1.4,drain:0,stun:0,warning:0,attack:0,balls:[],angle:0};
+    return;
+  }
+  if (area === 'titan' && !titan.hp && dy > 0 && Math.abs(bloo.x-240)<40 && bloo.y>238) {
+    area='pantry'; Object.assign(bloo,{x:1335,y:115}); arrows=[]; return;
+  }
+  const atFridgeDoor = area === 'floor' && dy < 0 &&
+    Math.abs(bloo.x-fridgeDoor.x*floorScale) < 29 &&
+    bloo.y <= fridgeDoor.y*floorScale+32;
+  const atFridgeExit = area === 'fridge' && dy > 0 &&
+    Math.abs(bloo.x-fridgeExit.x*fridgeScale) < 52 && bloo.y >= 245*fridgeScale;
+  if (atFridgeDoor || atFridgeExit) {
+    area = atFridgeDoor ? 'fridge' : 'floor';
+    bloo.x = atFridgeDoor ? fridgeExit.x*fridgeScale : fridgeDoor.x*floorScale;
+    bloo.y = atFridgeDoor ? 234*fridgeScale : fridgeDoor.y*floorScale+40;
+    shots = [];
+    arrows = [];
+    shopOpen.hidden = true;
+    say(atFridgeDoor ? 'Inne i kylen' : 'Tillbaka i köket');
+    return;
+  }
+  const onCounter = area === 'counter';
+  const ladderCenter = onCounter ? ladderX : ladderX*floorScale;
+  if (Math.abs(bloo.x-ladderCenter) < (onCounter ? 15 : 29) && (
+    (onCounter && dy > 0 && bloo.y >= 480) ||
+    (area === 'floor' && dy < 0 && bloo.y >= 82*floorScale && bloo.y <= 102*floorScale)
+  )) {
+    bloo.x = ladderCenter;
+    bloo.fx = 0;
+    bloo.fy = dy;
+    bloo.swing = 0;
+    climb = {elapsed:0,startY:bloo.y,endY:onCounter ? 506 : 68*floorScale,
+      next:area === 'counter' ? 'floor' : 'counter'};
+    say('Klättrar…');
+    return;
+  }
+  if (dx || dy) {
+    const length = Math.hypot(dx,dy);
+    bloo.fx = dx/length;
+    bloo.fy = dy/length;
+    const speed = (1+armorStats()[2]/100) * Math.min(1,length) * (bloo.guard ? (equipped.shield === 'platinum' ? 106*.8 : 55) : 106) * (bloo.speedBoost > 0 ? catalog.speedPotion.power : 1);
+    const x = bloo.x+dx/length*speed*dt, y = bloo.y+dy/length*speed*dt;
+    if (canMove(x,bloo.y)) bloo.x=x;
+    if (canMove(bloo.x,y)) bloo.y=y;
+    bloo.step += dt*20;
+  } else bloo.step = 0;
+
+  bowCooldown = Math.max(0,bowCooldown-dt);
+  if (gadgetDirection) useGadget(null,true,gadgetDirection);
+  else if (heldGadget || down('Space')) useGadget(heldGadget?.touch ? null : swordPointer,true);
+  arrows = arrows.filter(arrow => {
+    arrow.x += arrow.vx*dt;
+    arrow.y += arrow.vy*dt;
+    arrow.life -= dt;
+    if (!canMove(arrow.x,arrow.y) || arrow.life <= 0) return false;
+    if (area === 'counter' && pinata.hp && Math.hypot(pinata.x-arrow.x,pinata.y-arrow.y) < 18) {
+      hitPinata(arrow.damage);
+      return false;
+    }
+    if (area === 'boss' && onion.hp > 0 && Math.hypot(onion.x-arrow.x,onion.y-arrow.y) < 29) {
+      hitOnion(arrow.damage,arrow.originX,arrow.originY);
+      return false;
+    }
+    if (area === 'muffin' && muffin.hp) {
+      const eyes = muffin.phase === 'beam' && muffinEyes.some(eye => Math.hypot(eye.x-arrow.x,eye.y-arrow.y) < 13);
+      if (eyes || Math.hypot(240-arrow.x,90-arrow.y) < (muffin.phase === 'beam' ? 30 : 40)) {
+        hitMuffin(arrow.damage,eyes);
+        return false;
+      }
+    }
+    if (area === 'titan' && titan?.hp && Math.hypot(titan.x-arrow.x,titan.y-arrow.y)<43) {
+      damageTitan(arrow.damage,false);
+      return false;
+    }
+    const pea = enemies.find(target => target.hp && target.area === area &&
+      Math.hypot(target.x-arrow.x,target.y-arrow.y) < 15);
+    if (!pea) return true;
+    damageEnemy(pea,arrow.damage);
+    if (pea.hp) say((pea.cookie ? 'Cookie' : pea.egg ? 'Egg' : 'Pea') + ' tog '+arrow.damage+' skada!');
+    return false;
+  });
+  if (area === 'boss') updatePoison(dt,onion,damage=>hitOnion(damage,bloo.x,bloo.y,true));
+  if (area === 'muffin') updatePoison(dt,muffin,damage=>hitMuffin(damage,false,true));
+  if (area === 'titan') updatePoison(dt,titan,damage=>damageTitan(damage/.6,false));
+  for (const enemy of enemies) if (enemy.area === area) updatePoison(dt,enemy,damage=>damageEnemy(enemy,damage));
+  if (area === 'boss') updateOnion(dt);
+  if (area === 'muffin') updateMuffin(dt);
+  if (area === 'titan') updateTitan(dt);
+  updateEnemies(dt);
+  collectSeeds();
+  shopOpen.hidden = !shopNearby();
+}
+
+function hitOnion(damage,x,y,reflected = false) {
+  const rear = (x-onion.x)*onion.fx+(y-onion.y)*onion.fy < -12;
+  const multiplier = reflected ? 1 : onion.stuck > 0 && rear ? 2 : .5;
+  onion.hp = Math.max(0,onion.hp-damage*multiplier);
+  if (!onion.hp) {
+    onion.fog = 0;
+    ovenUnlocked = true;
+    saveGame();
+    say('ONION LORD är besegrad! OVEN till vänster om kylen är öppen!');
+  } else say((multiplier === 2 ? 'Ryggträff! ' : 'ONION LORD: ') + damage*multiplier + ' skada');
+}
+function enemyAim(enemy) {
+  return {x:bloo.x-enemy.x,y:bloo.y-enemy.y};
+}
+function updateOnion(dt) {
+  if (!onion.hp) return;
+  onion.fog = Math.max(0,onion.fog-dt);
+  onion.impact = Math.max(0,onion.impact-dt);
+  onion.cry -= dt;
+  if (onion.cry <= 0) {
+    onion.cry += 10;
+    onion.fog = 3;
+    say('Onion Lord gråter!');
+  }
+  if (onion.stuck > 0) {
+    onion.stuck = Math.max(0,onion.stuck-dt);
+    return;
+  }
+  if (onion.windup > 0) {
+    onion.windup = Math.max(0,onion.windup-dt);
+    if (onion.windup > 0) return;
+    onion.impact = .4;
+    if (Math.hypot(bloo.x-onion.slamX,bloo.y-onion.slamY) <= slamRadius) hurt('Lökpressen träffade!',40,onion,{x:onion.slamX,y:onion.slamY},true);
+    if (Math.random() < .3) {
+      onion.stuck = 4;
+      if (bloo.hp) say('Lökpressen sitter fast! Gå runt till ryggen.');
+    }
+    onion.cooldown = 1.35;
+    return;
+  }
+  onion.cooldown = Math.max(0,onion.cooldown-dt);
+  const {x:dx,y:dy} = enemyAim(onion);
+  const distance = Math.hypot(dx,dy);
+  if (distance > 1) {
+    onion.fx = dx/distance;
+    onion.fy = dy/distance;
+  }
+  if (distance <= 106 && !onion.cooldown) {
+    onion.windup = .78;
+    onion.slamX = onion.x+onion.fx*48;
+    onion.slamY = onion.y+onion.fy*48;
+  } else if (distance > 51) {
+    onion.x = Math.max(38,Math.min(442,onion.x+onion.fx*39*dt));
+    onion.y = Math.max(49,Math.min(215,onion.y+onion.fy*39*dt));
+  }
+}
+function hitMuffin(damage,eyes,reflected = false) {
+  muffin.hp = Math.max(0,muffin.hp-damage*(reflected ? 1 : eyes ? 2 : .5));
+  if (!muffin.hp) {
+    muffinDefeated = true;
+    muffin.phase = 'defeated';
+    muffin.sprinkles = [];
+    saveGame();
+    say('MEGA MUFFIN är besegrad!');
+  } else if (eyes) say('Ögonträff!');
+}
+function aimMuffinSprinkles() {
+  const x = bloo.x, y = bloo.y;
+  muffin.sprinkles = Array.from({length:24},(_,i) => {
+    if (i >= 12) return {x:27+(i-12)%6*84,y:133+Math.floor((i-12)/6)*87};
+    const angle = i*Math.PI/3;
+    const radius = i < 6 ? 26 : 57;
+    return {x:Math.max(18,Math.min(462,x+Math.cos(angle)*radius)),
+      y:Math.max(29,Math.min(247,y+Math.sin(angle)*radius))};
+  });
+}
+function updateMuffin(dt) {
+  if (!muffin.hp) return;
+  const enraged = muffin.hp <= muffinMaxHP/2;
+  if (muffin.phase === 'beam') {
+    const target = Math.atan2(bloo.y-122,bloo.x-240);
+    const turn = Math.atan2(Math.sin(target-muffin.angle),Math.cos(target-muffin.angle));
+    const step = (enraged ? 1.18 : .82)*dt;
+    muffin.angle += Math.max(-step,Math.min(step,turn));
+    const dx = bloo.x-240, dy = bloo.y-122;
+    const forward = dx*Math.cos(muffin.angle)+dy*Math.sin(muffin.angle);
+    const side = dx*Math.sin(muffin.angle)-dy*Math.cos(muffin.angle);
+    if (forward >= 0 && Math.abs(side) <= 20) {
+      muffin.contact += dt;
+      if (muffin.contact >= 1) {
+        muffin.contact -= 1;
+        hurt('Chokladstrålen träffade!',15,muffin,{x:240,y:122});
+      }
+    }
+  }
+  muffin.time -= dt;
+  if (muffin.time > 0) return;
+  switch (muffin.phase) {
+    case 'rest':
+      if (muffin.next === 'sprinkle') {
+        muffin.phase = 'sprinkle';
+        muffin.time = .68;
+        muffin.wavesLeft = enraged ? 3 : 2;
+        aimMuffinSprinkles();
+      } else {
+        muffin.phase = 'warning';
+        muffin.time = .65;
+        muffin.angle = Math.atan2(bloo.y-122,bloo.x-240);
+      }
+      break;
+    case 'sprinkle':
+      for (const drop of muffin.sprinkles) {
+        if (!bloo.hp) break;
+        if (Math.hypot(bloo.x-drop.x,bloo.y-drop.y) <= 15) hurt('Strösslet träffade!',30,muffin,{x:240,y:90});
+      }
+      muffin.phase = 'crumbs';
+      muffin.time = .22;
+      break;
+    case 'crumbs':
+      if (muffin.wavesLeft > 1) {
+        muffin.wavesLeft--;
+        muffin.phase = 'sprinkle';
+        muffin.time = enraged ? .52 : .64;
+        aimMuffinSprinkles();
+        break;
+      }
+      muffin.next = 'beam';
+      muffin.phase = 'rest';
+      muffin.time = .55;
+      muffin.sprinkles = [];
+      break;
+    case 'warning':
+      muffin.phase = 'beam';
+      muffin.contact = 0;
+      muffin.time = 4;
+      break;
+    default:
+      muffin.next = muffin.phase === 'beam' ? 'sprinkle' : 'beam';
+      muffin.phase = 'rest';
+      muffin.time = enraged ? .38 : .55;
+      muffin.sprinkles = [];
+  }
+}
+function titanTips() {
+  return [-.85,.85].map(offset=>({x:titan.x+Math.cos(titan.angle+offset)*64,
+    y:titan.y+Math.sin(titan.angle+offset)*64}));
+}
+function damageTitan(damage,whip) {
+  titan.hp=Math.max(0,titan.hp-damage*(whip?2:.6));
+  if(whip && !titan.stun) {
+    titan.stun=3;
+    titan.warning=0;
+    titan.volleyLeft=0;
+    titan.clock=1.15;
+  }
+  if(!titan.hp) { pastaDefeated=true; titan.balls=[]; saveGame(); say('Spaghetti Titan är besegrad! Hämta Diamond Key i kistan.'); }
+}
+function launchTitanMeatball(offset) {
+  const angle=titan.angle+offset;
+  titan.balls.push({x:titan.x,y:titan.y,vx:142*Math.cos(angle),vy:142*Math.sin(angle)});
+}
+function updateTitan(dt) {
+  if(!titan?.hp) return;
+  titan.drain+=dt;
+  if(titan.drain>=titanDrainInterval-1e-9){
+    titan.drain=Math.max(0,titan.drain-titanDrainInterval);
+    bloo.hp=Math.max(0,bloo.hp-1);
+    bloo.sinceHit=0;
+    showHealth();
+    if(!bloo.hp) {say('Bloo föll! Tryck på Börja om.');return;}
+  }
+  titan.balls=titan.balls.filter(ball=>{
+    ball.x+=ball.vx*dt; ball.y+=ball.vy*dt;
+    if(bloo.hp && Math.hypot(ball.x-bloo.x,ball.y-bloo.y)<25){
+      hurt('Köttbulle!',30,titan,{x:bloo.x-ball.vx,y:bloo.y-ball.vy});
+      return false;
+    }
+    return ball.x>-25&&ball.x<505&&ball.y>-25&&ball.y<295;
+  });
+  titan.stun=Math.max(0,titan.stun-dt);
+  if(titan.stun || !bloo.hp) return;
+  if(titan.volleyLeft>0){
+    titan.clock-=dt;
+    if(titan.clock<=1e-9){
+      launchTitanMeatball(titan.volleyLeft===2 ? 0 : .25);
+      titan.volleyLeft--;
+      titan.clock+=titan.volleyLeft ? titanVolleyInterval : 1.15;
+    }
+    return;
+  }
+  if(titan.warning>0){
+    titan.warning=Math.max(0,titan.warning-dt);
+    if(titan.warning) return;
+    if(titan.attack%2===0){
+      launchTitanMeatball(-.25);
+      titan.volleyLeft=2;
+    } else if(titanTips().some(p=>Math.hypot(p.x-bloo.x,p.y-bloo.y)<28) ||
+        Math.hypot(titan.x+Math.cos(titan.angle)*50-bloo.x,titan.y+Math.sin(titan.angle)*50-bloo.y)<33){
+      hurt('Pastapiska!',20,titan,titan,true);
+    }
+    titan.attack++;
+    titan.clock=titan.volleyLeft ? titanVolleyInterval : 1.15;
+    return;
+  }
+  const dx=bloo.x-titan.x,dy=bloo.y-titan.y;
+  titan.angle=Math.atan2(dy,dx);
+  // Circle Bloo at close range while keeping the next attack aimed at him.
+  const distance = Math.hypot(dx,dy);
+  const moveAngle = titan.angle + (distance > 58 ? 0 : Math.PI*.6);
+  titan.x=Math.max(53,Math.min(427,titan.x+32*dt*Math.cos(moveAngle)));
+  titan.y=Math.max(57,Math.min(202,titan.y+32*dt*Math.sin(moveAngle)));
+  titan.clock-=dt;
+  if(titan.clock<=0)titan.warning=.65;
+}
+function updateEnemies(dt) {
+  for (const pea of enemies) {
+    if (pea.area !== area || !pea.hp) continue;
+    pea.flash = Math.max(0,pea.flash-dt);
+    pea.cooldown = Math.max(0,pea.cooldown-dt);
+    const {x:dx,y:dy} = enemyAim(pea);
+    const distance = Math.hypot(dx,dy);
+    const actualDistance = Math.hypot(bloo.x-pea.x,bloo.y-pea.y);
+    if (pea.bean) {
+      if (actualDistance < 29 && !pea.cooldown) {
+        if (distance < 29) hurt('Bönans taggklubba!',20,pea,pea,true);
+        pea.cooldown = .95;
+      } else if (actualDistance < 165 && distance > 1 && actualDistance > 23) {
+        const x = pea.x+dx/distance*85*dt, y = pea.y+dy/distance*85*dt;
+        if (canMove(x,pea.y)) pea.x=x;
+        if (canMove(pea.x,y)) pea.y=y;
+      }
+      if (!bloo.hp) return;
+      continue;
+    }
+    if (pea.cookie) {
+      if (!pea.cooldown && (pea.secondChunk || actualDistance < 250)) {
+        const speed = 155/Math.max(distance,1);
+        shots.push({source:pea,x:pea.x,y:pea.y,vx:dx*speed,vy:dy*speed,age:0,cookie:true});
+        pea.secondChunk = !pea.secondChunk;
+        pea.cooldown = pea.secondChunk ? .2 : 2.1;
+      }
+      continue;
+    }
+    if (pea.egg) {
+      if (actualDistance < 31 && canMove((pea.x+bloo.x)/2,(pea.y+bloo.y)/2)) {
+        if (!pea.cooldown) {
+          if (distance < 31) hurt('Egg slog med äggskalshandsken!',20,pea,pea,true);
+          pea.cooldown = 1.35;
+          pea.punch = .22;
+          if (!bloo.hp) return;
+        }
+      } else if (actualDistance < 145 && distance > 1) {
+        const x = pea.x + dx/distance*34*dt;
+        const y = pea.y + dy/distance*34*dt;
+        if (canMove(x,pea.y)) pea.x = x;
+        if (canMove(pea.x,y)) pea.y = y;
+      }
+      pea.punch = Math.max(0,(pea.punch ?? 0)-dt);
+      continue;
+    }
+    if (pea.cooldown || actualDistance >= 205) continue;
+    if (actualDistance < 29) {
+      if (distance < 29) hurt('Närstridsträff!',peaDamage,pea,pea,true);
+      pea.cooldown = 1.3;
+      if (!bloo.hp) return;
+    } else {
+      shots.push({source:pea,x:pea.x,y:pea.y,vx:dx/Math.max(distance,1)*95,vy:dy/Math.max(distance,1)*95,age:0});
+      pea.cooldown = 1.9;
+    }
+  }
+  shots = shots.filter(shot => {
+    shot.x+=shot.vx*dt;
+    shot.y+=shot.vy*dt;
+    shot.age+=dt;
+    if (bloo.hp && Math.hypot(shot.x-bloo.x,shot.y-bloo.y) < 16) {
+      hurt(shot.cookie ? 'Chocolate Chunk träffade!' : 'Ärtträff!',
+        shot.cookie ? 15 : peaDamage,shot.source,{x:bloo.x-shot.vx,y:bloo.y-shot.vy});
+      return false;
+    }
+    return shot.age < 3 && canMove(shot.x,shot.y);
+  });
+}
+
+function box(color,x,y,w,h) { ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),w,h); }
+function oval(color,x,y,rx,ry) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.ellipse(Math.round(x),Math.round(y),rx,ry,0,0,Math.PI*2);
+  ctx.fill();
+}
+function drawBloo() {
+  const {x,y,fx,fy,step,flash,swing,guard}=bloo;
+  const foot=Math.round(Math.sin(step)*2);
+  oval('#593326',x,y+10,13,4);
+  box('#171530',x-9,y+6+foot,6,6);
+  box('#171530',x+3,y+6-foot,6,6);
+  box('#3043a1',x-8,y+6+foot,4,4);
+  box('#3043a1',x+4,y+6-foot,4,4);
+  box('#253578',x-14,y-1,5,5);
+  box('#253578',x+9,y-1,5,5);
+  oval('#18142d',x,y-2,13,12);
+  oval(flash?'#fa95a8':'#2d3d9b',x,y-2,11,10);
+  oval(flash?'#ffc0c9':'#405fd5',x-1,y-4,9,8);
+  box('#9ebeff',x-7,y-8,4,3);
+  box('#7298ef',x-9,y-5,2,2);
+  box('#1c214f',x-4,y-14,8,3);
+  box('#252c6a',x-2,y-11,5,2);
+  if (fy>-.5) {
+    const offset=fx*4;
+    box('#161223',x-5+offset,y-4,3,5);
+    box('#161223',x+2+offset,y-4,3,5);
+    box('#ffffff',x-5+offset,y-4,1,2);
+    box('#ffffff',x+2+offset,y-4,1,2);
+    box('#ef8199',x-8+offset,y+1,3,2);
+    box('#ef8199',x+5+offset,y+1,3,2);
+    box('#231a41',x-1+offset,y+2,2,1);
+  }
+  const jacket = catalog[equipped.upper]?.set;
+  const trousers = catalog[equipped.lower]?.set;
+  if (trousers) {
+    const [edge,base,shine] = armorSets[trousers].colors;
+    for (const side of [-1,1]) {
+      const legX = x+(side < 0 ? -9 : 3), legY = y+7-side*foot;
+      box(edge,legX-1,legY,8,5);
+      box(base,legX,legY,6,4);
+      box(shine,legX+1,legY+1,4,1);
+    }
+  }
+  if (jacket === 'assassin') {
+    box('#291638',x-10,y+3,20,8);
+    box('#761e86',x-8,y+4,16,4);
+    box('#aa39ad',x-6,y+4,12,2);
+    for (const shoulder of [-15,9]) {
+      box('#251934',x+shoulder,y+1,6,6);
+      box('#9475ad',x+shoulder+1,y+1,4,4);
+      box('#e0cce7',x+shoulder+1,y+1,4,1);
+    }
+    box('#865139',x-5,y+8,10,2);
+    box('#d9c2e3',x-1,y+8,3,2);
+
+    const leafRows = [[4,7],[5,9],[2,12],[-4,17],[-8,19],[-11,19],[-12,15],[-12,10]];
+    leafRows.forEach(([left,width],row) => {
+      box('#202b24',x+left-1,y-20+row,width+2,3);
+    });
+    leafRows.forEach(([left,width],row) => {
+      box(row<4 ? '#b4db38' : '#7eaf2b',x+left,y-19+row,width,1);
+    });
+    for (let i=0;i<5;i++) box('#416d29',x-7+i*3,y-13-Math.floor(i/2),3,1);
+  } else if (jacket) {
+    const [edge,base,shine] = armorSets[jacket].colors;
+    box(edge,x-12,y+4,24,6);
+    box(base,x-10,y+4,20,4);
+    box(edge,x-15,y+1,6,5);
+    box(edge,x+9,y+1,6,5);
+    box(shine,x-14,y+1,4,2);
+    box(shine,x+10,y+1,4,2);
+    if (jacket === 'chain') {
+      for (let i=-8;i<=8;i+=4) box(shine,x+i,y+4+(i%8===0?0:2),2,2);
+    } else {
+      box(shine,x-1,y+5,3,3);
+      box(jacket === 'platinum' ? '#44cfff' : '#b68951',x,y+6,1,1);
+    }
+  }
+  if (swing || guard) {
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    if (swing) {
+      ctx.rotate(Math.atan2(bloo.swordAim.y,bloo.swordAim.x));
+      drawWeaponSwing(bloo.swingWeapon,swing);
+    } else {
+      ctx.rotate(Math.atan2(fy,fx));
+      const shield = equipped.shield;
+      if (shield === 'platinum') {
+        ctx.strokeStyle = '#fae3a6';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0,0,17,0,Math.PI*2); ctx.stroke();
+      } else if (shield === 'tower') {
+        box('#d1d8ec',10,-13,7,26);
+        box('#d9a24b',13,-11,3,22);
+      } else {
+        oval('#ced6e9',13,0,5,10);
+        oval(shield === 'iron' ? '#8292b1' : '#a76538',13,0,3,8);
+        if (shield === 'spiked') for (const y of [-8,0,8]) box('#f0e3ce',16,y-1,5,3);
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function drawWeaponSwing(id,swing) {
+  const t = 1-swing/(id === 'daggers' ? .18 : .27);
+  if (id === 'daggers') {
+    const hand = bloo.daggerHand;
+    ctx.translate(12*Math.sin(Math.PI*t),hand*8);
+    ctx.rotate(hand*(t-.5)*1.1);
+    box('#302746',10,-3,21,6);
+    box('#d6e2f3',17,-2,13,4);
+    box('#fff3de',29,-1,3,2);
+    box('#d89844',15,-4,3,8);
+    return;
+  }
+  const heavy = id === 'axe' || id === 'morning';
+  const sweep = id === 'morning' ? 2.7 : id === 'axe' ? 2.1 : 1.55;
+  ctx.rotate((t-.5)*sweep);
+  ctx.strokeStyle = heavy ? '#ffcb87aa' : '#fff5cf';
+  ctx.lineWidth = heavy ? 3 : 2;
+  ctx.beginPath();
+  ctx.arc(1,0,heavy ? 36 : 30,-.55,.2);
+  ctx.stroke();
+  if (heavy) {
+    box('#342033',9,-3,24,6);
+    box('#a76538',10,-2,22,4);
+    if (id === 'axe') {
+      box('#342033',23,-11,13,22);
+      box('#8798bd',25,-10,9,20);
+      box('#ecf1fa',31,-12,5,24);
+      box('#bac7e1',35,-8,3,16);
+    } else {
+      for (let i=0;i<8;i++) {
+        const angle = i*Math.PI/4;
+        box('#cad4ea',33+Math.cos(angle)*9-2,Math.sin(angle)*9-2,4,4);
+      }
+      oval('#36314e',33,0,9,9);
+      oval('#8f9eba',33,0,7,7);
+      box('#e8edf8',31,-4,4,3);
+    }
+    return;
+  }
+  box('#392540',10,-4,20,8);
+  box(id === 'vampire' ? '#37263e' : id === 'poison' ? '#649d62' : id === 'steel' ? '#b1c6ea' : '#b67939',15,-3,14,6);
+  box(id === 'vampire' ? '#ff5364' : id === 'poison' ? '#b7ee9d' : id === 'steel' ? '#ffffff' : '#edb768',15,-3,13,2);
+  box('#d2954d',12,-6,3,12);
+}
+
+function drawLadder(x,y,height) {
+  box('#51312a',x-14,y+2,30,height);
+  box('#c58a4d',x-12,y,4,height);
+  box('#c58a4d',x+9,y,4,height);
+  for (let rung=3;rung<height-1;rung+=7) {
+    box('#a86940',x-8,y+rung+1,17,3);
+    box('#f4bc73',x-8,y+rung,17,2);
+  }
+}
+
+function drawFloor() {
+  box('#423042',0,0,480,270);
+  for (let row=0;row<9;row++) for (let col=0;col<16;col++) {
+    const x=col*30, y=row*30;
+    box((row+col)%2 ? '#c4a989' : '#e7cfaa',x+1,y+1,29,29);
+    box((row+col)%2 ? '#d7bc98' : '#f3dfbb',x+2,y+2,27,2);
+  }
+  box('#58766c',0,0,480,14);
+  box('#395750',0,13,480,6);
+
+  // Diskbänk och skåp längs den övre väggen.
+  box('#593d37',21,35,229,49);
+  box('#476e63',21,62,229,18);
+  for (let x=25;x<235;x+=44) {
+    box('#61867a',x,63,40,14);
+    box('#e2bb7f',x+15,67,10,2);
+  }
+  box('#d6afa0',21,32,229,29);
+  box('#f5dfc4',21,32,229,4);
+  box('#627f8c',96,37,52,20);
+  box('#a9c1c4',99,38,46,16);
+  box('#6f9ca6',102,41,40,12);
+  box('#e4ece1',119,33,5,10);
+  box('#425865',121,46,4,3);
+  drawLadder(ladderX,58,40);
+
+  // Spis och kylskåp.
+  box('#533a37',300,34,82,49);
+  box('#d9d3c5',300,32,82,38);
+  box('#efe9d8',303,34,76,28);
+  for (const x of [318,361]) for (const y of [41,54]) {
+    box('#494651',x-7,y-4,14,8);
+    box('#88645c',x-4,y-2,8,4);
+  }
+  box('#3d3947',307,68,68,11);
+  box('#f1be82',329,69,25,2);
+  box(ovenUnlocked ? '#aa4e2d' : '#493341',325,73,32,10);
+  ctx.font = 'bold 7px monospace';
+  ctx.fillStyle = ovenUnlocked ? '#ffdb95' : '#e7c2a7';
+  ctx.fillText('OVEN',333,81);
+  box('#4a5659',389,35,65,54);
+  box('#bdd0c7',389,32,65,53);
+  box('#e2e9d5',392,34,58,7);
+  box('#8ba6a1',392,54,58,2);
+  box('#526f6c',398,44,3,7);
+  box('#526f6c',398,61,3,12);
+  box('#e3ba72',430,58,10,11);
+  box('#f7dfaa',431,60,8,2);
+  box('#244560',fridgeDoor.x-16,73,32,15);
+  box('#83c3df',fridgeDoor.x-13,76,26,10);
+  box('#bedff4',fridgeDoor.x-10,82,20,2);
+  ctx.fillStyle = '#e1f4ff';
+  ctx.font = 'bold 7px monospace';
+  ctx.fillText('KYL',fridgeDoor.x-8,69);
+
+  // Matbord, stolar och en skänk.
+  for (const x of [320,394]) for (const y of [118,185]) {
+    box('#6f4333',x,y,26,15);
+    box('#bf8758',x+2,y+2,22,11);
+  }
+  box('#704937',299,137,128,49);
+  box('#ad704b',299,134,128,46);
+  box('#dfaa71',303,136,120,40);
+  box('#c28067',353,136,21,40);
+  oval('#fff0d1',363,155,8,6);
+  oval('#ba4d51',365,154,4,3);
+  box('#694635',19,127,48,86);
+  box('#9f6348',19,124,48,86);
+  box('#cf9863',23,127,40,79);
+  for (const y of [150,176]) box('#8d563d',23,y,40,2);
+  box('#7c9c55',34,142,16,5);
+  box('#55734f',37,133,9,11);
+
+  box('#835c66',70,209,118,30);
+  box('#ba7884',73,211,112,25);
+  for (let x=79;x<181;x+=9) box('#edaa98',x,214,3,19);
+}
+
+function drawEnemies() {
+  for (const seed of seedDrops) {
+    if (seed.area !== area) continue;
+    const x = Math.round(seed.x), y = Math.round(seed.y);
+    box('#413040',x-4,y-2,8,5);
+    box('#dc9f58',x-3,y-3,6,5);
+    box('#ffe29b',x-2,y-3,3,2);
+    box('#a7e382',x+1,y-5,3,2);
+  }
+  const nearby = nearbyChest();
+  for (const chest of chests) {
+    if (chest.area !== area) continue;
+    const {x,y} = chest;
+    if ((chest.golden && onion?.hp !== 0) || (chest.afterMuffin && !muffinDefeated) || (chest.afterPasta && !pastaDefeated)) continue;
+    const opened = openedChests.has(chest.id);
+    box('#3f2a38',x-13,y-8,26,19);
+    box(chest.golden ? '#bd842c' : '#9d5d42',x-11,y-1,22,10);
+    box(opened ? '#362638' : chest.golden ? '#ffd75c' : '#e0a556',x-11,y-6,22,6);
+    box(opened ? '#83634e' : '#fff1a6',x-2,y-1,4,5);
+    if (chest.golden && !opened) {
+      box('#fff0a2',x-10,y-6,20,2);
+      ctx.fillStyle = '#ffe792';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('GOLDEN CHEST',x-34,y-13);
+    }
+    if (nearby === chest) {
+      box('#362638',x-8,y-(chest.golden ? 37 : 26),16,14);
+      ctx.fillStyle = rarityColors[itemRarities[chest.item]] ?? '#fff1a6';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('T',x-3,y-(chest.golden ? 26 : 15));
+    }
+  }
+  for (const arrow of arrows) {
+    ctx.save();
+    ctx.translate(Math.round(arrow.x),Math.round(arrow.y));
+    ctx.rotate(Math.atan2(arrow.vy,arrow.vx));
+    if (arrow.gadget === 'slingshot') {
+      box('#514860',-3,-3,6,6);
+      box('#c7b8c4',-2,-2,3,2);
+    } else if (arrow.gadget === 'staff') {
+      oval('#9b4bdf',0,0,7,7);
+      box('#efd0ff',-3,-3,5,5);
+    } else {
+      box('#e3b075',-11,-1,12,2);
+      box('#f3e9cf',0,-2,4,4);
+    }
+    ctx.restore();
+  }
+  for (const pea of enemies) {
+    if (pea.area !== area || !pea.hp) continue;
+    if (pea.bean) {
+      const {x,y}=pea;
+      oval('#542437',x,y+9,10,4);
+      oval('#632238',x,y,11,13);oval(pea.flash?'#ffb085':'#b64149',x-1,y-2,9,10);
+      box('#ffe5a3',x-5,y-4,3,3);box('#ffe5a3',x+1,y-4,3,3);
+      box('#542d39',x+8,y-13,6,19);box('#c7864b',x+9,y-12,4,13);
+      for(const dy of [-12,-8,-4])box('#efc181',x+13,y+dy,3,2);
+    } else if (pea.cookie) {
+      const {x,y} = pea;
+      oval('#382334',x,y+13,19,6);
+      oval('#713c2d',x,y,19,18);
+      oval(pea.flash ? '#ffdb9c' : '#d68a4b',x-1,y-2,16,15);
+      for (const [dx,dy] of [[-9,-8],[7,-9],[-11,5],[10,5],[1,9]]) box('#67382f',x+dx,y+dy,4,4);
+      box('#392633',x-7,y-2,3,4);
+      box('#392633',x+4,y-2,3,4);
+    } else if (pea.egg) {
+      ctx.save();
+      ctx.translate(Math.round(pea.x),Math.round(pea.y));
+      ctx.scale(1.18,1.18);
+      const x = 0, y = 0;
+      const reach = pea.punch > 0 ? 4 : 0;
+      oval('#395875',x,y+12,13,4);
+      oval('#654c49',x,y-2,12,15);
+      oval(pea.flash ? '#ffd2a3' : '#fff1d7',x,y-3,10,13);
+      box('#fffaf2',x-4,y-13,5,3);
+      box('#45323f',x-6,y-5,3,4);
+      box('#45323f',x+3,y-5,3,4);
+      for (const side of [-1,1]) {
+        const gloveX = x+side*(12+reach);
+        oval('#935a41',gloveX,y+4,6,6);
+        oval('#f1c08d',gloveX,y+3,5,4);
+        box('#fff1d7',gloveX-3,y,4,2);
+        box('#fff1d7',gloveX,y+2,3,2);
+      }
+      ctx.restore();
+    } else {
+      oval('#7c4d36',pea.x,pea.y+10,16,5);
+      oval('#345535',pea.x,pea.y,15,12);
+      oval(pea.flash ? '#e8ed90' : '#6ea247',pea.x,pea.y-2,13,9);
+      box('#b5ce6e',pea.x-8,pea.y-8,7,3);
+      box('#243b31',pea.x-6,pea.y-2,3,4);
+      box('#243b31',pea.x+3,pea.y-2,3,4);
+    }
+    box('#303b2b',pea.x-12,pea.y-(pea.egg ? 25 : 19),24,4);
+    box('#a7dc65',pea.x-11,pea.y-(pea.egg ? 24 : 18),22*pea.hp/pea.maxHP,2);
+  }
+  for (const shot of shots) {
+    if (shot.cookie) {
+      box('#472331',shot.x-5,shot.y-5,10,10);
+      box('#a35c3d',shot.x-3,shot.y-3,6,6);
+      continue;
+    }
+    oval('#374529',shot.x,shot.y,5,5);
+    oval('#acd557',shot.x-1,shot.y-1,3,3);
+  }
+}
+
+function drawFridge() {
+  box('#263958',0,0,480,270);
+  for (let y=18;y<254;y+=24) for (let x=6;x<474;x+=26) {
+    box((x+y)%4 ? '#6b9fbd' : '#79acc8',x,y,25,23);
+    box('#90bed4',x,y,25,2);
+  }
+  box('#547797',7,14,466,12);
+  for (let i=0;i<32;i++) {
+    const x=10+i*14;
+    box('#c2e6f4',x,15,4,5+i%7);
+    box('#e0f3fa',x+1,15,1,4+i%7);
+  }
+  for (const [i,o] of fridgeBlocks.entries()) {
+    box('#396180',o.x+3,o.y+4,o.w,o.h);
+    box('#416785',o.x,o.y,o.w,o.h);
+    box(i%2 ? '#91c6d8' : '#b1dadd',o.x+2,o.y+2,o.w-4,o.h-8);
+    box('#dbf4f6',o.x+2,o.y+2,o.w-4,4);
+    for (let x=o.x+10;x<o.x+o.w-4;x+=14) box('#d0e9ee',x,o.y+7,5,3);
+  }
+  box('#261d36',bossDoorX-20,10,40,24);
+  box('#bd884e',bossDoorX-18,12,36,19);
+  box('#613d3e',bossDoorX-14,15,28,15);
+  ctx.fillStyle = '#f9d59e';
+  ctx.font = 'bold 7px monospace';
+  ctx.fillText('BOSS',bossDoorX-8,26);
+  box('#28405b',fridgeExit.x-31,247,62,23);
+  box('#acdcec',fridgeExit.x-27,247,54,3);
+  ctx.fillStyle = '#ecf8ff';
+  ctx.font = 'bold 10px monospace';
+  ctx.fillText('↓ KÖKET',fridgeExit.x-21,261);
+}
+function drawOnionRoom() {
+  box('#302538',0,0,480,270);
+  for (let y=17;y<270;y+=28) for (let x=0;x<480;x+=32) {
+    box((x/32+y/28|0)%2 ? '#655064' : '#71576b',x,y,31,27);
+    box('#87677a',x,y,31,2);
+  }
+  box('#251e35',0,0,480,23);
+  box('#37283e',201,244,78,26);
+  ctx.font = 'bold 10px monospace';
+  ctx.fillStyle = '#f5d59e';
+  ctx.textAlign = 'center';
+  ctx.fillText(onion.hp > 0 ? 'LÅST' : '↓ KYLEN',240,260);
+  if (onion.hp) {
+    const {x,y,fx,fy} = onion;
+    if (onion.windup || onion.impact) {
+      oval(onion.windup ? '#ff9c6066' : '#ffcb7e99',onion.slamX,onion.slamY,slamRadius,slamRadius);
+    }
+    oval('#332239',x,y+20,38,13);
+    oval('#754336',x,y,34,31);
+    oval('#c18348',x,y-3,31,29);
+    oval('#edb86b',x-5,y-7,22,23);
+    oval('#ffd78c',x-10,y-12,12,14);
+    box('#a36b3b',x-5,y-35,10,8);
+    box('#e5b36c',x-2,y-40,4,8);
+    if (onion.stuck) {
+      oval('#f8df77',x-fx*24,y-fy*24,7,7);
+    }
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(Math.atan2(fy,fx));
+    box('#4a2e36',12,-12,4,5);
+    box('#4a2e36',12,7,4,5);
+    const press = onion.stuck || onion.impact ? 45 : onion.windup ? 29 : 37;
+    for (const side of [-1,1]) {
+      box('#823f39',15,side*16-4,press-12,8);
+      box('#ffc184',press-8,side*16-5,10,10);
+    }
+    box('#473844',press-4,-27,13,54);
+    box('#a8b5be',press,-25,7,50);
+    box('#e6e8dd',press+2,-23,3,46);
+    box('#576776',press+6,-13,7,26);
+    ctx.restore();
+  }
+  drawEnemies();
+  drawBloo();
+  if (onion.fog > 0) {
+    box('#e6e5efbf',0,0,480,270);
+    for (let i=0;i<12;i++) oval('#f3eafb55',(i*97)%480,(i*59)%270,86,18);
+  }
+  box('#251c30',113,5,254,23);
+  box('#673e53',122,20,236,5);
+  box('#e68a61',122,20,236*onion.hp/onionMaxHP,5);
+  ctx.font = 'bold 10px monospace';
+  ctx.fillStyle = '#ffe4ac';
+  ctx.textAlign = 'center';
+  ctx.fillText('ONION LORD · '+Math.ceil(onion.hp)+' / '+onionMaxHP,240,16);
+  ctx.textAlign = 'start';
+}
+function drawOven() {
+  box('#3b2637',0,0,480,270);
+  for (let y=16;y<270;y+=24) for (let x=3;x<480;x+=28) {
+    box((x+y)%3 ? '#704735' : '#87523b',x,y,27,23);
+    box('#a56848',x,y,27,2);
+  }
+  box('#392537',0,0,480,19);
+  for (const o of ovenWalls) {
+    box('#43293b',o.x+3,o.y+4,o.w,o.h);
+    box('#905944',o.x,o.y,o.w,o.h);
+    box('#e29858',o.x,o.y,o.w,3);
+    for (let y=o.y+8;y<Math.min(270,o.y+o.h);y+=11) box('#643a39',o.x+2,y,o.w-4,2);
+  }
+  box('#351e32',muffinDoorX-21,12,42,23);
+  box('#ef954e',muffinDoorX-19,13,38,3);
+  ctx.font = 'bold 7px monospace';
+  ctx.fillStyle = '#ffdd8f';
+  ctx.fillText('MUFFIN',muffinDoorX-13,26);
+  box('#352435',ovenExitX-27,247,54,23);
+  ctx.fillStyle = '#ffe1ac';
+  ctx.font = 'bold 9px monospace';
+  ctx.fillText('↓ KÖKET',ovenExitX-19,261);
+}
+function drawMuffinRoom() {
+  box('#392532',0,0,480,270);
+  for (let x=0;x<480;x+=32) {
+    box('#844735',x,26,29,225);
+    for (let y=28;y<250;y+=28) box('#a95a39',x,y,29,2);
+  }
+  box('#44263a',200,246,80,24);
+  ctx.font = 'bold 10px monospace';
+  ctx.fillStyle = '#ffd998';
+  ctx.fillText('↓ UGNEN',218,261);
+  if (muffin.hp) {
+    if (muffin.phase === 'warning' || muffin.phase === 'beam') {
+      ctx.save();
+      ctx.translate(240,122);
+      ctx.rotate(muffin.angle);
+      box(muffin.phase === 'beam' ? '#5c2928' : '#f8a76680',0,-20,520,40);
+      if (muffin.phase === 'beam') box('#954331',0,-13,520,8);
+      ctx.restore();
+    }
+    muffin.sprinkles.forEach(({x,y},i) => {
+      if (muffin.phase === 'sprinkle') oval('#ffd99188',x,y,15,15);
+      box(sprinkleColors[i%4],x-5,y-2,10,4);
+    });
+    oval('#3b2132',240,121,73,18);
+    for (const x of [171,309]) {
+      oval('#723d32',x,102,22,24);
+      oval('#a75833',x,106,17,18);
+      box('#f779ae',x-9,89,8,3);
+    }
+    box('#573459',187,106,106,34);
+    for (let x=191;x<290;x+=11) box(x%2?'#a65e91':'#84507d',x,108,6,30);
+    oval('#aa582f',240,87,62,35);
+    oval('#ec9247',236,83,56,29);
+    oval('#563026',240,72,61,22);
+    for (const x of [194,215,244,269,282]) oval('#563026',x,80,8,17);
+    for (let i=0;i<15;i++) box(sprinkleColors[i%4],190+i*7,69+(i*7)%14,5,3);
+    oval('#ffcb84',240,53,30,12);
+    oval('#ab3539',250,43,11,10);
+    box('#f7564b',245,37,6,4);
+    box('#874638',255,29,3,8);
+    for (const eye of muffinEyes) {
+      oval('#532a32',eye.x,eye.y,13,10);
+      oval(muffin.phase === 'beam' ? '#fff187' : '#ee9a56',eye.x,eye.y,8,6);
+    }
+    box('#4b2930',232,117,16,7);
+  }
+  drawEnemies();
+  drawBloo();
+  box('#2c1e31',105,4,270,21);
+  box('#6c364b',112,18,256,4);
+  box('#f79f52',112,18,256*muffin.hp/muffinMaxHP,4);
+  ctx.fillStyle = '#ffe5a8';
+  ctx.fillText('MEGA MUFFIN · '+Math.ceil(muffin.hp)+' / '+muffinMaxHP,162,14);
+}
+function drawPantry() {
+  box('#382055',0,0,480,270);
+  for(let y=0;y<270;y+=26) for(let x=0;x<480;x+=32)
+    box((x/32+y/26)%2?'#764578':'#593b72',x,y,31,25);
+  for(const {x,y,w,h} of pantryWalls){
+    box('#2c193a',x,y,w,h); box('#a46365',x+2,y,w-4,h);
+    for(let dy=4;dy<h-3;dy+=13)box('#f6a561',x+2,y+dy,w-4,2);
+  }
+  box('#321a3c',419,16,50,18);
+  box('#321a3c',9,247,49,23);
+  ctx.fillStyle='#ffdf9a';ctx.font='bold 8px monospace';
+  ctx.fillText('TITAN',427,28);ctx.fillText('↓ KÖKET',13,262);
+}
+function drawTitan() {
+  box('#301c4c',0,0,480,270);
+  for(let y=24;y<270;y+=27) for(let x=0;x<480;x+=32)
+    box((x/32+(y-24)/27)%2?'#784777':'#503366',x,y,31,26);
+  for(const x of [9,450]) {
+    box('#9f5c59',x,25,20,191); box('#e29768',x+2,25,5,191);
+    for(let y=31;y<220;y+=29)box('#e8aa6d',x,y,20,3);
+  }
+  if(titan.hp){
+    const {x,y}=titan;
+    oval('#661f38',x,y,48,39);oval('#ec9a42',x,y,43,34);
+    ctx.lineCap='round';
+    for(const p of titanTips()){
+      ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(p.x+12,y-22,p.x,p.y);
+      ctx.strokeStyle='#8d382f';ctx.lineWidth=13;ctx.stroke();
+      ctx.strokeStyle=titan.warning&&titan.attack%2?'#fff1a7':'#ffbd53';ctx.lineWidth=8;ctx.stroke();
+    }
+    for(let i=0;i<7;i++){
+      ctx.beginPath();ctx.moveTo(x-35,y-21+i*8);ctx.bezierCurveTo(x-14,y-36+i*8,x+13,y+i*8,x+37,y-24+i*8);
+      ctx.strokeStyle=i%2?'#ffe18b':'#d96038';ctx.lineWidth=5;ctx.stroke();
+    }
+    for(const dx of [-26,0,26]) {oval('#672a35',x+dx,y-34,11,10);box('#ca7250',x+dx-5,y-39,4,3);}
+    for(const dx of [-15,15]){box('#452139',x+dx-7,y-6,14,11);box('#fff08b',x+dx-4,y-3,8,5);}
+    if(titan.stun) {ctx.fillStyle='#ffec90';ctx.fillText('STUN',x-14,y-52);}
+    for(const ball of titan.balls){oval('#5c2035',ball.x,ball.y,21,21);oval('#ab513d',ball.x,ball.y,17,17);box('#e99362',ball.x-9,ball.y-11,7,5);}
+  }
+  drawEnemies();drawBloo();
+  box('#29172e',105,3,270,23);box('#ff7770',112,19,256*titan.hp/titanMaxHP,4);
+  ctx.fillStyle='#ffdf9a';ctx.font='bold 10px monospace';ctx.fillText('SPAGHETTI TITAN · '+Math.ceil(titan.hp)+' / '+titanMaxHP,132,14);
+  ctx.fillText(titan.hp?'−1 HP var '+titanDrainInterval+' s':'↓ PANTRY',203,260);
+}
+function draw() {
+  if (area === 'titan') {drawTitan();return;}
+  if (area === 'muffin') {
+    drawMuffinRoom();
+    return;
+  }
+  if (area === 'boss') {
+    drawOnionRoom();
+    return;
+  }
+  if (area === 'fridge' || area === 'oven' || area === 'pantry') {
+    const camera = cameraPosition();
+    ctx.save();
+    ctx.translate(-camera.x,-camera.y);
+    ctx.save();
+    const scale = areaScale();
+    ctx.scale(scale,scale);
+    if (area === 'pantry') drawPantry();
+    else if (area === 'oven') drawOven();
+    else drawFridge();
+    ctx.restore();
+    drawEnemies();
+    drawBloo();
+    ctx.restore();
+    return;
+  }
+  if (area === 'floor') {
+    const camera = cameraPosition();
+    ctx.save();
+    ctx.translate(-camera.x,-camera.y);
+    ctx.save();
+    ctx.scale(floorScale,floorScale);
+    drawFloor();
+    box('#472c53',444,252,34,18);
+    ctx.font='bold 7px monospace';ctx.fillStyle='#ffdf9a';ctx.fillText('PANTRY',447,262);
+    ctx.restore();
+    drawEnemies();
+    drawBloo();
+    ctx.restore();
+    return;
+  }
+  drawTown();
+}
+function drawTownHouse({x,y,w,h,roof,label}) {
+  const center = x+w/2;
+  box('#382a47',x+5,y+26,w,h-20);
+  box('#885064',x+4,y+25,w-8,h-25);
+  for (let row=38;row<h;row+=7) {
+    box('#704258',x+4,y+row,w-8,1);
+    for (let col=10+row%3*7;col<w-9;col+=18) box('#704258',x+col,y+row,1,6);
+  }
+  for(let row=0;row<36;row+=3) {
+    const inset = Math.round((1-Math.sqrt(1-((36-row)/36)**2))*w*.49);
+    box('#26203c',x+inset-3,y+row,w-2*inset+6,5);
+    box(roof,x+inset,y+row,w-2*inset,3);
+    for (let col=inset+7+(row%2)*5;col<w-inset-5;col+=13) box('#b1a7e046',x+col,y+row,7,1);
+  }
+  box('#29213d',x-4,y+35,w+8,5);
+  box('#3d2841',center-12,y+h-24,24,24);
+  box('#aa6e66',center-8,y+h-21,16,21);
+  box('#ffd473',center+4,y+h-11,2,2);
+  for (const wx of [x+13,x+w-28]) {
+    box('#b4777c',wx-2,y+h-28,19,20);
+    box('#ffb966',wx+2,y+h-26,11,14);
+    box('#ffe5a0',wx,y+h-22,15,11);
+    box('#935968',wx+6,y+h-26,2,15);
+    box('#935968',wx,y+h-17,15,2);
+  }
+  if (label) {
+    box('#372645',x+6,y+26,w-12,13);
+    ctx.fillStyle='#fff0cc';ctx.font='bold 10px monospace';ctx.textAlign='center';
+    ctx.fillText((shopNearby()?.label === label ? 'R · ' : '')+label,center,y+36);
+    ctx.textAlign='start';
+  }
+}
+function drawTownTent({x,y,w,h},index) {
+  const [dark,light] = index%2 ? ['#565380','#8b7bb1'] : ['#825478','#b77997'];
+  for (let row=0;row<h;row+=2) {
+    const inset=Math.floor((h-row)*w/(2*h));
+    box('#332943',x+inset-2,y+row,w-2*inset+4,2);
+    box(dark,x+inset,y+row,w-2*inset,2);
+    box(light,x+inset+3,y+row,Math.max(0,(w-2*inset)/2-4),2);
+  }
+  box('#39283f',x+w/2-10,y+h-19,20,19);
+  box('#ffc982',x+w/2-4,y+h-14,8,11);
+  box('#ffe2a0',x+w/2,y-7,13,5);
+}
+function drawTownBerry(x,y,color,step=0) {
+  oval('#372746',x,y+9,11,4);
+  box('#272243',x-7,y+6+step,5,5);
+  box('#272243',x+3,y+6-step,5,5);
+  oval('#282342',x,y,10,10);
+  oval(color,x,y-1,8,8);
+  box('#b3affe',x-5,y-6,4,2);
+  box('#789752',x-2,y-12,6,4);
+  box('#252044',x-4,y,2,3);
+  box('#252044',x+3,y,2,3);
+}
+function drawTownResidents() {
+  for (const {from,to,speed,offset,color} of townWalkers) {
+    const distance = Math.hypot(to[0]-from[0],to[1]-from[1]);
+    const progress = ((townTime*speed+offset)/distance)%2;
+    const t = 1-Math.abs(1-progress);
+    drawTownBerry(Math.round(from[0]+(to[0]-from[0])*t),Math.round(from[1]+(to[1]-from[1])*t),color,Math.round(Math.sin(townTime*10)*2));
+  }
+  drawTownBerry(660,309,'#5550a1');
+  box('#382841',649,299,22,3);
+  box('#765172',653,295,14,5);
+  box('#ded0c4',653,311,6,3);
+  box('#ded0c4',661,311,6,3);
+  box('#9b6653',673,305,3,18);
+  box('#6f414e',627,317,66,24);
+  box('#d39a77',625,316,70,6);
+  box('#f4d5a6',677,314,12,5);
+  box('#372445',597,278,126,14);
+  ctx.fillStyle='#ffe5ab';ctx.font='bold 9px monospace';ctx.textAlign='center';
+  ctx.fillText((berryNearby()?'R · ':'')+'Berryngton Bluu',660,288);
+  ctx.textAlign='start';
+}
+function drawTown() {
+  const camera = cameraPosition();
+  ctx.save();
+  ctx.translate(-camera.x,-camera.y);
+  box('#2e2447',0,0,960,540);
+  for (let y=12;y<528;y+=26) {
+    box(y%4 ? '#715067' : '#674960',6,y,948,24);
+    box('#865e73',6,y,948,2);
+  }
+  for (let i=0;i<260;i++) box('#966779',(i*73)%938+10,(i*47)%512+12,3+i%15,1);
+  box('#ae7c80',19,151,920,36);
+  box('#ae7c80',158,180,38,310);
+  box('#ae7c80',195,280,730,27);
+  box('#ae7c80',463,182,34,100);
+  box('#946e87',407,215,146,98);
+  for (let y=220;y<313;y+=13) for (let x=411;x<546;x+=19) {
+    box((x+y)%3 ? '#aa8594' : '#866581',x,y,17,11);
+    box('#c3a0a7',x,y,17,1);
+  }
+  for (const building of townBuildings) drawTownHouse(building);
+  for (const [index,tent] of townTents.entries()) drawTownTent(tent,index);
+  for (const [x,y] of [[210,145],[351,142],[564,141],[700,143],[398,249],[557,249],[827,375]]) {
+    box('#432d48',x,y-42,4,46);
+    box('#d59676',x-2,y-42,28,3);
+    box('#a96fa1',x+5,y-38,18,25);
+    box('#a96fa1',x+8,y-13,12,4);
+    oval('#534691',x+14,y-27,5,5);
+    box('#89a360',x+13,y-33,4,3);
+    box('#f0aa71',x+5,y-16,18,2);
+  }
+  const {x:sx,y:sy,w:sw,h:sh} = townStatue;
+  const center = sx+sw/2;
+  box('#635172',sx-3,sy+sh-10,sw+6,13);
+  box('#ad98a8',sx,sy+sh-16,sw,10);
+  box('#746982',sx+8,sy+sh-27,sw-16,12);
+  box('#c6b8c3',sx+8,sy+sh-27,sw-16,3);
+  oval('#584d70',center,sy+13,22,18);
+  oval('#a6a1bb',center,sy+11,19,16);
+  box('#d8cbd3',center-12,sy+2,10,4);
+  box('#645d7e',center-8,sy+11,3,4);
+  box('#645d7e',center+5,sy+11,3,4);
+  box('#76708c',center-9,sy-10,10,7);
+  box('#b3abbf',center,sy-14,9,8);
+  box('#dac397',center-10,sy+sh-24,20,6);
+  box('#432842',28,199,185,23);
+  ctx.font='bold 14px monospace';ctx.fillStyle='#ffe5a5';ctx.fillText('BLUEBERRY TOWN',46,215);
+  drawLadder(ladderX,478,43);
+  ctx.font='bold 9px monospace';ctx.fillText('KÖKSGOLV',197,499);
+  const {x,y,hp,maxHP} = pinata;
+  box('#70455b',x-42,y+14,84,5);
+  if (hp) {
+    box('#57384a',x-25,y-48,4,65);
+    box('#57384a',x-25,y-48,28,4);
+    box('#f1d0a1',x,y-44,2,24);
+    box('#582c41',x-16,y-21,32,29);
+    box('#bf773e',x-13,y-19,26,25);
+    for (let row=0;row<4;row++) box(['#f4ad64','#dc789c','#b997e2','#82bcb4'][row],x-12,y-17+row*5,24,4);
+    box('#513048',x-7,y-8,3,3);
+    box('#513048',x+5,y-8,3,3);
+    box('#4b3045',x-17,y-31,34,4);
+    box('#aee18f',x-17,y-31,34*hp/maxHP,4);
+  }
+  ctx.fillStyle='#ffe5a5';ctx.font='bold 9px monospace';
+  ctx.fillText(hp ? 'POTATISPIÑATA · '+hp+'/'+maxHP : 'PIÑATAN KOMMER TILLBAKA',x-65,y+32);
+  drawTownResidents();
+  drawEnemies();
+  drawBloo();
+  ctx.restore();
+}
+function frame(now) {
+  const dt=last ? Math.min((now-last)/1000,.04) : 0;
+  last=now;
+  update(dt);
+  if (shop.open) updateShopClock();
+  berryTalk.hidden = !berryNearby();
+  chestButton.hidden = !nearbyChest();
+  draw();
+  if (!accounts.open && now-lastAutoSave >= 5000) {
+    lastAutoSave = now;
+    saveGame();
+  }
+  requestAnimationFrame(frame);
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem(accountsKey));
+  if (saved?.games && Object.hasOwn(saved.games,saved.activeGame)) {
+    games = saved.games;
+    activeGame = saved.activeGame;
+  } else {
+    games['1'] = JSON.parse(localStorage.getItem(progressKey)) ??
+      {seeds:Number(localStorage.getItem(seedsKey))};
+  }
+} catch {
+  // The game also supports sessions without browser storage.
+}
+loadGame(activeGame);
+showPrologue();
+saveGame();
+window.addEventListener('pagehide',saveGame);
+requestAnimationFrame(frame);
+</script>
+</html>
