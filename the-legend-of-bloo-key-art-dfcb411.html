@@ -638,7 +638,7 @@ window.addEventListener('resize',()=>{if (shop.open) refreshShop();});
 function shopStockCycle(building,now) {
   return Math.floor((now-building.restockSecond*1000)/60000);
 }
-const shopRarityChances = {Common:.80,Uncommon:.90,Rare:.70,Epic:.40,Legendary:.20};
+const shopRarityChances = {Common:1,Uncommon:.90,Rare:.70,Epic:.40,Legendary:.20};
 function shopItemChance(id) {
   return shopRarityChances[itemRarities[id]] ?? 0;
 }
@@ -1087,7 +1087,7 @@ function updateBowButton() {
 function useGadget(pointer = swordPointer, repeating = false, direction = null) {
   const id = equipped.gadget;
   if (!id || !bloo.hp || climb || inventory.open || shop.open || down('KeyF')) return;
-  if (bowCooldown > 0) return;
+  if (bowCooldown > 0 || bloo.guard || weaponActionActive()) return;
   const aim = direction ?? swordDirection(pointer);
   const gadget = catalog[id];
   if (!['bow','slingshot','staff'].includes(id)) return;
@@ -1150,8 +1150,11 @@ function awardSeeds(reward) {
   saveSeeds();
   say('+' + reward + ' Seeds');
 }
+function weaponActionActive() {
+  return bloo.swing > 0 || bloo.daggerFollowup > 0;
+}
 function attack(pointer = swordPointer, direction = null) {
-  if (!bloo.hp || climb || bloo.guard || down('KeyF') || bloo.swing > 0 || bloo.weaponDelay > 0 || bloo.daggerFollowup > 0) return;
+  if (!bloo.hp || climb || bloo.guard || down('KeyF') || bowCooldown > 0 || weaponActionActive() || bloo.weaponDelay > 0) return;
   bloo.swordAim = direction ?? swordDirection(pointer);
   const id = equipped.weapon;
   const weapon = catalog[id];
@@ -1458,7 +1461,7 @@ function update(dt) {
     }
   }
   bloo.flash = Math.max(0,bloo.flash-dt);
-  bloo.guard = down('KeyF') && !bloo.swing;
+  bloo.guard = down('KeyF') && !weaponActionActive() && bowCooldown <= 0;
   if (attackPointer !== null && !bloo.swing) {
     attack(null,attackDirection);
     if (bloo.swing) swungWhileHeld = true;
