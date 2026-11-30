@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BONGO APOCALYPSE Version 1.1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#292924;color:#fff4df;font:16px system-ui,sans-serif;overflow:hidden}canvas{display:block;width:100%;height:100%}
+#screen{position:fixed;inset:0;display:flex;align-items:center;padding:clamp(24px,7vw,120px);background:linear-gradient(90deg,#171913ee,#171913a0 32%,transparent 76%)}
+#screen[hidden],#hud[hidden]{display:none}.panel{max-width:730px}.edition{color:#ffca88;font-weight:800;letter-spacing:.24em}
+h1{font-family:Impact,'Arial Narrow',sans-serif;font-weight:900;font-size:clamp(44px,8.2vw,132px);line-height:.88;letter-spacing:-.02em;margin:18px 0 24px;text-shadow:0 4px 28px #151711}h1 span{color:#ffc782}button{font:inherit;font-weight:850;background:#ffc782;color:#211b12;border:0;padding:15px 25px;cursor:pointer}button:hover{background:#ffe2b1}button:focus-visible{outline:3px solid white;outline-offset:4px}.keys{margin-top:20px;line-height:2;color:#ffefd8}kbd{font:700 14px system-ui;background:#24251eda;border:1px solid #d6b99089;padding:3px 6px;border-radius:4px}
+#hud{pointer-events:none;position:fixed;left:20px;bottom:18px;background:#1a1b16d9;padding:6px 12px;line-height:2;border-left:3px solid #ffc782}#status{max-width:420px} @media(max-width:600px){#screen{background:#171913b0}h1{font-size:clamp(39px,10vw,65px)}}
+
+#crosshair{position:fixed;top:50%;left:50%;width:16px;height:16px;transform:translate(-50%,-50%);border:2px solid #fff4df;border-radius:50%;box-shadow:0 0 3px #241f19;pointer-events:none}
+#weapon{position:fixed;top:18px;left:20px;background:#1a1b16dd;padding:9px 12px;border-left:3px solid #ffc782}
+#weapon strong{display:block;color:#ffc782}
+</style>
+</head>
+<body>
+<div id="screen"><main class="panel"><div class="edition">Version 1.1</div><h1>BONGO<br><span>APOCALYPSE</span></h1><button id="start">Spela</button><p class="keys"><kbd>WASD</kbd> Spring &nbsp; <kbd>Mus</kbd> Se dig omkring &nbsp; <kbd>Space</kbd> Hoppa</p><p id="status" role="status" hidden></p></main></div>
+<div id="hud" hidden><div id="crosshair"></div><div id="weapon"><strong>HANDGUN · 10 skada</strong>Liv <span id="player-health">100 / 100</span><br>Bongo-våg <span id="bongo-wave">1</span><br>Övningstavla <span id="target-health">100 / 100</span></div><kbd>Vänsterklick</kbd> Skjut &nbsp; <kbd>R</kbd> Ny tavla &nbsp; <kbd>WASD</kbd> Spring &nbsp; <kbd>Mus</kbd> <span id="camera-help">Kamera</span> &nbsp; <kbd>Space</kbd> Hoppa &nbsp; <kbd>Esc</kbd> Paus</div>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body></html>
