@@ -47,9 +47,12 @@ button { padding: 10px 15px; cursor: pointer; }
   .touch-device footer { margin-top: 6px; }
   .touch-device #touch button { min-height: clamp(48px, 17dvh, 66px); }
 }
+.room-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.leave-game { border: 1px solid #83759c; border-radius: 6px; background: #242033; color: #fff; padding: 8px 12px; font: bold 14px monospace; text-decoration: none; }
+.leave-game:hover, .leave-game:focus-visible { border-color: #c7ff76; }
 </style>
 <main>
- <header><h1 data-title="DOOR.EXE" aria-label="DOOR.EXE">DOOR<span>.EXE</span></h1><div class="room" aria-live="polite">ROOM 001</div></header>
+ <header><h1 data-title="DOOR.EXE" aria-label="DOOR.EXE">DOOR<span>.EXE</span></h1><div class="room-actions"><div class="room" aria-live="polite">ROOM 001</div><a class="leave-game" href="./" aria-label="Leave, tillbaka till BurgerBlox spelmeny">Leave</a></div></header>
  <div class="stage">
   <canvas width="960" height="420" aria-label="Hjälp DUDE hitta rätt dörr."></canvas>
   <div id="clear" hidden><strong role="status">ROOM 010 KLAR!</strong><button id="again">Spela igen</button></div>
