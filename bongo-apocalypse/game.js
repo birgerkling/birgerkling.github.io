@@ -269,6 +269,24 @@ function createGame() {
   let grounded = true;
   let stride = 0;
   let shotUntil = 0;
+  let flashUntil = 0;
+  let fireHeld = false;
+  let rapidUntil = 0;
+  let rapidReady = 0;
+  let grenadeReady = 0;
+  let grenade = null;
+  let blastUntil = 0;
+  const rapidHud = document.querySelector('#rapid-status');
+  const grenadeHud = document.querySelector('#grenade-status');
+  const grenadeModel = shape(scene, rock, 0x6a873f, 0, 0, 0, 0.19, 0.23, 0.19);
+  grenadeModel.visible = false;
+  const blast = new T.Mesh(new T.RingGeometry(0.82, 1, 40), new T.MeshBasicMaterial({
+    color: 0xffc36a, transparent: true, depthWrite: false, side: T.DoubleSide
+  }));
+  blast.rotation.x = -Math.PI / 2;
+  blast.visible = false;
+  scene.add(blast);
+  const blastRadius = 6;
   let health = 100;
   const targetHud = document.querySelector('#target-health');
   const shotRay = new T.Raycaster();
@@ -487,6 +505,15 @@ function createGame() {
     bongos.length = 0;
     spawnIndex = 0;
     enemyTime = 0;
+    shotUntil = 0;
+    flashUntil = 0;
+    rapidUntil = 0;
+    rapidReady = 0;
+    grenadeReady = 0;
+    grenade = null;
+    grenadeModel.visible = false;
+    blastUntil = 0;
+    blast.visible = false;
     nextAttack = 0;
     nextSpawn = 7;
     wave = 0;
@@ -508,9 +535,57 @@ function createGame() {
     spawnBongo([5.2, -78]);
   }
 
+  function damageBongo(enemy, damage) {
+    enemy.hp -= damage;
+    if (enemy.hp > 0) return;
+    enemy.model.removeFromParent();
+    bongos.splice(bongos.indexOf(enemy), 1);
+  }
+
+  function throwGrenade() {
+    grenadeReady = enemyTime + 9;
+    grenade = { started: enemyTime, x: position.x, z: position.z, height: position.y + 1.5,
+      dx: -Math.sin(yaw) * 10, dz: -Math.cos(yaw) * 10 };
+    grenadeModel.position.set(grenade.x, grenade.height, grenade.z);
+    grenadeModel.visible = true;
+  }
+
+  function updateSoldier() {
+    if (fireHeld && enemyTime < rapidUntil) shoot();
+    rapidHud.textContent = enemyTime < rapidUntil ? 'Aktiv' :
+      enemyTime < rapidReady ? Math.ceil(rapidReady - enemyTime) + ' s' : 'Redo';
+    grenadeHud.textContent = enemyTime < grenadeReady ? Math.ceil(grenadeReady - enemyTime) + ' s' : 'Redo';
+    if (grenade) {
+      const age = enemyTime - grenade.started;
+      const t = Math.min(1, age / 1.5);
+      grenadeModel.position.set(grenade.x + grenade.dx * t,
+        0.22 + grenade.height * (1 - t) + 22 * t * (1 - t), grenade.z + grenade.dz * t);
+      grenadeModel.rotation.x = t * 9;
+      if (age >= 2) {
+        const { x, z } = grenadeModel.position;
+        grenade = null;
+        grenadeModel.visible = false;
+        blast.position.set(x, 0.15, z);
+        blastUntil = enemyTime + 0.48;
+        for (const enemy of [...bongos]) {
+          if (Math.hypot(enemy.model.position.x - x, enemy.model.position.z - z) <= blastRadius) {
+            damageBongo(enemy, 25);
+          }
+        }
+      }
+    }
+    blast.visible = enemyTime < blastUntil;
+    if (blast.visible) {
+      const progress = 1 - (blastUntil - enemyTime) / 0.48;
+      blast.scale.setScalar(blastRadius * (0.25 + 0.75 * progress));
+      blast.material.opacity = 1 - progress;
+    }
+  }
+
   function shoot() {
     if (!active || performance.now() < shotUntil) return;
-    shotUntil = performance.now() + 105;
+    shotUntil = performance.now() + (enemyTime < rapidUntil ? 45 : 105);
+    flashUntil = performance.now() + 33;
     updateCamera();
     camera.updateMatrixWorld();
     shotRay.setFromCamera(new T.Vector2(), camera);
@@ -529,11 +604,7 @@ function createGame() {
     if (distance === Infinity || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
       impact.distanceTo(shotRay.ray.origin) < distance)) return;
     if (struck) {
-      struck.hp -= 10;
-      if (struck.hp === 0) {
-        struck.model.removeFromParent();
-        bongos.splice(bongos.indexOf(struck), 1);
-      }
+      damageBongo(struck, 10);
       return;
     }
     health = Math.max(0, health - 10);
@@ -554,6 +625,7 @@ function createGame() {
     hud.hidden = !playing;
     keys.clear();
     dragging = false;
+    fireHeld = false;
     jumpRequested = false;
     document.querySelector('#camera-help').textContent = dragLook ? 'Högerdra för kamera' : 'Kamera';
     if (playing) {
@@ -582,11 +654,15 @@ function createGame() {
   renderer.domElement.addEventListener('mousedown', (event) => {
     if (!active) return;
     if (dragLook && event.button === 2) dragging = true;
-    if (event.button === 0) shoot();
+    if (event.button === 0) {
+      fireHeld = true;
+      shoot();
+    }
   });
   renderer.domElement.addEventListener('contextmenu', (event) => event.preventDefault());
   window.addEventListener('mouseup', (event) => {
     if (event.button === 2) dragging = false;
+    if (event.button === 0) fireHeld = false;
   });
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === renderer.domElement) {
@@ -615,6 +691,13 @@ function createGame() {
     if (active && event.code === 'KeyR') {
       health = 100;
       targetHud.textContent = '100 / 100';
+    }
+    if (active && !event.repeat && event.code === 'Digit1' && enemyTime >= rapidReady) {
+      rapidUntil = enemyTime + 3;
+      rapidReady = enemyTime + 12;
+    }
+    if (active && !event.repeat && event.code === 'Digit2' && enemyTime >= grenadeReady) {
+      throwGrenade();
     }
     if (!active || !controls.has(event.code)) return;
     event.preventDefault();
@@ -677,7 +760,7 @@ function createGame() {
       legs[i].rotation.x = T.MathUtils.lerp(legs[i].rotation.x, swing, smoothing);
     }
     leftArm.rotation.x = -legs[0].rotation.x * 0.69;
-    flash.visible = performance.now() < shotUntil - 48;
+    flash.visible = performance.now() < flashUntil;
     rightArm.rotation.x = (slope - 0.39) * 0.9 + (flash.visible ? 0.12 : 0);
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
@@ -743,8 +826,10 @@ function createGame() {
       advance(dt);
       updateEnemies(dt);
       updateHealthRegen();
+      if (active) updateSoldier();
     }
     updateCamera();
     renderer.render(scene, camera);
   });
 }
+
