@@ -19,11 +19,15 @@ let selectedDay = 0;
 
 function showReward(day) {
   selectedDay = day;
-  const snackdown = day === 2;
-  rewardTitle.textContent = snackdown ? '50 Purple Shards' : advent.reward(day) + ' dubbelhopp';
-  rewardInfo.textContent = 'Lucka ' + day + ' · ' + (snackdown ? 'Snackdown' : 'Obby.exe');
-  gameLink.href = snackdown ? './snackdown/' : './obby-exe.html';
-  gameLink.textContent = snackdown ? 'Öppna Snackdown' : 'Öppna Obby.exe';
+  const gifts = {
+    2: ['50 Purple Shards','Snackdown','./snackdown/'],
+    3: ['Tomtemössa och tomtedräkt','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=santa']
+  };
+  const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','Obby.exe','./obby-exe.html'];
+  rewardTitle.textContent = title;
+  rewardInfo.textContent = 'Lucka ' + day + ' · ' + game;
+  gameLink.href = link;
+  gameLink.textContent = 'Öppna ' + game;
   gameLink.hidden = true;
   claimButton.hidden = false;
   rewardDialog.showModal();
@@ -36,7 +40,7 @@ claimButton.addEventListener('click', () => {
   }
   claimButton.hidden = true;
   gameLink.hidden = false;
-  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : 'Hämtad till Obby.exe!';
+  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Tomtesetet väntar i Bloos utrustning.' : 'Hämtad till Obby.exe!';
   refresh('Lucka ' + selectedDay + ' öppnad. Belöningen är hämtad.');
   gameLink.focus();
 });

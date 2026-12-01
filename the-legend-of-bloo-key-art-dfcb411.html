@@ -82,7 +82,7 @@ dialog{width:min(350px,calc(100% - 24px));padding:18px;border:2px solid #ab87c7;
   <div class="inventory-layout">
     <section class="inventory-items"><h3>Items</h3><div class="slots item-slots"><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div></div></section>
     <section><h3>Active Weapon</h3><div class="slot equipped"><b aria-hidden="true">⚔</b><span id="gear-weapon">Tree Sword</span></div><h3>Active Shield</h3><div class="slot equipped"><b aria-hidden="true">⬟</b><span id="gear-shield">Wooden Shield</span></div></section>
-    <section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
+    <section id="santa-gear" hidden><h3>Julkalenderns tomteset</h3><div class="slots"><button id="santa-hat" type="button"></button><button id="santa-coat" type="button"></button></div><p>Tomtedräkten ger 20 % skadereduktion och 10 % högre rörelsefart. En fiende som träffar dig blir 30 % långsammare i 3 sekunder.</p></section><section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
     <section><h3>Active Potions</h3><div class="slots potion-slots"><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div></div></section>
     <section><h3>Active Gadget</h3><div class="slot" id="gear-gadget">—</div></section>
   </div>
@@ -164,11 +164,14 @@ const chests = [
 const openedChests = new Set();
 const armorSets = {"leather":{"names":["Leather Armor","Leather Pants"],"cost":10,"one":[10,10,0,0],"pair":[25,25,0,0],"colors":["#4e2930","#945838","#dc935b"]},"chain":{"names":["Chainmail Armor","Chainmail Pants"],"cost":24,"one":[15,15,10,0],"pair":[30,30,30,0],"colors":["#30334c","#707899","#d1dcf3"]},"iron":{"names":["Iron Armor","Iron Pants"],"cost":38,"one":[20,25,0,0],"pair":[40,55,0,0],"colors":["#393449","#969fbc","#eff5ff"]},"platinum":{"names":["Platinum Armor","Platinum Pants"],"cost":0,"one":[35,35,0,10],"pair":[60,60,0,25],"colors":["#23437a","#99baec","#8ff2ff"]}};
 Object.assign(armorSets,{
+  santa:{one:[20,20,10,0],colors:['#651327','#d82742','#fff2dc']},
   assassin:{one:[5,5,25,0],colors:['#38204f','#734a9d','#ca93ee']},
   magnetic:{one:[15,15,0,0],colors:['#343149','#8293b0','#d0deef']},
   berserker:{one:[20,20,0,0],colors:['#4c253c','#9e4c58','#e3a36e']}
 });
 const catalog = {
+  santaHat:{name:"Tomtemössa",slot:"hat"},
+  santaCoat:{name:"Tomtedräkt",slot:"upper",set:"santa",detail:"20 % skadereduktion, 10 % högre rörelsefart och 30 % långsammare fiender i 3 sekunder efter en träff."},
   tree: {"name":"Tree Sword","slot":"weapon","power":5},
   wooden: {"name":"Wooden Shield","slot":"shield","block":0.6,"angle":35},
   slingshot: {"name":"Slingshot","slot":"gadget","power":2,"cooldown":0.5},
@@ -530,6 +533,11 @@ function armorStats() {
   if (upper && upper === lower) return armorSets[upper].pair;
   return [0,1,2,3].map(index => (armorSets[upper]?.one[index] ?? 0) + (armorSets[lower]?.one[index] ?? 0));
 }
+let fightTime = 0;
+const chilledUntil = new WeakMap();
+function enemyMoveFactor(enemy) {
+  return (chilledUntil.get(enemy) ?? 0) > fightTime ? 0.7 : 1;
+}
 function hurt(message,baseDamage = peaDamage,source = null,from = source,melee = false) {
   if (area === 'counter') return;
   const [normalReduction,meleeReduction,,healChance] = armorStats();
@@ -558,6 +566,7 @@ function hurt(message,baseDamage = peaDamage,source = null,from = source,melee =
     say('Platinum helade Bloo!');
     return;
   }
+  if (equipped.upper === "santaCoat" && source?.hp > 0) chilledUntil.set(source,fightTime+3);
   bloo.hp = Math.max(0,bloo.hp-damage);
   bloo.sinceHit = 0;
   bloo.flash = .24;
@@ -570,7 +579,7 @@ function shopNearby() {
     Math.hypot(bloo.x-building.x-building.w/2,bloo.y-building.y-building.h) <= 68);
 }
 function storedItems() {
-  return [...owned.filter(id => equipped[catalog[id].slot] !== id), ...storedPotions];
+  return [...owned.filter(id => id !== 'santaHat' && id !== 'santaCoat' && equipped[catalog[id].slot] !== id), ...storedPotions];
 }
 function bagFull() {
   return storedItems().length >= itemSlots.length;
@@ -821,6 +830,7 @@ function loadGame(id) {
     say(bloo.hp ? 'Spel ' + id + ' fortsätter' : 'Bloo föll! Tryck på Börja om.');
   }
   clearInputs();
+  grantAdventSanta();
 }
 function renderAccounts(message) {
   accountsMessage.textContent = message;
@@ -923,7 +933,44 @@ claimSlingshot.addEventListener('click', () => {
   renderInventory();
   if (owned.includes('slingshot')) inventory.querySelector('#gear-gadget button, .item-slots button')?.focus();
 });
+const santaGear = document.querySelector('#santa-gear');
+const santaHat = document.querySelector('#santa-hat');
+const santaCoat = document.querySelector('#santa-coat');
+function grantAdventSanta() {
+  if (owned.includes('santaCoat') && owned.includes('santaHat')) return;
+  try {
+    const advent = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
+    if (!advent?.days?.includes(3)) return;
+  } catch { return; }
+  if (!owned.includes('santaHat')) owned.push('santaHat');
+  if (!owned.includes('santaCoat')) owned.push('santaCoat');
+  equipped.hat = 'santaHat';
+  if (!equipped.upper || !bagFull()) equipped.upper = 'santaCoat';
+  saveGame();
+}
+window.addEventListener('pageshow', grantAdventSanta);
+window.addEventListener('storage', event => {
+  if (event.key === 'burgerblox:advent:2026') {
+    grantAdventSanta();
+    if (inventory.open) renderInventory();
+  }
+});
+for (const [button, slot, id] of [[santaHat,'hat','santaHat'],[santaCoat,'upper','santaCoat']]) {
+  button.addEventListener('click', () => {
+    if (!owned.includes(id)) return;
+    if (equipped[slot] === id) delete equipped[slot];
+    else if (slot !== 'upper' || !equipped.upper || !bagFull()) equipped[slot] = id;
+    saveGame();
+    renderInventory();
+  });
+}
 function renderInventory() {
+  santaGear.hidden = !owned.includes('santaCoat');
+  santaHat.textContent = equipped.hat === 'santaHat' ? 'Ta av tomtemössan' : 'Sätt på tomtemössan';
+  santaCoat.textContent = equipped.upper === 'santaCoat' ? 'Ta av tomtedräkten' : 'Utrusta tomtedräkten';
+  santaCoat.disabled = Boolean(equipped.upper && equipped.upper !== 'santaCoat' && bagFull());
+  santaCoat.title = santaCoat.disabled ? 'Frigör en plats för rustningen du har på dig.' : '';
+
   cancelDiscard();
   const keySlot = document.querySelector('#gear-key');
   keySlot.replaceChildren(createTempleKeyIcon(templeKeyTier),templeKeyNames[templeKeyTier]);
@@ -949,13 +996,20 @@ function renderInventory() {
       continue;
     }
     const button = equipmentButton(id, () => {
+      if (id === "santaCoat") {
+        delete equipped.upper;
+        saveGame();
+        renderInventory();
+        santaCoat.focus();
+        return;
+      }
       if (bagFull()) return;
       delete equipped[slot];
       saveSeeds();
       renderInventory();
       itemSlots[storedItems().indexOf(id)].firstElementChild.focus();
     }, 'Ta av');
-    button.disabled = bagFull();
+    button.disabled = id !== "santaCoat" && bagFull();
     if (button.disabled) button.title = 'Items är fullt';
     cell.replaceChildren(button);
   }
@@ -1442,6 +1496,7 @@ function canMove(x,y) {
       y > o.y*scale-9 && y < (o.y+o.h)*scale+9);
 }
 function update(dt) {
+  fightTime += dt;
   if (berryDialog.open || prologue.open || accounts.open || shop.open || inventory.open) return;
   if (area === 'counter') townTime += dt;
   if (area === 'counter' && !pinata.hp) {
@@ -1719,8 +1774,8 @@ function updateOnion(dt) {
     onion.slamX = onion.x+onion.fx*48;
     onion.slamY = onion.y+onion.fy*48;
   } else if (distance > 51) {
-    onion.x = Math.max(38,Math.min(442,onion.x+onion.fx*39*dt));
-    onion.y = Math.max(49,Math.min(215,onion.y+onion.fy*39*dt));
+    onion.x = Math.max(38,Math.min(442,onion.x+onion.fx*39*dt*enemyMoveFactor(onion)));
+    onion.y = Math.max(49,Math.min(215,onion.y+onion.fy*39*dt*enemyMoveFactor(onion)));
   }
 }
 function hitMuffin(damage,eyes,reflected = false) {
@@ -1876,8 +1931,8 @@ function updateTitan(dt) {
   // Circle Bloo at close range while keeping the next attack aimed at him.
   const distance = Math.hypot(dx,dy);
   const moveAngle = titan.angle + (distance > 58 ? 0 : Math.PI*.6);
-  titan.x=Math.max(53,Math.min(427,titan.x+32*dt*Math.cos(moveAngle)));
-  titan.y=Math.max(57,Math.min(202,titan.y+32*dt*Math.sin(moveAngle)));
+  titan.x=Math.max(53,Math.min(427,titan.x+32*dt*enemyMoveFactor(titan)*Math.cos(moveAngle)));
+  titan.y=Math.max(57,Math.min(202,titan.y+32*dt*enemyMoveFactor(titan)*Math.sin(moveAngle)));
   titan.clock-=dt;
   if(titan.clock<=0)titan.warning=.65;
 }
@@ -1894,7 +1949,7 @@ function updateEnemies(dt) {
         if (distance < 29) hurt('Bönans taggklubba!',20,pea,pea,true);
         pea.cooldown = .95;
       } else if (actualDistance < 165 && distance > 1 && actualDistance > 23) {
-        const x = pea.x+dx/distance*85*dt, y = pea.y+dy/distance*85*dt;
+        const x = pea.x+dx/distance*85*dt*enemyMoveFactor(pea), y = pea.y+dy/distance*85*dt*enemyMoveFactor(pea);
         if (canMove(x,pea.y)) pea.x=x;
         if (canMove(pea.x,y)) pea.y=y;
       }
@@ -1919,8 +1974,8 @@ function updateEnemies(dt) {
           if (!bloo.hp) return;
         }
       } else if (actualDistance < 145 && distance > 1) {
-        const x = pea.x + dx/distance*34*dt;
-        const y = pea.y + dy/distance*34*dt;
+        const x = pea.x + dx/distance*34*dt*enemyMoveFactor(pea);
+        const y = pea.y + dy/distance*34*dt*enemyMoveFactor(pea);
         if (canMove(x,pea.y)) pea.x = x;
         if (canMove(pea.x,y)) pea.y = y;
       }
@@ -2029,6 +2084,19 @@ function drawBloo() {
       box(shine,x-1,y+5,3,3);
       box(jacket === 'platinum' ? '#44cfff' : '#b68951',x,y+6,1,1);
     }
+  }
+  if (jacket === 'santa') {
+    box('#fff2dc',x-11,y+7,22,3);
+    box('#2c1c25',x-9,y+5,18,3);
+    box('#ffd374',x-2,y+4,4,4);
+  }
+  if (equipped.hat === 'santaHat') {
+    box('#86162d',x-10,y-19,19,6);
+    box('#d62343',x-8,y-23,15,7);
+    box('#ee4c5c',x-3,y-26,12,5);
+    box('#d62343',x+6,y-23,6,6);
+    box('#fff5df',x+9,y-20,5,5);
+    box('#fff5df',x-12,y-17,23,4);
   }
   if (swing || guard) {
     ctx.save();
