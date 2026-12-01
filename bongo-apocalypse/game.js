@@ -333,7 +333,8 @@ function createGame() {
   const queue = new Int16Array(walkable.length);
   const playerHud = document.querySelector('#player-health');
   const waveHud = document.querySelector('#bongo-wave');
-  let playerHealth = 100;
+  let maxPlayerHealth = 100;
+  let playerHealth = maxPlayerHealth;
   let nextHeal = Infinity;
   let nextAttack = 0;
   let nextSpawn = 0;
@@ -519,7 +520,7 @@ function createGame() {
         nextAttack = enemyTime + 0.85;
         playerHealth = Math.max(0, playerHealth - biteDamage);
         nextHeal = enemyTime + regenDelay + regenInterval;
-        playerHud.textContent = playerHealth + ' / 100';
+        playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
         if (playerHealth === 0) {
           setPlaying(false);
           if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
@@ -531,10 +532,10 @@ function createGame() {
   }
 
   function updateHealthRegen() {
-    if (playerHealth === 0 || playerHealth === 100 || enemyTime < nextHeal) return;
+    if (playerHealth === 0 || playerHealth >= maxPlayerHealth || enemyTime < nextHeal) return;
     playerHealth++;
     nextHeal += regenInterval;
-    playerHud.textContent = playerHealth + ' / 100';
+    playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
   }
 
   function resetRound() {
@@ -566,9 +567,10 @@ function createGame() {
     nextSpawn = 7;
     wave = 0;
     waveHud.textContent = '1';
-    playerHealth = 100;
+    maxPlayerHealth = tank ? 150 : 100;
+    playerHealth = maxPlayerHealth;
     nextHeal = Infinity;
-    playerHud.textContent = '100 / 100';
+    playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
     health = 100;
     targetHud.textContent = '100 / 100';
     position.set(0.7, 0, -62);
@@ -789,9 +791,9 @@ function createGame() {
     }
     if (active && !event.repeat) {
       if (event.code === 'Digit1') {
-        if (tank && enemyTime >= medkitReady && playerHealth < 100) {
-          playerHealth = Math.min(100, playerHealth + 20);
-          playerHud.textContent = playerHealth + ' / 100';
+        if (tank && enemyTime >= medkitReady && playerHealth < maxPlayerHealth) {
+          playerHealth = Math.min(maxPlayerHealth, playerHealth + 20);
+          playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
           medkitReady = enemyTime + 14;
         } else if (!tank && enemyTime >= rapidReady) {
           rapidUntil = enemyTime + 3;
