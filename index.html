@@ -63,11 +63,26 @@
 @keyframes advent-pop { from { opacity: 0; transform: scale(.74); } to { opacity: 1; transform: scale(1); } }
 @keyframes advent-shine { 50% { transform: scale(1.22) rotate(-12deg); color: #fff; text-shadow: 0 0 32px #ffa6ff; } }
 @media (prefers-reduced-motion: reduce) { .advent-reward[open], .advent-reward[open] #advent-gem { animation: none; } }
+#burger-name { margin: 0 0 24px; padding: 16px 18px; border: 1px solid #ffffff42; border-radius: 16px; background: #23213c; }
+#burger-name label { display: block; font-weight: 800; margin-bottom: 8px; }
+.burger-name-row { display: flex; flex-wrap: wrap; gap: 8px; }
+#burger-name input, #burger-name button { border: 1px solid #ffffff50; border-radius: 8px; padding: 9px 12px; font: inherit; }
+#burger-name input { min-width: 0; width: min(100%, 255px); background: #17162d; color: #fff3cf; }
+#burger-name button { cursor: pointer; background: #f8d67a; color: #28182e; font-weight: 800; }
+#burger-name-status { margin: 8px 0 0; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
   <main>
     <h1>BURGERBLOX</h1>
+    <form id="burger-name">
+      <label for="burger-name-input">Ditt BurgerBlox-namn</label>
+      <div class="burger-name-row">
+        <input id="burger-name-input" name="name" type="text" maxlength="24" required placeholder="Skriv ditt namn">
+        <button type="submit">Spara</button>
+      </div>
+      <p id="burger-name-status" role="status" hidden></p>
+    </form>
     <section id="advent" aria-labelledby="advent-title">
       <h2 id="advent-title">BurgerBlox julkalender</h2>
       <div id="advent-board"><img src="./burgerblox-advent.webp" width="1440" height="810" alt="Julkalender med BurgerBlox-figurer och 24 numrerade luckor"></div>
@@ -106,5 +121,37 @@
   </main>
 <script src="./advent-wallet.js?v=2"></script>
   <script src="./advent-calendar.js?v=2"></script>
+<script>
+(() => {
+  const key = 'burgerblox:display-name';
+  const form = document.querySelector('#burger-name');
+  const input = document.querySelector('#burger-name-input');
+  const status = document.querySelector('#burger-name-status');
+  function show(message) {
+    status.textContent = message;
+    status.hidden = false;
+  }
+  try {
+    input.value = localStorage.getItem(key) || '';
+    if (input.value) show('Sparat namn: ' + input.value);
+  } catch {}
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = input.value.trim();
+    if (!name) {
+      show('Skriv ett namn först.');
+      input.focus();
+      return;
+    }
+    try {
+      localStorage.setItem(key, name);
+      input.value = name;
+      show('Sparat namn: ' + name);
+    } catch {
+      show('Namnet kunde inte sparas i den här webbläsaren.');
+    }
+  });
+})();
+</script>
 </body>
 </html>
