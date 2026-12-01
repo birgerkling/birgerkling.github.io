@@ -55,6 +55,7 @@ button { padding: 10px 15px; cursor: pointer; }
   <div id="clear" hidden><strong role="status">ROOM 010 KLAR!</strong><button id="again">Spela igen</button></div>
  </div>
  <footer>
+    <div id="advent-jumps" hidden></div>
   <div class="keyboard-controls"><kbd>A</kbd> / <kbd>←</kbd> Vänster · <kbd>D</kbd> / <kbd>→</kbd> Höger · <kbd>Mellanslag</kbd> / <kbd>↑</kbd> Hoppa</div>
   <div id="touch">
    <div class="directions">
@@ -65,6 +66,7 @@ button { padding: 10px 15px; cursor: pointer; }
   </div>
  </footer>
 </main>
+<script src="./advent-wallet.js"></script>
 <script>
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
@@ -139,6 +141,7 @@ let respawnDelay = 0;
 let spikeRaised = false;
 let secondGapOpen = false;
 let upperBridgeAccess = false;
+let usedAirJump = false;
 const trapGlitches = [];
 
 function onInvisibleBridge() {
@@ -146,6 +149,7 @@ function onInvisibleBridge() {
 }
 
 function reset() {
+  usedAirJump = false;
   Object.assign(dude, { x: room === 9 ? 184 : startDoorX, y: floor, vy: 0, grounded: true, facing: 1 });
   gapLeft = initialGapLeft;
   spikeRaised = false;
@@ -176,7 +180,24 @@ function enterRoom(number) {
   reset();
 }
 
+const jumpCounter = document.querySelector('#advent-jumps');
+function showAdventJumps() {
+  const count = globalThis.burgerAdvent.remaining();
+  jumpCounter.hidden = count === 0;
+  jumpCounter.textContent = 'Dubbelhopp kvar: ' + count;
+}
+showAdventJumps();
+addEventListener('pageshow', showAdventJumps);
+addEventListener('storage', showAdventJumps);
+
 function press(key) {
+  if (key === 'Space' && !keys.has(key) && !dude.grounded &&
+      !usedAirJump && !won && !respawnDelay && globalThis.burgerAdvent.spend()) {
+    usedAirJump = true;
+    dude.vy = -610;
+    burstGlitch(dude.x, -24, dude.y);
+    showAdventJumps();
+  }
   if (key === 'Space' && !keys.has(key) && dude.grounded && !won && !respawnDelay) {
     dude.grounded = false;
     if (onInvisibleBridge()) {
@@ -241,6 +262,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 function update(dt) {
+  if (dude.grounded) usedAirJump = false;
   if (won) return;
   if (respawnDelay > 0) {
     respawnDelay -= dt;

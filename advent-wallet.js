@@ -1,0 +1,44 @@
+'use strict';
+globalThis.burgerAdvent = (() => {
+  const key = 'burgerblox:advent:2026';
+  const date = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+  const reward = day => day === 1 ? 3 : 1;
+  function today(now = new Date()) {
+    const parts = Object.fromEntries(date.formatToParts(now).map(({ type, value }) => [type, Number(value)]));
+    return parts.year === 2026 && parts.month === 12 && parts.day <= 24 ? parts.day : 0;
+  }
+  function read() {
+    try {
+      const state = JSON.parse(localStorage.getItem(key));
+      return state && Array.isArray(state.days) && Number.isInteger(state.spent) ? state : { days: [], spent: 0 };
+    } catch {
+      return { days: [], spent: 0 };
+    }
+  }
+  function save(state) {
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function remaining(state = read()) {
+    return Math.max(0, state.days.reduce((total, day) => total + reward(day), 0) - state.spent);
+  }
+  function claim(day) {
+    const state = read();
+    if (day !== today() || day < 1 || state.days.includes(day)) return false;
+    state.days.push(day);
+    return save(state);
+  }
+  function spend() {
+    const state = read();
+    if (!remaining(state)) return false;
+    state.spent++;
+    return save(state);
+  }
+  return { today, reward, remaining, claim, spend, opened: day => read().days.includes(day) };
+})();

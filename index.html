@@ -39,11 +39,25 @@
     .bongo img { background: #030303; }
     .label { display: flex; justify-content: space-between; gap: 8px; padding: 17px 20px; font-size: clamp(19px, 3vw, 30px); font-weight: 800; }
     @media (max-width: 550px) { nav { grid-template-columns: 1fr; } }
-  </style>
+  #advent { margin: 0 0 40px; }
+#advent h2 { margin: 0 0 12px; }
+#advent-board { position: relative; overflow: hidden; border-radius: 20px; outline: 2px solid #ffffff42; }
+#advent-board img { padding: 0; aspect-ratio: auto; height: auto; }
+#advent-board button { position: absolute; border: 0; padding: 0; background: transparent; color: transparent; border-radius: 6px; }
+#advent-board button:not(:disabled) { cursor: pointer; background: #ffe4a32b; outline: 3px solid #ffdb73; box-shadow: 0 0 15px #fff3a2; }
+#advent-board button:focus-visible { outline: 4px solid white; }
+#advent-board button.opened { background: #18372866; box-shadow: inset 0 0 0 2px #c7ff76; }
+#advent-board button.opened::after { content: "✓"; position: absolute; right: 6%; top: 4%; color: #e4ffbd; font: bold clamp(11px, 2.5vw, 25px) system-ui; text-shadow: 0 2px 4px #000; }
+</style>
 </head>
 <body>
   <main>
     <h1>BURGERBLOX</h1>
+    <section id="advent" aria-labelledby="advent-title">
+      <h2 id="advent-title">BurgerBlox julkalender</h2>
+      <div id="advent-board"><img src="./burgerblox-advent.webp" width="1440" height="810" alt="Julkalender med BurgerBlox-figurer och 24 numrerade luckor"></div>
+      <p id="advent-message" role="status">Laddar julkalendern…</p>
+    </section>
     <nav aria-label="Välj spel">
       <a class="snack" href="https://birgerkling.github.io/snackdown/">
         <img src="https://birgerkling.github.io/snackdown/assets/gaming-button-masher-toast.webp" alt="">
@@ -67,5 +81,7 @@
       </a>
     </nav>
   </main>
+<script src="./advent-wallet.js"></script>
+  <script src="./advent-calendar.js"></script>
 </body>
 </html>
