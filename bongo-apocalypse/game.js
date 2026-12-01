@@ -227,8 +227,16 @@ function createGame() {
   rightArm.position.set(0.4, 1.45, -0.12);
   box(rightArm, 0xc77a70, 0, -0.13, -0.2, 0.19, 0.22, 0.46);
   box(rightArm, 0x513b37, 0, -0.10, -0.43, 0.19, 0.18, 0.2);
-  box(rightArm, 0x2b2d32, 0, -0.01, -0.45, 0.13, 0.25, 0.13);
-  box(rightArm, 0x42454d, 0, 0.095, -0.56, 0.15, 0.14, 0.39);
+  const handgun = new T.Group();
+  rightArm.add(handgun);
+  box(handgun, 0x2b2d32, 0, -0.01, -0.45, 0.13, 0.25, 0.13);
+  box(handgun, 0x42454d, 0, 0.095, -0.56, 0.15, 0.14, 0.39);
+  const axe = new T.Group();
+  rightArm.add(axe);
+  box(axe, 0x79502e, 0, 0.16, -0.48, 0.11, 0.76, 0.12);
+  box(axe, 0x525b65, 0, 0.5, -0.57, 0.17, 0.25, 0.44);
+  box(axe, 0xb9c7cd, 0, 0.5, -0.80, 0.14, 0.29, 0.08);
+  axe.visible = false;
   const flash = shape(rightArm, rock, 0xffce55, 0, 0.095, -0.83, 0.16, 0.14, 0.23);
   flash.material = new T.MeshBasicMaterial({ color: 0xffde81 });
   flash.visible = false;
@@ -278,6 +286,17 @@ function createGame() {
   let blastUntil = 0;
   const rapidHud = document.querySelector('#rapid-status');
   const grenadeHud = document.querySelector('#grenade-status');
+  const classPicker = document.querySelector('#class-picker');
+  const classHud = document.querySelector('#class-status');
+  const weaponHud = document.querySelector('#weapon-status');
+  const attackHud = document.querySelector('#attack-status');
+  const abilityOne = document.querySelector('#ability-one');
+  const abilityTwo = document.querySelector('#ability-two');
+  let tank = false;
+  let medkitReady = 0;
+  let quakeReady = 0;
+  let swingUntil = 0;
+  let blastSize = 6;
   const grenadeModel = shape(scene, rock, 0x6a873f, 0, 0, 0, 0.19, 0.23, 0.19);
   grenadeModel.visible = false;
   const blast = new T.Mesh(new T.RingGeometry(0.82, 1, 40), new T.MeshBasicMaterial({
@@ -445,6 +464,24 @@ function createGame() {
     updateRoutes();
     for (const enemy of bongos) {
       const p = enemy.model.position;
+      if (enemy.impact) {
+        const impulse = enemy.impact;
+        const x = p.x + impulse.x * dt;
+        const z = p.z + impulse.z * dt;
+        if (Math.abs(x) <= 82 && Math.abs(z) <= 82 && !enemyBlocked(x, z)) {
+          p.x = x;
+          p.z = z;
+        }
+        impulse.time -= dt;
+        if (impulse.airborne) {
+          p.y = Math.max(0, p.y + impulse.vertical * dt);
+          impulse.vertical -= 19 * dt;
+          if (p.y === 0 && impulse.vertical <= 0) enemy.impact = null;
+        } else if (impulse.time <= 0) {
+          enemy.impact = null;
+        }
+        continue;
+      }
       const gap = Math.hypot(position.x - p.x, position.z - p.z);
       let toX = position.x;
       let toZ = position.z;
@@ -501,6 +538,14 @@ function createGame() {
   }
 
   function resetRound() {
+    tank = classPicker.value === 'tank';
+    classHud.textContent = tank ? 'TANK' : 'SOLDIER';
+    weaponHud.textContent = tank ? 'AXE · 20 skada' : 'HANDGUN · 10 skada';
+    attackHud.textContent = tank ? 'Svinga' : 'Skjut';
+    abilityOne.textContent = tank ? 'Medkit' : 'Rapid Fire';
+    abilityTwo.textContent = tank ? 'Earthquake' : 'Granat';
+    handgun.visible = !tank;
+    axe.visible = tank;
     for (const enemy of bongos) enemy.model.removeFromParent();
     bongos.length = 0;
     spawnIndex = 0;
@@ -509,6 +554,9 @@ function createGame() {
     flashUntil = 0;
     rapidUntil = 0;
     rapidReady = 0;
+    medkitReady = 0;
+    quakeReady = 0;
+    swingUntil = 0;
     grenadeReady = 0;
     grenade = null;
     grenadeModel.visible = false;
@@ -542,6 +590,50 @@ function createGame() {
     bongos.splice(bongos.indexOf(enemy), 1);
   }
 
+  function pushBongo(enemy, speed, airborne = false) {
+    const dx = enemy.model.position.x - position.x;
+    const dz = enemy.model.position.z - position.z;
+    const distance = Math.hypot(dx, dz) || 1;
+    enemy.impact = { x: dx / distance * speed, z: dz / distance * speed,
+      time: 0.24, airborne, vertical: airborne ? 9 : 0 };
+    if (airborne) enemy.model.position.y = Math.max(0.01, enemy.model.position.y);
+  }
+
+  function swingAxe() {
+    if (enemyTime < swingUntil) return;
+    swingUntil = enemyTime + 0.52;
+    for (const enemy of [...bongos]) {
+      const p = enemy.model.position;
+      const dx = p.x - position.x;
+      const dz = p.z - position.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance > 3.2 || Math.abs(p.y - position.y) > 1.6 ||
+          -Math.sin(yaw) * dx - Math.cos(yaw) * dz < distance * 0.55 ||
+          !clearPath(position.x, position.z, p.x, p.z)) continue;
+      damageBongo(enemy, 20);
+      if (enemy.hp > 0) pushBongo(enemy, 8, p.y > 0);
+    }
+  }
+
+  function earthquake() {
+    quakeReady = enemyTime + 12;
+    swingUntil = Math.max(swingUntil, enemyTime + 0.52);
+    showBlast(position.x, position.z, 7, 0xffae6d);
+    for (const enemy of [...bongos]) {
+      const p = enemy.model.position;
+      if (Math.hypot(p.x - position.x, p.z - position.z) > 7) continue;
+      damageBongo(enemy, 30);
+      if (enemy.hp > 0) pushBongo(enemy, 2.8, true);
+    }
+  }
+
+  function showBlast(x, z, radius, color) {
+    blast.position.set(x, 0.15, z);
+    blast.material.color.setHex(color);
+    blastSize = radius;
+    blastUntil = enemyTime + 0.48;
+  }
+
   function throwGrenade() {
     grenadeReady = enemyTime + 9;
     grenade = { started: enemyTime, x: position.x, z: position.z, height: position.y + 1.5,
@@ -550,11 +642,13 @@ function createGame() {
     grenadeModel.visible = true;
   }
 
-  function updateSoldier() {
-    if (fireHeld && enemyTime < rapidUntil) shoot();
-    rapidHud.textContent = enemyTime < rapidUntil ? 'Aktiv' :
-      enemyTime < rapidReady ? Math.ceil(rapidReady - enemyTime) + ' s' : 'Redo';
-    grenadeHud.textContent = enemyTime < grenadeReady ? Math.ceil(grenadeReady - enemyTime) + ' s' : 'Redo';
+  function updateAbilities() {
+    if (!tank && fireHeld && enemyTime < rapidUntil) shoot();
+    const firstReady = tank ? medkitReady : rapidReady;
+    const secondReady = tank ? quakeReady : grenadeReady;
+    rapidHud.textContent = !tank && enemyTime < rapidUntil ? 'Aktiv' :
+      enemyTime < firstReady ? Math.ceil(firstReady - enemyTime) + ' s' : 'Redo';
+    grenadeHud.textContent = enemyTime < secondReady ? Math.ceil(secondReady - enemyTime) + ' s' : 'Redo';
     if (grenade) {
       const age = enemyTime - grenade.started;
       const t = Math.min(1, age / 1.5);
@@ -565,8 +659,7 @@ function createGame() {
         const { x, z } = grenadeModel.position;
         grenade = null;
         grenadeModel.visible = false;
-        blast.position.set(x, 0.15, z);
-        blastUntil = enemyTime + 0.48;
+        showBlast(x, z, blastRadius, 0xffc36a);
         for (const enemy of [...bongos]) {
           if (Math.hypot(enemy.model.position.x - x, enemy.model.position.z - z) <= blastRadius) {
             damageBongo(enemy, 25);
@@ -577,7 +670,7 @@ function createGame() {
     blast.visible = enemyTime < blastUntil;
     if (blast.visible) {
       const progress = 1 - (blastUntil - enemyTime) / 0.48;
-      blast.scale.setScalar(blastRadius * (0.25 + 0.75 * progress));
+      blast.scale.setScalar(blastSize * (0.25 + 0.75 * progress));
       blast.material.opacity = 1 - progress;
     }
   }
@@ -623,6 +716,7 @@ function createGame() {
     active = playing;
     screen.hidden = playing;
     hud.hidden = !playing;
+    classPicker.disabled = playing || (played && playerHealth > 0);
     keys.clear();
     dragging = false;
     fireHeld = false;
@@ -656,7 +750,8 @@ function createGame() {
     if (dragLook && event.button === 2) dragging = true;
     if (event.button === 0) {
       fireHeld = true;
-      shoot();
+      if (tank) swingAxe();
+      else shoot();
     }
   });
   renderer.domElement.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -692,12 +787,21 @@ function createGame() {
       health = 100;
       targetHud.textContent = '100 / 100';
     }
-    if (active && !event.repeat && event.code === 'Digit1' && enemyTime >= rapidReady) {
-      rapidUntil = enemyTime + 3;
-      rapidReady = enemyTime + 12;
-    }
-    if (active && !event.repeat && event.code === 'Digit2' && enemyTime >= grenadeReady) {
-      throwGrenade();
+    if (active && !event.repeat) {
+      if (event.code === 'Digit1') {
+        if (tank && enemyTime >= medkitReady && playerHealth < 100) {
+          playerHealth = Math.min(100, playerHealth + 20);
+          playerHud.textContent = playerHealth + ' / 100';
+          medkitReady = enemyTime + 14;
+        } else if (!tank && enemyTime >= rapidReady) {
+          rapidUntil = enemyTime + 3;
+          rapidReady = enemyTime + 12;
+        }
+      }
+      if (event.code === 'Digit2') {
+        if (tank && grounded && enemyTime >= quakeReady) earthquake();
+        else if (!tank && enemyTime >= grenadeReady) throwGrenade();
+      }
     }
     if (!active || !controls.has(event.code)) return;
     event.preventDefault();
@@ -762,6 +866,9 @@ function createGame() {
     leftArm.rotation.x = -legs[0].rotation.x * 0.69;
     flash.visible = performance.now() < flashUntil;
     rightArm.rotation.x = (slope - 0.39) * 0.9 + (flash.visible ? 0.12 : 0);
+    if (tank && enemyTime < swingUntil) {
+      rightArm.rotation.x = Math.sin((swingUntil - enemyTime) / 0.52 * Math.PI) * 1.6;
+    }
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);
@@ -826,10 +933,11 @@ function createGame() {
       advance(dt);
       updateEnemies(dt);
       updateHealthRegen();
-      if (active) updateSoldier();
+      if (active) updateAbilities();
     }
     updateCamera();
     renderer.render(scene, camera);
   });
 }
+
 
