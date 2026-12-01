@@ -48,6 +48,21 @@
 #advent-board button:focus-visible { outline: 4px solid white; }
 #advent-board button.opened { background: #18372866; box-shadow: inset 0 0 0 2px #c7ff76; }
 #advent-board button.opened::after { content: "✓"; position: absolute; right: 6%; top: 4%; color: #e4ffbd; font: bold clamp(11px, 2.5vw, 25px) system-ui; text-shadow: 0 2px 4px #000; }
+.advent-reward { color: #fff4dc; text-align: center; width: min(390px, calc(100% - 32px)); padding: 26px 26px 28px; border: 2px solid #e6bafa; border-radius: 22px; background: radial-gradient(ellipse at 50% 15%, #642d89, #25163e 70%); box-shadow: 0 0 48px #c46aff80; overflow: hidden; }
+.advent-reward[open] { animation: advent-pop .42s cubic-bezier(.15,.85,.3,1.22) both; }
+.advent-reward::backdrop { background: #10091baf; }
+.advent-reward h2 { font-size: clamp(24px, 5vw, 37px); margin: 4px 0 8px; line-height: 1.05; }
+.advent-reward p { margin: 0 0 16px; }
+.advent-reward .advent-close { position: absolute; top: 9px; right: 10px; color: inherit; background: transparent; padding: 5px 9px; font-size: 24px; }
+.advent-close, #advent-claim { border: 0; cursor: pointer; }
+#advent-claim, #advent-game { background: #f8d67a; color: #28182e; border-radius: 11px; font: 800 17px system-ui; padding: 11px 26px; }
+#advent-game { display: inline-block; }
+#advent-game[hidden] { display: none; }
+#advent-gem { display: block; color: #edacff; font-size: 54px; text-shadow: 0 0 20px #ec70ff; line-height: 1.2; }
+.advent-reward[open] #advent-gem { animation: advent-shine 1.3s ease-in-out 2; }
+@keyframes advent-pop { from { opacity: 0; transform: scale(.74); } to { opacity: 1; transform: scale(1); } }
+@keyframes advent-shine { 50% { transform: scale(1.22) rotate(-12deg); color: #fff; text-shadow: 0 0 32px #ffa6ff; } }
+@media (prefers-reduced-motion: reduce) { .advent-reward[open], .advent-reward[open] #advent-gem { animation: none; } }
 </style>
 </head>
 <body>
@@ -57,6 +72,14 @@
       <h2 id="advent-title">BurgerBlox julkalender</h2>
       <div id="advent-board"><img src="./burgerblox-advent.webp" width="1440" height="810" alt="Julkalender med BurgerBlox-figurer och 24 numrerade luckor"></div>
       <p id="advent-message" role="status">Laddar julkalendern…</p>
+    <dialog class="advent-reward" id="advent-reward" aria-labelledby="advent-reward-name">
+      <button type="button" class="advent-close" aria-label="Stäng">×</button>
+      <span id="advent-gem" aria-hidden="true">✦</span>
+      <h2 id="advent-reward-name"></h2>
+      <p id="advent-reward-info" role="status"></p>
+      <button type="button" id="advent-claim" autofocus>Claim</button>
+      <a id="advent-game" hidden></a>
+    </dialog>
     </section>
     <nav aria-label="Välj spel">
       <a class="snack" href="https://birgerkling.github.io/snackdown/">
@@ -81,7 +104,7 @@
       </a>
     </nav>
   </main>
-<script src="./advent-wallet.js"></script>
-  <script src="./advent-calendar.js"></script>
+<script src="./advent-wallet.js?v=2"></script>
+  <script src="./advent-calendar.js?v=2"></script>
 </body>
 </html>

@@ -10,6 +10,37 @@ const doors = [
 ];
 const board = document.querySelector('#advent-board');
 const message = document.querySelector('#advent-message');
+const rewardDialog = document.querySelector('#advent-reward');
+const rewardTitle = document.querySelector('#advent-reward-name');
+const rewardInfo = document.querySelector('#advent-reward-info');
+const claimButton = document.querySelector('#advent-claim');
+const gameLink = document.querySelector('#advent-game');
+let selectedDay = 0;
+
+function showReward(day) {
+  selectedDay = day;
+  const snackdown = day === 2;
+  rewardTitle.textContent = snackdown ? '50 Purple Shards' : advent.reward(day) + ' dubbelhopp';
+  rewardInfo.textContent = 'Lucka ' + day + ' · ' + (snackdown ? 'Snackdown' : 'Obby.exe');
+  gameLink.href = snackdown ? './snackdown/' : './obby-exe.html';
+  gameLink.textContent = snackdown ? 'Öppna Snackdown' : 'Öppna Obby.exe';
+  gameLink.hidden = true;
+  claimButton.hidden = false;
+  rewardDialog.showModal();
+}
+rewardDialog.querySelector('.advent-close').addEventListener('click', () => rewardDialog.close());
+claimButton.addEventListener('click', () => {
+  if (!advent.claim(selectedDay) && !advent.opened(selectedDay)) {
+    rewardInfo.textContent = 'Belöningen kunde inte hämtas. Försök igen.';
+    return;
+  }
+  claimButton.hidden = true;
+  gameLink.hidden = false;
+  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : 'Hämtad till Obby.exe!';
+  refresh('Lucka ' + selectedDay + ' öppnad. Belöningen är hämtad.');
+  gameLink.focus();
+});
+
 const buttons = doors.map(([x, y, w, h], index) => {
   const day = index + 1;
   const button = document.createElement('button');
@@ -20,10 +51,7 @@ const buttons = doors.map(([x, y, w, h], index) => {
     width: w / 1672 * 100 + '%', height: h / 941 * 100 + '%'
   });
   button.addEventListener('click', () => {
-    if (advent.claim(day)) {
-      lastDay = 0;
-      refresh('Lucka ' + day + ' öppnad! Du fick ' + advent.reward(day) + ' dubbelhopp till Obby.exe.');
-    }
+    showReward(day);
   });
   board.append(button);
   return button;
