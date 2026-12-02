@@ -303,7 +303,7 @@ function createGame() {
   const abilityTwo = document.querySelector('#ability-two');
   const classes = {
     soldier:{label:'Soldier', hp:100, speed:5, weapon:'Handgun', damage:10, rate:2, capacity:12, reload:1.5, range:25, abilities:['Rapid Fire','Grenade']},
-    boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:10,rate:1.5,range:1,cost:300,abilities:['Uppercut','Dodge']},
+    boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:10,rate:1.5,range:2,cost:300,abilities:['Uppercut','Dodge']},
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
     trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
@@ -444,6 +444,7 @@ function createGame() {
   let dodgeUntil = 0;
   let meleePoseUntil = 0;
   let uppercutPoseUntil = 0;
+  let leftPunch = false;
   let soap = null;
 
   function showClassGear(id) {
@@ -844,6 +845,8 @@ function createGame() {
     showClassGear(classId);
     rounds = kit.capacity ?? 0;
     dodgeUntil = meleePoseUntil = uppercutPoseUntil = 0;
+    leftPunch = false;
+    resetBoxingPose();
     clearSoap();
     reloadUntil = medkitFinish = 0;
     for (const device of devices) device.mesh.removeFromParent();
@@ -950,6 +953,7 @@ function createGame() {
     if (enemyTime < swingUntil) return;
     swingUntil = enemyTime + 1 / kit.rate;
     meleePoseUntil = enemyTime + 0.24;
+    if (classId === 'boxer') leftPunch = !leftPunch;
     effectSound(180);
     for (const enemy of meleeTargets(kit.range,classId === 'janitor' ? 5 : 1)) damageBongo(enemy,kit.damage);
   }
@@ -958,10 +962,38 @@ function createGame() {
     rapidReady = enemyTime + 8;
     uppercutPoseUntil = enemyTime + 0.35;
     effectSound(235);
-    for (const enemy of meleeTargets(kit.range,1)) {
+    for (const enemy of meleeTargets(1,1)) {
       damageBongo(enemy,35);
       if (enemy.hp > 0) pushBongo(enemy,0,true);
     }
+  }
+
+  function resetBoxingPose() {
+    leftArm.position.set(-0.37, 1.45, 0.02);
+    rightArm.position.set(0.4, 1.45, -0.12);
+    torso.rotation.y = torso.rotation.z = 0;
+  }
+
+  function animateBoxingStrike() {
+    const uppercut = enemyTime < uppercutPoseUntil;
+    const duration = uppercut ? 0.35 : 0.24;
+    const end = uppercut ? uppercutPoseUntil : meleePoseUntil;
+    const phase = T.MathUtils.clamp(1 - (end - enemyTime) / duration, 0, 1);
+    const preparation = phase < 0.16 ? Math.sin(phase / 0.16 * Math.PI) : 0;
+    const extension = phase < 0.16 ? 0 : phase < 0.42
+      ? 1 - (1 - (phase - 0.16) / 0.26) ** 3
+      : (1 - (phase - 0.42) / 0.58) ** 2;
+    resetBoxingPose();
+    leftArm.rotation.x = 1.18;
+    rightArm.rotation.x = 0.43;
+    const left = !uppercut && leftPunch;
+    const arm = left ? leftArm : rightArm;
+    const side = left ? -1 : 1;
+    torso.rotation.y = side * (0.34 * extension - 0.14 * preparation);
+    torso.rotation.z = side * (uppercut ? -0.16 : 0.075) * extension;
+    arm.position.z += 0.09 * preparation - (uppercut ? 0.19 : 0.38) * extension;
+    arm.position.y += (uppercut ? 0.31 : 0.055) * extension;
+    arm.rotation.x += (uppercut ? 1.38 : left ? 0.31 : -0.33) * extension;
   }
 
   function dodge() {
@@ -1363,8 +1395,8 @@ function createGame() {
     if (tank && (swingUntil - enemyTime > 1.48 || quakeReady - enemyTime > 20.48)) {
       rightArm.rotation.x = Math.sin(Math.max(swingUntil - enemyTime - 1.48, quakeReady - enemyTime - 20.48) / 0.52 * Math.PI) * 1.6;
     }
-    if (enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
-    if (enemyTime < uppercutPoseUntil) rightArm.rotation.x = -1.6-Math.sin((uppercutPoseUntil-enemyTime)/0.35*Math.PI)*0.82;
+    if (classId === 'boxer') animateBoxingStrike();
+    else if (enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);
@@ -1429,6 +1461,7 @@ function createGame() {
   box(lobbyTurret,0x303f40,0,0.78,-0.27,0.16,0.15,0.75);
   lobbyTurret.visible = false;
   function animateLobby(time) {
+    resetBoxingPose();
     const phase = (time / 1000) % 10;
     const id = classPicker.value;
     const demo = phase < 3.2;
