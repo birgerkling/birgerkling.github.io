@@ -21,9 +21,9 @@ try {
 function createGame() {
   const T = THREE;
   const scene = new T.Scene();
-  scene.background = new T.Color(0xc6a589);
-  scene.fog = new T.FogExp2(0xc6a589, 0.010);
-  const camera = new T.PerspectiveCamera(61, 1, 0.08, 260);
+  scene.background = new T.Color(0xd3a084);
+  scene.fog = new T.FogExp2(0xd3a084, 0.0065);
+  const camera = new T.PerspectiveCamera(61, 1, 0.08, 540);
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
@@ -31,12 +31,13 @@ function createGame() {
 
   scene.add(new T.HemisphereLight(0xffe3bf, 0x57594e, 2.0));
   const sun = new T.DirectionalLight(0xffce9c, 2.25);
-  sun.position.set(-35, 22, 16);
+  sun.position.set(-58, 12, 19);
   scene.add(sun);
 
   const materials = new Map();
   const cube = new T.BoxGeometry();
   const obstacles = [];
+  const mapEdge = 250;
   let seed = 219733;
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -63,52 +64,59 @@ function createGame() {
     return shape(parent, cube, color, x, y, z, w, h, d);
   }
 
-  function solid(x, z, w, d, height) {
-    obstacles.push({ left: x - w / 2, right: x + w / 2, near: z - d / 2, far: z + d / 2, height });
+  function solid(x, z, w, d, height, bottom = 0, step = false) {
+    obstacles.push({ left: x - w / 2, right: x + w / 2, near: z - d / 2, far: z + d / 2, height, bottom, step });
   }
 
   const dirt = [0x6d6750, 0x786c50, 0x777359];
   const walls = [0x6d6c62, 0x78705a, 0x8d6d59, 0x777a6f, 0x9f886b];
   const asphalt = 0x3d4140;
-  box(scene, 0x837956, 0, -0.23, 0, 245, 0.36, 245);
-  for (let street = -3; street <= 3; street++) {
-    const center = street * 26;
-    box(scene, asphalt, center, -0.045, 0, 8, 0.12, 170);
-    box(scene, asphalt, 0, -0.043, center, 170, 0.12, 8);
-    for (let block = -3; block < 3; block++) {
-      const startAt = block * 26;
-      for (let i = 8; i <= 20; i += 4) {
-        const line = pick([0x94835c, 0x776e51, 0xafa074]);
-        box(scene, line, center, 0.022, startAt + i, 0.11, 0.015, 1.6);
-        box(scene, line, startAt + i, 0.023, center, 1.6, 0.015, 0.11);
-      }
+  box(scene, 0x837956, 0, -0.23, 0, 500, 0.36, 500);
+  for (let street = -4; street <= 4; street++) {
+    const center = street * 52;
+    box(scene, asphalt, center, -0.045, 0, 8, 0.12, 500);
+    box(scene, asphalt, 0, -0.043, center, 500, 0.12, 8);
+    for (let i = -242; i <= 242; i += 6) {
+      if (Math.abs(i - Math.round(i / 52) * 52) < 6) continue;
+      const line = pick([0x94835c, 0x776e51, 0xafa074]);
+      box(scene,line,center,0.022,i,0.11,0.015,2);
+      box(scene,line,i,0.023,center,2,0.015,0.11);
     }
   }
 
   function building(x, z, w, d, h) {
-    const wall = pick(walls);
-    box(scene, 0x413e35, x + 1.35, 0.083, z - 1.05, w + 2.4, 0.015, d + 2);
-    box(scene, wall, x, h / 2, z, w, h, d);
-    box(scene, 0x56534a, x, h + 0.12, z, w + 0.2, 0.24, d + 0.2);
-    solid(x, z, w + 0.2, d + 0.2, h + 0.25);
-    for (const side of [-1, 1]) {
-      for (let y = 2.1; y < h - 0.45; y += 2.35) {
-        for (let offset = -w / 2 + 1; offset < w / 2 - 0.55; offset += 2) {
-          if (random() < 0.19) continue;
-          const pane = pick([0x252b2a, 0x353b39, 0x4b5350, 0x343330]);
-          box(scene, pane, x + offset, y, z + side * (d / 2 + 0.012), 1.12, 1.15, 0.04);
-        }
-        for (let offset = -d / 2 + 1; offset < d / 2 - 0.55; offset += 2) {
-          if (random() < 0.19) continue;
-          box(scene, pick([0x292d2b, 0x444742, 0x343330]), x + side * (w / 2 + 0.012), y, z + offset, 0.04, 1.15, 1.07);
-        }
+    const color = pick(walls);
+    const front = z + d / 2;
+    const floors = h > 8 ? 2 : 1;
+    const roof = floors === 2 ? 6.6 : 3.5;
+    const t = 0.38;
+    const entrance = 4;
+    box(scene,0x514b3c,x+roof*0.8,0.019,z-roof*0.35,w+roof*1.6,0.012,d+roof*0.7);
+    function segment(cx, cz, width, depth, top, bottom = 0, step = false) {
+      box(scene,color,cx,(top + bottom) / 2,cz,width,top-bottom,depth);
+      solid(cx,cz,width,depth,top,bottom,step);
+    }
+    for (const side of [-1,1]) {
+      segment(x+side*(w+entrance)/4,front,(w-entrance)/2,t,roof);
+      segment(x+side*w/2,z,t,d,roof);
+      for (let y = 2; y < roof; y += 3.2) {
+        box(scene,0x353b39,x+side*w/3,y,front+0.20,1.22,0.94,0.04);
+        box(scene,0x313533,x+side*(w/2+0.2),y,z+0.8,0.04,0.95,1.24);
       }
     }
-    box(scene, 0x373634, x + w * 0.22, 0.85, z + d / 2 + 0.03, 1.12, 1.7, 0.06);
-    if (random() > 0.25) {
-      const extension = box(scene, wall, x - w * 0.19, h + 0.62, z + d * 0.15, w * 0.42, 1.15, d * 0.48);
-      extension.rotation.y = random() * 0.12;
+    segment(x,z-d/2,w,t,roof);
+    segment(x,front,entrance,t,roof,2.7);
+    box(scene,0x625e51,x,0.054,z,w,0.085,d);
+    if (floors === 2) {
+      segment(x-1.2,z,w-2.4,d,3.2,2.94);
+      for (let stair = 0; stair < 13; stair++) {
+        const top = (stair+1)*3.2/13;
+        segment(x+w/2-1.28,z+d/2-1.65-stair*0.52,2.4,0.52,top,Math.max(0,top-0.28),true);
+      }
+      segment(x+w/2-1.27,z-d/2+0.6,2.35,1.25,3.2,2.94);
     }
+    if (random() > .27) segment(x,z,w+0.12,d+0.12,roof+0.18,roof);
+    else segment(x-w/4,z,w/2,d,roof+0.18,roof);
   }
 
   const rock = new T.DodecahedronGeometry(1, 0);
@@ -123,14 +131,15 @@ function createGame() {
     solid(x, z, 0.27, 0.27, y);
   }
 
-  for (let ix = -3; ix < 3; ix++) {
-    for (let iz = -3; iz < 3; iz++) {
-      const x = ix * 26 + 13;
-      const z = iz * 26 + 13;
+  for (let ix = -4; ix < 4; ix++) {
+    for (let iz = -4; iz < 4; iz++) {
+      const x = ix * 52 + 26 + (random() - 0.5) * 13;
+      const z = iz * 52 + 26 + (random() - 0.5) * 13;
       box(scene, 0x858175, x, -0.006, z, 18, 0.14, 18);
       box(scene, pick(dirt), x, 0.066, z, 15.1, 0.055, 15.1);
       if ((ix === 0 && iz === -1) || random() > 0.22) {
-        building(x - 0.8, z - 0.4, 8.8 + random() * 4.6, 8.5 + random() * 4.2, 4.1 + random() * 10.5);
+        building(x - 6, z - 5, 11 + random() * 5, 12 + random() * 5, 4.1 + random() * 10.5);
+        if (random() > 0.24) building(x + 10, z + 10, 10 + random() * 5, 10 + random() * 4, 4 + random() * 7);
       }
       for (let i = 0; i < 10; i++) {
         const size = 0.13 + random() * 0.45;
@@ -176,7 +185,7 @@ function createGame() {
   }
 
   const target = new T.Group();
-  target.position.set(-2.5, 0, -77);
+  target.position.set(-2.5, 0, -15);
   scene.add(target);
   box(target, 0x615042, 0, 0.66, 0, 0.18, 1.32, 0.17);
   box(target, 0x615042, 0, 0.06, 0, 0.95, 0.12, 0.64);
@@ -292,7 +301,63 @@ function createGame() {
   const attackHud = document.querySelector('#attack-status');
   const abilityOne = document.querySelector('#ability-one');
   const abilityTwo = document.querySelector('#ability-two');
+  const classes = {
+    soldier:{label:'Soldier', hp:100, speed:5, weapon:'Handgun', damage:10, rate:2, capacity:12, reload:1.5, range:25, abilities:['Rapid Fire','Grenade']},
+    tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1800, abilities:['Medkit','Earthquake']},
+    trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2800, abilities:['Mine','Trap']},
+    engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3600, abilities:['Turret','Wall']}
+  };
+  let classId = 'soldier';
+  let kit = classes.soldier;
   let tank = false;
+  let rounds = 12;
+  let reloadUntil = 0;
+  let medkitFinish = 0;
+  const ammoHud = document.querySelector('#ammo-status');
+  const soundSetting = document.querySelector('#sound-setting');
+  const graphicsSetting = document.querySelector('#graphics-setting');
+  const mouseSetting = document.querySelector('#mouse-setting');
+  const settingsKey = 'burgerblox:bongo-settings:v1';
+  let audioContext;
+  try {
+    const settings = JSON.parse(localStorage.getItem(settingsKey));
+    if (settings) {
+      soundSetting.checked = Boolean(settings.sound);
+      graphicsSetting.value = settings.graphics;
+      mouseSetting.value = settings.mouse;
+    }
+  } catch {}
+  for (const control of [soundSetting,graphicsSetting,mouseSetting]) control.addEventListener('change', () => {
+    try { localStorage.setItem(settingsKey,JSON.stringify({sound:soundSetting.checked,graphics:graphicsSetting.value,mouse:mouseSetting.value})); } catch {}
+    resize();
+  });
+  function effectSound(frequency, length = 0.12) {
+    if (!soundSetting.checked || !window.AudioContext) return;
+    try {
+      audioContext ??= new window.AudioContext();
+      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+      const tone = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const now = audioContext.currentTime;
+      tone.type = 'triangle';
+      tone.frequency.setValueAtTime(frequency,now);
+      tone.frequency.exponentialRampToValueAtTime(frequency / 2,now + length);
+      gain.gain.setValueAtTime(0.055,now);
+      gain.gain.exponentialRampToValueAtTime(0.001,now + length);
+      tone.connect(gain);gain.connect(audioContext.destination);
+      tone.start();tone.stop(now + length);
+    } catch {}
+  }
+  const devices = [];
+  const bow = new T.Group();
+  const rifle = new T.Group();
+  rightArm.add(bow, rifle);
+  shape(bow, new T.TorusGeometry(0.35, 0.045, 4, 10, Math.PI), 0x9b622f, 0, 0.12, -0.5, 1, 1, 1).rotation.z = Math.PI / 2;
+  box(bow, 0xe7dcb3, 0, 0.12, -0.49, 0.035, 0.7, 0.035);
+  box(rifle,0x444c4a,0,0.07,-0.69,0.17,0.17,0.72);
+  box(rifle,0x242c2b,0,0.11,-1.12,0.08,0.08,0.25);
+  box(rifle,0x4c5b40,0,-0.09,-0.64,0.13,0.24,0.16);
+  bow.visible = rifle.visible = false;
   let medkitReady = 0;
   let quakeReady = 0;
   let swingUntil = 0;
@@ -305,29 +370,82 @@ function createGame() {
   blast.rotation.x = -Math.PI / 2;
   blast.visible = false;
   scene.add(blast);
-  const blastRadius = 6;
+  const blastRadius = 5;
   let health = 100;
   const targetHud = document.querySelector('#target-health');
   const shotRay = new T.Raycaster();
   const impact = new T.Vector3();
   const bounds = obstacles.filter(o => o !== targetCollider).map(o => new T.Box3(
-    new T.Vector3(o.left, 0, o.near), new T.Vector3(o.right, o.height, o.far)
+    new T.Vector3(o.left, o.bottom, o.near), new T.Vector3(o.right, o.height, o.far)
   ));
 
   const bongos = [];
-  const entrances = [[1.65,-78], [78,0], [-78,0], [0,78], [52,-78], [-52,78]];
+  const entrances = [[0,-249],[249,0],[-249,0],[0,249],[52,-249],[-52,249],[249,52],[-249,-52]];
   const bongoTypes = [
-    { name: 'Grön', suit: 0x6f984b, hair: 0x4c362a, lips: 0xd8988e, hp: 70, speed: 2.55 },
-    { name: 'Lila', suit: 0xa260ca, hair: 0x602e83, lips: 0xe1a1be, hp: 40, speed: 4.25 },
-    { name: 'Ljusblå', suit: 0x92d2ed, hair: 0x4c78ad, lips: 0xd894a1, hp: 30, speed: 6.9 }
+    { name:'Lila', suit:0xa260ca, hair:0x602e83, lips:0xe1a1be, hp:40, speed:3.4, bite:10, size:1, salami:3 },
+    { name:'Grön', suit:0x6f984b, hair:0x4c362a, lips:0xd8988e, hp:70, speed:2.1, bite:15, size:1.35, salami:5 },
+    { name:'Ljusblå', suit:0x92d2ed, hair:0x4c78ad, lips:0xd894a1, hp:30, speed:5.6, bite:5, size:0.72, salami:2 },
+    { name:'Svart', suit:0x282630, hair:0x15141c, lips:0xc56d81, hp:200, speed:1.1, bite:20, size:2.5, salami:10 },
+    { name:'Vit', suit:0xf5ecd9, hair:0xe2e4ff, lips:0xd48798, hp:50, speed:4.7, bite:15, size:1, salami:5 },
+    { name:'Mega Bongo', suit:0xffffff, hair:0xc5cfe3, lips:0xea899f, hp:1000, speed:1.35, bite:40, size:6, salami:100 }
   ];
-  const biteDamage = 10;
+  const waves = [
+    [10],[15],[20],[25],[22,8],[25,10],[28,12],[31,14],[34,16],
+    [30,15,10],[32,16,12],[34,17,14],[36,18,16],[38,19,18],
+    [35,20,20,5],[37,21,21,6],[39,22,22,7],[41,23,23,8],[43,24,24,9],
+    [45,25,25,10],[47,26,26,11],[49,27,27,12],[51,28,28,13],[53,29,29,14],[0,0,0,0,50,1]
+  ];
+  const milestones = {5:25,10:50,15:75,20:100,25:250};
+  const progressKey = 'burgerblox:bongo-progress:v1';
+  const progress = { salami:0, kills:0, matches:0, bestWave:0, tank:false, trapper:false, engineer:false };
+  try { Object.assign(progress, JSON.parse(localStorage.getItem(progressKey))); } catch {}
+  const salamiHud = document.querySelector('#salami-status');
+  const progressHud = document.querySelector('#progress-status');
+  const buyButtons = [...document.querySelectorAll('[data-buy-class]')];
+  function saveProgress() {
+    try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch {}
+    salamiHud.textContent = progress.salami;
+    progressHud.textContent = 'Bästa våg: ' + progress.bestWave + ' · Bongos: ' + progress.kills + ' · Matcher: ' + progress.matches;
+    for (const button of buyButtons) {
+      const id = button.dataset.buyClass;
+      button.hidden = Boolean(progress[id]);
+      button.disabled = progress.salami < classes[id].cost;
+    }
+  }
+  for (const button of buyButtons) button.addEventListener('click', () => {
+    const id = button.dataset.buyClass;
+    if (progress[id] || progress.salami < classes[id].cost) return;
+    progress.salami -= classes[id].cost;
+    progress[id] = true;
+    classPicker.value = id;
+    saveProgress();
+    showSelection();
+  });
+  const selectedHud = document.querySelector('#selection-status');
+  function showSelection() {
+    const id = classPicker.value;
+    const candidate = classes[id];
+    selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon +
+      (id !== 'soldier' && !progress[id] ? ' · Låst' : '');
+    if (!active && (!played || won || playerHealth === 0)) {
+      handgun.visible = id === 'soldier';
+      axe.visible = id === 'tank';
+      bow.visible = id === 'trapper';
+      rifle.visible = id === 'engineer';
+    }
+    start.disabled = (!played || won || playerHealth === 0) && id !== 'soldier' && !progress[id];
+  }
+  classPicker.addEventListener('change', showSelection);
+  saveProgress();
+  let pending = [];
+  let won = false;
   const regenDelay = 3;
   const regenInterval = 5;
   const maxBongos = 40;
   const enemyRadius = 0.49;
-  const navSize = 81;
-  const navOrigin = -80;
+  const navSize = 101;
+  const navOrigin = -250;
+  const navStep = 5;
   const walkable = new Uint8Array(navSize * navSize);
   const distances = new Int16Array(walkable.length);
   const queue = new Int16Array(walkable.length);
@@ -342,12 +460,32 @@ function createGame() {
   let spawnIndex = 0;
   let enemyTime = 0;
   let goalCell = -1;
+  showSelection();
 
-  function navX(cell) { return navOrigin + (cell % navSize) * 2; }
-  function navZ(cell) { return navOrigin + Math.floor(cell / navSize) * 2; }
+  function navX(cell) { return navOrigin + (cell % navSize) * navStep; }
+  function navZ(cell) { return navOrigin + Math.floor(cell / navSize) * navStep; }
 
+  const collisionGrid = new Map();
+  const collisionKey = (x,z) => Math.floor(x/10) + ':' + Math.floor(z/10);
+  for (const obstacle of obstacles) {
+    for (let x = Math.floor((obstacle.left-1)/10); x <= Math.floor((obstacle.right+1)/10); x++) {
+      for (let z = Math.floor((obstacle.near-1)/10); z <= Math.floor((obstacle.far+1)/10); z++) {
+        const key = x + ':' + z;
+        if (!collisionGrid.has(key)) collisionGrid.set(key,[]);
+        collisionGrid.get(key).push(obstacle);
+      }
+    }
+  }
+  function nearbyObstacles(x,z) { return collisionGrid.get(collisionKey(x,z)) ?? []; }
+  function wallHit(wall,x,z,margin) {
+    const dx = x-wall.x, dz = z-wall.z;
+    return Math.abs(dx*Math.cos(wall.angle)-dz*Math.sin(wall.angle)) <= 3+margin &&
+      Math.abs(dx*Math.sin(wall.angle)+dz*Math.cos(wall.angle)) <= 0.28+margin;
+  }
   function enemyBlocked(x, z) {
-    return obstacles.some(o => {
+    if (devices.some(item => item.kind === "wall" && item.hp > 0 && wallHit(item,x,z,enemyRadius))) return true;
+    return nearbyObstacles(x,z).some(o => {
+      if (o.bottom >= 1.6 || o.step) return false;
       const dx = x - T.MathUtils.clamp(x, o.left, o.right);
       const dz = z - T.MathUtils.clamp(z, o.near, o.far);
       return dx * dx + dz * dz < enemyRadius * enemyRadius;
@@ -359,8 +497,8 @@ function createGame() {
   }
 
   function nearestCell(x, z, reachable = false) {
-    const col = T.MathUtils.clamp(Math.round((x - navOrigin) / 2), 0, navSize - 1);
-    const row = T.MathUtils.clamp(Math.round((z - navOrigin) / 2), 0, navSize - 1);
+    const col = T.MathUtils.clamp(Math.round((x - navOrigin) / navStep), 0, navSize - 1);
+    const row = T.MathUtils.clamp(Math.round((z - navOrigin) / navStep), 0, navSize - 1);
     let nearest = -1;
     let best = Infinity;
     for (let r = Math.max(0, row - 2); r <= Math.min(navSize - 1, row + 2); r++) {
@@ -415,12 +553,14 @@ function createGame() {
     return true;
   }
 
-  function spawnBongo([x, z] = entrances[spawnIndex % entrances.length]) {
-    const type = bongoTypes[spawnIndex++ % bongoTypes.length];
+  function spawnBongo(typeIndex) {
+    const [x, z] = entrances[spawnIndex++ % entrances.length];
+    const type = bongoTypes[typeIndex];
     const { suit, hair, lips } = type;
     const model = new T.Group();
     model.name = 'Bongo';
     model.userData.type = type.name;
+    model.scale.setScalar(type.size);
     model.position.set(x, 0, z);
     scene.add(model);
     const center = new T.Group();
@@ -450,26 +590,46 @@ function createGame() {
       shape(arm, rock, suit, side * 0.12, -0.27, -0.06, 0.195, 0.39, 0.203);
       limbs.push({ leg, arm, side });
     }
-    bongos.push({ model, center, limbs, hp: type.hp, speed: type.speed, stride: 0 });
+    bongos.push({ model, center, limbs, hp: type.hp, speed: type.speed, type, typeIndex, stride: 0, roarAt: enemyTime + 8 });
+  }
+
+  function queueWave(number) {
+    wave = number;
+    pending = waves[number - 1].flatMap((count, type) => Array(count).fill(type));
+    if (number === 25) pending.unshift(pending.pop());
+    progress.bestWave = Math.max(progress.bestWave, number);
+    waveHud.textContent = number + ' / 25';
+    nextSpawn = enemyTime;
+    saveProgress();
   }
 
   function updateEnemies(dt) {
     enemyTime += dt;
-    if (enemyTime >= nextSpawn) {
-      wave++;
-      waveHud.textContent = wave + 1;
-      const incoming = Math.min(wave, 6, maxBongos - bongos.length);
-      for (let i = 0; i < incoming; i++) spawnBongo();
-      nextSpawn = enemyTime + Math.max(4, 11 - wave);
+    if (!pending.length && !bongos.length && wave > 0) {
+      progress.salami += milestones[wave] ?? 0;
+      if (wave === waves.length) {
+        won = true;
+        saveProgress();
+        setPlaying(false);
+        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+        showError('Du besegrade Mega Bongo och klarade alla 25 vågor!');
+        return;
+      }
+      queueWave(wave + 1);
+    }
+    if (pending.length && enemyTime >= nextSpawn && bongos.length < (wave === 25 ? 51 : maxBongos)) {
+      spawnBongo(pending.shift());
+      nextSpawn = enemyTime + 0.6;
     }
     updateRoutes();
     for (const enemy of bongos) {
       const p = enemy.model.position;
+      if (enemy.trappedUntil > enemyTime) continue;
       if (enemy.impact) {
         const impulse = enemy.impact;
         const x = p.x + impulse.x * dt;
         const z = p.z + impulse.z * dt;
-        if (Math.abs(x) <= 82 && Math.abs(z) <= 82 && !enemyBlocked(x, z)) {
+        if (Math.abs(x) <= mapEdge && Math.abs(z) <= mapEdge && !enemyBlocked(x, z)) {
           p.x = x;
           p.z = z;
         }
@@ -483,7 +643,14 @@ function createGame() {
         }
         continue;
       }
+      const structure = devices.find(item => item.hp > 0 && Math.hypot(p.x - item.x, p.z - item.z) < 1.8 || item.kind === 'wall' && item.hp > 0 && wallHit(item,p.x,p.z,1.3));
+      if (structure && enemyTime >= (enemy.structureAttack ?? 0)) {
+        structure.hp -= enemy.type.bite;
+        enemy.structureAttack = enemyTime + 1;
+      }
+      if (structure?.kind === 'wall' && structure.hp > 0) continue;
       const gap = Math.hypot(position.x - p.x, position.z - p.z);
+      const reach = 1.65 + (enemy.type.size - 1) * 0.65;
       let toX = position.x;
       let toZ = position.z;
       const direct = clearPath(p.x, p.z, toX, toZ);
@@ -501,8 +668,10 @@ function createGame() {
       const dz = toZ - p.z;
       const distance = Math.hypot(dx, dz);
       if (distance > 0.035) enemy.model.rotation.y = Math.atan2(-dx, -dz);
-      if ((!direct || gap > 1.05) && distance > 0.035) {
-        const step = Math.min(enemy.speed * dt, distance);
+      if ((!direct || gap > reach - 0.5) && distance > 0.035) {
+        const hop = enemy.typeIndex === 4 ? Math.max(0, Math.sin(enemyTime * 2 + enemy.model.id) - 0.66) : 0;
+        enemy.center.position.y = hop;
+        const step = Math.min(enemy.speed * (1 + hop) * dt, distance);
         const x = p.x + dx / distance * step;
         const z = p.z + dz / distance * step;
         if (!enemyBlocked(x, z)) {
@@ -515,10 +684,12 @@ function createGame() {
         leg.rotation.x = gait * side;
         arm.rotation.x = gap < 1.65 ? -1.05 : -gait * side;
       }
-      enemy.center.position.y = Math.abs(gait) * 0.1;
-      if (direct && gap < 1.65 && position.y < 1.25 && enemyTime >= nextAttack) {
+      if (enemy.typeIndex !== 4) enemy.center.position.y = Math.abs(gait) * 0.1;
+      const roar = enemy.typeIndex === 5 && gap <= 26 && enemyTime >= enemy.roarAt;
+      if (roar || (direct && gap < reach && position.y < 1.25 && enemyTime >= nextAttack)) {
+        if (roar) { enemy.roarAt = enemyTime + 8; showBlast(p.x, p.z, 26, 0xeeecff); }
         nextAttack = enemyTime + 0.85;
-        playerHealth = Math.max(0, playerHealth - biteDamage);
+        playerHealth = Math.max(0, playerHealth - (roar ? 30 : enemy.type.bite));
         nextHeal = enemyTime + regenDelay + regenInterval;
         playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
         if (playerHealth === 0) {
@@ -539,14 +710,24 @@ function createGame() {
   }
 
   function resetRound() {
-    tank = classPicker.value === 'tank';
-    classHud.textContent = tank ? 'TANK' : 'SOLDIER';
-    weaponHud.textContent = tank ? 'AXE · 20 skada' : 'HANDGUN · 10 skada';
+    classId = classPicker.value === 'soldier' || progress[classPicker.value] ? classPicker.value : 'soldier';
+    kit = classes[classId];
+    tank = classId === 'tank';
+    won = false;
+    progress.matches++;
+    classHud.textContent = kit.label.toUpperCase();
+    weaponHud.textContent = kit.weapon.toUpperCase() + ' · ' + kit.damage + ' skada';
     attackHud.textContent = tank ? 'Svinga' : 'Skjut';
-    abilityOne.textContent = tank ? 'Medkit' : 'Rapid Fire';
-    abilityTwo.textContent = tank ? 'Earthquake' : 'Granat';
-    handgun.visible = !tank;
+    abilityOne.textContent = kit.abilities[0];
+    abilityTwo.textContent = kit.abilities[1];
+    handgun.visible = classId === 'soldier';
     axe.visible = tank;
+    bow.visible = classId === 'trapper';
+    rifle.visible = classId === 'engineer';
+    rounds = kit.capacity ?? 0;
+    reloadUntil = medkitFinish = 0;
+    for (const device of devices) device.mesh.removeFromParent();
+    devices.length = 0;
     for (const enemy of bongos) enemy.model.removeFromParent();
     bongos.length = 0;
     spawnIndex = 0;
@@ -565,29 +746,29 @@ function createGame() {
     blast.visible = false;
     nextAttack = 0;
     nextSpawn = 7;
-    wave = 0;
-    waveHud.textContent = '1';
-    maxPlayerHealth = tank ? 150 : 100;
+    queueWave(1);
+    maxPlayerHealth = kit.hp;
     playerHealth = maxPlayerHealth;
     nextHeal = Infinity;
     playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
     health = 100;
     targetHud.textContent = '100 / 100';
-    position.set(0.7, 0, -62);
+    position.set(0.7, 0, 0);
     pig.position.copy(position);
     velocity.set(0, 0);
     vertical = 0;
     grounded = true;
     yaw = 0.21;
     slope = 0.39;
-    spawnBongo([0, -78]);
-    spawnBongo([-5.2, -78]);
-    spawnBongo([5.2, -78]);
+
   }
 
   function damageBongo(enemy, damage) {
     enemy.hp -= damage;
     if (enemy.hp > 0) return;
+    progress.salami += enemy.type.salami;
+    progress.kills++;
+    saveProgress();
     enemy.model.removeFromParent();
     bongos.splice(bongos.indexOf(enemy), 1);
   }
@@ -597,39 +778,89 @@ function createGame() {
     const dz = enemy.model.position.z - position.z;
     const distance = Math.hypot(dx, dz) || 1;
     enemy.impact = { x: dx / distance * speed, z: dz / distance * speed,
-      time: 0.24, airborne, vertical: airborne ? 9 : 0 };
+      time: 0.24, airborne, vertical: airborne ? Math.sqrt(2 * 19 * 3) : 0 };
     if (airborne) enemy.model.position.y = Math.max(0.01, enemy.model.position.y);
   }
 
   function swingAxe() {
     if (enemyTime < swingUntil) return;
-    swingUntil = enemyTime + 0.52;
-    for (const enemy of [...bongos]) {
+    swingUntil = enemyTime + 2;
+    effectSound(175);
+    let hits = 0;
+    for (const enemy of [...bongos].sort((a,b) => a.model.position.distanceToSquared(position) - b.model.position.distanceToSquared(position))) {
       const p = enemy.model.position;
       const dx = p.x - position.x;
       const dz = p.z - position.z;
       const distance = Math.hypot(dx, dz);
-      if (distance > 3.2 || Math.abs(p.y - position.y) > 1.6 ||
+      if (distance > 2.5 || Math.abs(p.y - position.y) > 1.6 ||
           -Math.sin(yaw) * dx - Math.cos(yaw) * dz < distance * 0.55 ||
           !clearPath(position.x, position.z, p.x, p.z)) continue;
       damageBongo(enemy, 20);
-      if (enemy.hp > 0) pushBongo(enemy, 8, p.y > 0);
+      if (enemy.hp > 0) pushBongo(enemy, 2 / 0.24, p.y > 0);
+      if (++hits === 3) break;
     }
   }
 
   function earthquake() {
-    quakeReady = enemyTime + 12;
-    swingUntil = Math.max(swingUntil, enemyTime + 0.52);
-    showBlast(position.x, position.z, 7, 0xffae6d);
+    quakeReady = enemyTime + 21;
+    showBlast(position.x, position.z, 6, 0xffae6d);
     for (const enemy of [...bongos]) {
       const p = enemy.model.position;
-      if (Math.hypot(p.x - position.x, p.z - position.z) > 7) continue;
-      damageBongo(enemy, 30);
+      if (Math.hypot(p.x - position.x, p.z - position.z) > 6) continue;
+      damageBongo(enemy, 35);
       if (enemy.hp > 0) pushBongo(enemy, 2.8, true);
     }
   }
 
+  function placeDevice(kind) {
+    const specs = {mine:[8,0,0.55,0.24,0x657735],trap:[4,0,0.85,0.16,0x8e6d35],
+      turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268]};
+    const [max,hp,width,height,color] = specs[kind];
+    const x = position.x - 2.7 * Math.sin(yaw);
+    const z = position.z - 2.7 * Math.cos(yaw);
+    if (!grounded || enemyBlocked(x,z) || devices.filter(item => item.kind === kind).length >= max ||
+        devices.some(item => Math.hypot(item.x-x,item.z-z) < 1.1)) return false;
+    const mesh = box(scene,color,x,height/2,z,width,height,kind === 'wall' ? 0.55 : width);
+    if (kind === 'wall') mesh.rotation.y = yaw;
+    devices.push({kind,hp,x,z,mesh,angle:yaw,next:enemyTime});
+    if (kind === 'wall') goalCell = -1;
+    return true;
+  }
+
+  function updateDevices() {
+    for (const item of [...devices]) {
+      const targets = bongos.filter(enemy => enemy.model.position.y < 0.7 &&
+        Math.hypot(enemy.model.position.x-item.x,enemy.model.position.z-item.z) <=
+          (item.kind === 'turret' ? 10 : item.kind === 'mine' ? 2.5 : 0.95));
+      if (item.kind === 'turret' && item.hp > 0 && enemyTime >= item.next && targets.length) {
+        targets.sort((a,b) => a.model.position.distanceToSquared(item.mesh.position) - b.model.position.distanceToSquared(item.mesh.position));
+        const enemy = targets.find(e => clearPath(item.x,item.z,e.model.position.x,e.model.position.z));
+        if (enemy) {
+          damageBongo(enemy,5);
+          item.next += 1 / 3;
+          if (item.next < enemyTime) item.next = enemyTime + 1 / 3;
+        }
+      }
+      const triggered = (item.kind === 'mine' || item.kind === 'trap') && targets.length > 0;
+      if (triggered) {
+        if (item.kind === 'mine') {
+          showBlast(item.x,item.z,2.5,0xffcb70);
+          for (const target of targets) damageBongo(target,40);
+        } else {
+          targets[0].trappedUntil = enemyTime + 5;
+          damageBongo(targets[0],20);
+        }
+      }
+      if (triggered || ((item.kind === 'wall' || item.kind === 'turret') && item.hp <= 0)) {
+        item.mesh.removeFromParent();
+        if (item.kind === 'wall') goalCell = -1;
+        devices.splice(devices.indexOf(item),1);
+      }
+    }
+  }
+
   function showBlast(x, z, radius, color) {
+    effectSound(68,0.27);
     blast.position.set(x, 0.15, z);
     blast.material.color.setHex(color);
     blastSize = radius;
@@ -637,7 +868,7 @@ function createGame() {
   }
 
   function throwGrenade() {
-    grenadeReady = enemyTime + 9;
+    grenadeReady = enemyTime + 20;
     grenade = { started: enemyTime, x: position.x, z: position.z, height: position.y + 1.5,
       dx: -Math.sin(yaw) * 10, dz: -Math.cos(yaw) * 10 };
     grenadeModel.position.set(grenade.x, grenade.height, grenade.z);
@@ -645,10 +876,21 @@ function createGame() {
   }
 
   function updateAbilities() {
-    if (!tank && fireHeld && enemyTime < rapidUntil) shoot();
+    if (reloadUntil && enemyTime >= reloadUntil) {
+      rounds = kit.capacity;
+      reloadUntil = 0;
+    }
+    if (medkitFinish && enemyTime >= medkitFinish) {
+      medkitFinish = 0;
+      playerHealth = Math.min(maxPlayerHealth, playerHealth + 30);
+      playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
+    }
+    if (!tank && fireHeld) shoot();
+    ammoHud.textContent = kit.capacity ? (reloadUntil ? 'Laddar om…' : rounds + ' / ' + kit.capacity + ' skott') : '';
+    updateDevices();
     const firstReady = tank ? medkitReady : rapidReady;
     const secondReady = tank ? quakeReady : grenadeReady;
-    rapidHud.textContent = !tank && enemyTime < rapidUntil ? 'Aktiv' :
+    rapidHud.textContent = medkitFinish ? 'Läker…' : classId === 'soldier' && enemyTime < rapidUntil ? 'Aktiv' :
       enemyTime < firstReady ? Math.ceil(firstReady - enemyTime) + ' s' : 'Redo';
     grenadeHud.textContent = enemyTime < secondReady ? Math.ceil(secondReady - enemyTime) + ' s' : 'Redo';
     if (grenade) {
@@ -664,7 +906,7 @@ function createGame() {
         showBlast(x, z, blastRadius, 0xffc36a);
         for (const enemy of [...bongos]) {
           if (Math.hypot(enemy.model.position.x - x, enemy.model.position.z - z) <= blastRadius) {
-            damageBongo(enemy, 25);
+            damageBongo(enemy, 50);
           }
         }
       }
@@ -679,11 +921,16 @@ function createGame() {
 
   function shoot() {
     if (!active || performance.now() < shotUntil) return;
-    shotUntil = performance.now() + (enemyTime < rapidUntil ? 45 : 105);
+    if (reloadUntil) return;
+    if (kit.capacity && !rounds) { reloadUntil = enemyTime + kit.reload; return; }
+    if (kit.capacity) rounds--;
+    shotUntil = performance.now() + 1000 / (kit.rate * (enemyTime < rapidUntil ? 2 : 1));
     flashUntil = performance.now() + 33;
+    effectSound(classId === "trapper" ? 280 : 115);
     updateCamera();
     camera.updateMatrixWorld();
     shotRay.setFromCamera(new T.Vector2(), camera);
+    shotRay.far = kit.range + camera.position.distanceTo(position);
     board.updateWorldMatrix(true, false);
     const hit = shotRay.intersectObject(board)[0];
     let distance = hit?.distance ?? Infinity;
@@ -696,18 +943,18 @@ function createGame() {
         distance = contact.distance;
       }
     }
-    if (distance === Infinity || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
+    if (distance === Infinity || shotRay.ray.at(distance, impact).distanceTo(position) > kit.range || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
       impact.distanceTo(shotRay.ray.origin) < distance)) return;
     if (struck) {
-      damageBongo(struck, 10);
+      damageBongo(struck, kit.damage);
       return;
     }
-    health = Math.max(0, health - 10);
+    health = Math.max(0, health - kit.damage);
     targetHud.textContent = health + ' / 100';
     board.material.emissive.setHex(0x993e18);
     if (health === 0) targetHud.textContent += ' · Tavlan nere · R för ny tavla';
   }
-  const position = new T.Vector3(0.7, 0, -62);
+  const position = new T.Vector3(0.7, 0, 0);
   const velocity = new T.Vector2();
   const pivot = new T.Vector3();
   const desired = new T.Vector3();
@@ -718,7 +965,7 @@ function createGame() {
     active = playing;
     screen.hidden = playing;
     hud.hidden = !playing;
-    classPicker.disabled = playing || (played && playerHealth > 0);
+    classPicker.disabled = playing || (played && playerHealth > 0 && !won);
     keys.clear();
     dragging = false;
     fireHeld = false;
@@ -726,15 +973,20 @@ function createGame() {
     document.querySelector('#camera-help').textContent = dragLook ? 'Högerdra för kamera' : 'Kamera';
     if (playing) {
       played = true;
+      start.disabled = false;
       status.hidden = true;
       start.blur();
     } else {
-      start.textContent = playerHealth === 0 ? 'Spela igen' : played ? 'Fortsätt' : 'Spela';
+      showSelection();
+      start.textContent = (playerHealth === 0 || won) ? 'Spela igen' : played ? 'Fortsätt' : 'Spela';
     }
   }
 
   start.addEventListener('click', () => {
-    if (!played || playerHealth === 0) resetRound();
+    if (!played || playerHealth === 0 || won) {
+      if (classPicker.value !== "soldier" && !progress[classPicker.value]) return;
+      resetRound();
+    }
     try {
       const result = renderer.domElement.requestPointerLock();
       if (result?.catch) result.catch(pointerLockError);
@@ -777,8 +1029,8 @@ function createGame() {
   });
   document.addEventListener('mousemove', (event) => {
     if (!active || (dragLook && !dragging)) return;
-    yaw -= event.movementX * 0.0026;
-    slope = T.MathUtils.clamp(slope + event.movementY * 0.0022, 0.09, 0.97);
+    yaw -= event.movementX * 0.0026 * (Number(mouseSetting.value) || 1);
+    slope = T.MathUtils.clamp(slope + event.movementY * 0.0022 * (Number(mouseSetting.value) || 1), 0.09, 0.97);
   });
   document.addEventListener('keydown', (event) => {
     if (active && dragLook && event.code === 'Escape') {
@@ -788,21 +1040,27 @@ function createGame() {
     if (active && event.code === 'KeyR') {
       health = 100;
       targetHud.textContent = '100 / 100';
+      if (kit.capacity && rounds < kit.capacity && !reloadUntil) reloadUntil = enemyTime + kit.reload;
     }
     if (active && !event.repeat) {
       if (event.code === 'Digit1') {
         if (tank && enemyTime >= medkitReady && playerHealth < maxPlayerHealth) {
-          playerHealth = Math.min(maxPlayerHealth, playerHealth + 20);
-          playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
-          medkitReady = enemyTime + 14;
-        } else if (!tank && enemyTime >= rapidReady) {
-          rapidUntil = enemyTime + 3;
-          rapidReady = enemyTime + 12;
+          medkitFinish = enemyTime + 2;
+          medkitReady = enemyTime + 25;
+        } else if (classId === 'soldier' && enemyTime >= rapidReady) {
+          rapidUntil = enemyTime + 4;
+          rapidReady = enemyTime + 15;
+        } else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
+          rapidReady = enemyTime + 5;
+        } else if (classId === 'engineer' && enemyTime >= rapidReady && placeDevice('turret')) {
+          rapidReady = enemyTime + 20;
         }
       }
       if (event.code === 'Digit2') {
         if (tank && grounded && enemyTime >= quakeReady) earthquake();
-        else if (!tank && enemyTime >= grenadeReady) throwGrenade();
+        else if (classId === 'soldier' && enemyTime >= grenadeReady) throwGrenade();
+        else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + 10;
+        else if (classId === 'engineer' && enemyTime >= grenadeReady && placeDevice('wall')) grenadeReady = enemyTime + 10;
       }
     }
     if (!active || !controls.has(event.code)) return;
@@ -819,13 +1077,15 @@ function createGame() {
   }
 
   function blocked(x, z) {
-    return obstacles.some((obstacle) => position.y < obstacle.height - 0.014 && overlaps(x, z, obstacle));
+    if (position.y < 3 && devices.some(item => item.kind === "wall" && item.hp > 0 && wallHit(item,x,z,radius))) return true;
+    return nearbyObstacles(x,z).some(obstacle => position.y + 2.3 > obstacle.bottom &&
+      position.y < obstacle.height - (obstacle.step && grounded ? 0.52 : 0.014) && overlaps(x,z,obstacle));
   }
 
   function advance(dt) {
     const sideways = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
-    const speed = 7.5 / Math.max(1, Math.hypot(sideways, forward));
+    const speed = kit.speed * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
     const vx = (sideways * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
     const vz = (-sideways * Math.sin(yaw) - forward * Math.cos(yaw)) * speed;
     const smoothing = 1 - Math.exp(-dt * 17);
@@ -836,16 +1096,17 @@ function createGame() {
       grounded = false;
     }
     jumpRequested = false;
-    const x = T.MathUtils.clamp(position.x + velocity.x * dt, -82, 82);
-    const z = T.MathUtils.clamp(position.z + velocity.y * dt, -82, 82);
+    const x = T.MathUtils.clamp(position.x + velocity.x * dt, -mapEdge, mapEdge);
+    const z = T.MathUtils.clamp(position.z + velocity.y * dt, -mapEdge, mapEdge);
     const oldX = position.x;
     const oldZ = position.z;
     if (!blocked(x, position.z)) position.x = x;
     if (!blocked(position.x, z)) position.z = z;
     vertical -= 14 * dt;
     let floor = 0;
-    for (const obstacle of obstacles) {
-      if (obstacle.height <= position.y + 0.015 && overlaps(position.x, position.z, obstacle)) {
+    for (const obstacle of nearbyObstacles(position.x,position.z)) {
+      if (vertical > 0 && position.y + 2.3 <= obstacle.bottom && position.y + 2.3 + vertical * dt > obstacle.bottom && overlaps(position.x,position.z,obstacle)) vertical = 0;
+      if (obstacle.height <= position.y + (obstacle.step && grounded ? 0.52 : 0.015) && overlaps(position.x, position.z, obstacle)) {
         floor = Math.max(floor, obstacle.height);
       }
     }
@@ -868,8 +1129,8 @@ function createGame() {
     leftArm.rotation.x = -legs[0].rotation.x * 0.69;
     flash.visible = performance.now() < flashUntil;
     rightArm.rotation.x = (slope - 0.39) * 0.9 + (flash.visible ? 0.12 : 0);
-    if (tank && enemyTime < swingUntil) {
-      rightArm.rotation.x = Math.sin((swingUntil - enemyTime) / 0.52 * Math.PI) * 1.6;
+    if (tank && (swingUntil - enemyTime > 1.48 || quakeReady - enemyTime > 20.48)) {
+      rightArm.rotation.x = Math.sin(Math.max(swingUntil - enemyTime - 1.48, quakeReady - enemyTime - 20.48) / 0.52 * Math.PI) * 1.6;
     }
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
@@ -882,7 +1143,7 @@ function createGame() {
   function updateCamera() {
     pivot.copy(position);
     pivot.y += 1.62;
-    if (!played) {
+    if (!played || won || playerHealth === 0) {
       desired.set(position.x - 2.8, 2.8, position.z + 5.3);
       cameraPoint.copy(desired);
       camera.position.copy(cameraPoint);
@@ -902,7 +1163,7 @@ function createGame() {
       const x = T.MathUtils.lerp(pivot.x, desired.x, t);
       const y = T.MathUtils.lerp(pivot.y, desired.y, t);
       const z = T.MathUtils.lerp(pivot.z, desired.z, t);
-      const hit = obstacles.some((o) => y < o.height + 0.16 &&
+      const hit = obstacles.some((o) => y > o.bottom - 0.16 && y < o.height + 0.16 &&
         x > o.left - 0.15 && x < o.right + 0.15 && z > o.near - 0.15 && z < o.far + 0.15);
       if (hit) {
         cameraPoint.lerpVectors(pivot, desired, Math.max(0.09, (i - 2) / 30));
@@ -920,6 +1181,7 @@ function createGame() {
   function resize() {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, graphicsSetting.value === "low" ? 1 : 1.6));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener('resize', resize);
@@ -928,6 +1190,44 @@ function createGame() {
   pig.rotation.y = -0.62;
   shadow.position.set(position.x, 0.103, position.z);
   let previous = performance.now();
+  const lobbyTurret = new T.Group();
+  scene.add(lobbyTurret);
+  box(lobbyTurret,0x557174,0,0.38,0,0.8,0.75,0.78);
+  box(lobbyTurret,0x303f40,0,0.78,-0.27,0.16,0.15,0.75);
+  lobbyTurret.visible = false;
+  function animateLobby(time) {
+    const phase = (time / 1000) % 10;
+    const id = classPicker.value;
+    const demo = phase < 3.2;
+    pig.rotation.y = -0.62;
+    torso.position.y = Math.sin(time / 430) * 0.027;
+    leftArm.rotation.x = id === 'engineer' ? (demo ? Math.sin(phase * 8) * 0.45 : -0.75) : 0;
+    rightArm.rotation.x = 0;
+    rightArm.rotation.y = 0;
+    rightArm.rotation.z = 0;
+    axe.rotation.z = 0;
+    bow.position.y = 0;
+    bow.rotation.x = 0;
+    flash.visible = id === 'soldier' && phase < 1.5 && (phase * 4) % 1 < 0.15;
+    lobbyTurret.visible = id === 'engineer';
+    lobbyTurret.position.set(position.x + 1.5,position.y,position.z);
+    if (id === 'soldier' && demo) {
+      rightArm.rotation.y = Math.sin(phase*4)*0.45;
+      if (phase > 1.5) rightArm.rotation.z = Math.min(1,(phase-1.5)/1.2) * Math.PI*2;
+    } else if (id === 'tank') {
+      rightArm.rotation.x = demo && phase < 2.4 ? Math.sin(phase*Math.PI*1.65) * 1.3 : -0.85;
+      axe.rotation.z = demo && phase < 2.4 ? 0 : -0.36;
+    } else if (id === 'trapper' && demo) {
+      rightArm.rotation.x = phase < 0.9 ? -0.4 : 0;
+      const t = Math.max(0,Math.min(1,(phase-1)/1.5));
+      bow.position.y = Math.sin(t*Math.PI) * 1.1;
+      bow.rotation.x = t * Math.PI * 2;
+    } else if (id === 'engineer') {
+      rightArm.rotation.x = demo ? Math.sin(phase * 8) * 0.35 : -0.75;
+      if (demo && phase > 1.8 && phase < 2.3) legs[1].rotation.x = -0.8 * Math.sin((phase-1.8)*Math.PI*2);
+      else legs[1].rotation.x = 0;
+    }
+  }
   renderer.setAnimationLoop((now) => {
     const dt = T.MathUtils.clamp((now - previous) / 1000, 0.001, 0.035);
     previous = now;
@@ -937,9 +1237,11 @@ function createGame() {
       updateHealthRegen();
       if (active) updateAbilities();
     }
+    const lobby = !active && (!played || won || playerHealth === 0);
+    if (lobby) animateLobby(now);
+    else { lobbyTurret.visible = false; rightArm.rotation.y = rightArm.rotation.z = axe.rotation.z = bow.position.y = bow.rotation.x = 0; }
     updateCamera();
     renderer.render(scene, camera);
   });
 }
-
 
