@@ -784,6 +784,7 @@ function createGame() {
     vertical = 0;
     grounded = true;
     yaw = 0.21;
+    pig.rotation.y = yaw;
     slope = 0.39;
 
   }
@@ -985,6 +986,8 @@ function createGame() {
   const pivot = new T.Vector3();
   const desired = new T.Vector3();
   const cameraPoint = new T.Vector3();
+  const lobbyCameraOffset = new T.Vector3(-2.8, 2.8, 5.3);
+  const lobbyFacing = Math.atan2(-lobbyCameraOffset.x, -lobbyCameraOffset.z);
   const radius = 0.78;
 
   function setPlaying(playing) {
@@ -1170,7 +1173,7 @@ function createGame() {
     pivot.copy(position);
     pivot.y += 1.62;
     if (!played || won || playerHealth === 0) {
-      desired.set(position.x - 2.8, 2.8, position.z + 5.3);
+      desired.set(position.x + lobbyCameraOffset.x, lobbyCameraOffset.y, position.z + lobbyCameraOffset.z);
       cameraPoint.copy(desired);
       camera.position.copy(cameraPoint);
       camera.lookAt(position.x - 2.3, 1.65, position.z - 3.3);
@@ -1213,7 +1216,7 @@ function createGame() {
   window.addEventListener('resize', resize);
   resize();
   pig.position.copy(position);
-  pig.rotation.y = -0.62;
+  pig.rotation.y = lobbyFacing;
   shadow.position.set(position.x, 0.103, position.z);
   let previous = performance.now();
   const lobbyTurret = new T.Group();
@@ -1225,7 +1228,7 @@ function createGame() {
     const phase = (time / 1000) % 10;
     const id = classPicker.value;
     const demo = phase < 3.2;
-    pig.rotation.y = -0.62;
+    pig.rotation.y = lobbyFacing;
     torso.position.y = Math.sin(time / 430) * 0.027;
     leftArm.rotation.x = id === 'engineer' ? (demo ? Math.sin(phase * 8) * 0.45 : -0.75) : 0;
     rightArm.rotation.x = 0;
