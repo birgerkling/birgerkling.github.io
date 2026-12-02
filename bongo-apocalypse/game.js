@@ -303,6 +303,8 @@ function createGame() {
   const abilityTwo = document.querySelector('#ability-two');
   const classes = {
     soldier:{label:'Soldier', hp:100, speed:5, weapon:'Handgun', damage:10, rate:2, capacity:12, reload:1.5, range:25, abilities:['Rapid Fire','Grenade']},
+    boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:10,rate:1.5,range:1,cost:300,abilities:['Uppercut','Dodge']},
+    janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
     trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
     engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3000, abilities:['Turret','Wall']}
@@ -411,12 +413,47 @@ function createGame() {
   for (const side of [-1,1]) box(engineerGear,0xffd568,0,1.00,side*0.30,0.63,0.085,0.055);
   box(engineerGear,0x746e69,0.2,1.24,-0.295,0.08,0.32,0.07).rotation.z = -0.30;
 
+  const boxingGear = new T.Group();
+  torso.add(boxingGear);
+  outfits.boxer = boxingGear;
+  box(boxingGear,0xbe353a,0,0.87,0.02,0.64,0.27,0.47);
+  box(boxingGear,0xffeee0,0,0.97,-0.23,0.62,0.075,0.06);
+  const glove = new T.Group();
+  const offGlove = new T.Group();
+  rightArm.add(glove);
+  leftArm.add(offGlove);
+  shape(glove,body,0xe54237,0,-0.08,-0.57,0.19,0.18,0.24);
+  shape(offGlove,body,0xe54237,-0.05,-0.47,-0.085,0.19,0.18,0.20);
+  box(glove,0xf5c4a4,0,-0.09,-0.38,0.22,0.16,0.065);
+  box(offGlove,0xf5c4a4,-0.045,-0.33,-0.075,0.22,0.075,0.20);
+
+  const janitorGear = outfit('janitor',0x405579,0x4d352b);
+  shape(janitorGear,helmetDome,0x425478,0,2.035,-0.08,0.43,0.19,0.41);
+  shape(janitorGear,helmetBrim,0x2d3b5a,0,2.03,-0.35,0.43,0.06,0.29);
+  box(janitorGear,0x7890ad,-0.16,1.37,-0.29,0.09,0.32,0.06);
+  box(janitorGear,0x7890ad,0.16,1.37,-0.29,0.09,0.32,0.06);
+  box(janitorGear,0xe3b654,0.11,1.18,-0.30,0.16,0.10,0.045);
+  const broom = new T.Group();
+  rightArm.add(broom);
+  broom.position.set(0,-0.1,-0.45);
+  box(broom,0x9c6636,0,0,0,0.065,1.4,0.065);
+  box(broom,0x5d7396,0,-0.70,0,0.28,0.09,0.16);
+  for (let i=-2;i<=2;i++) {
+    box(broom, i%2 ? 0xb48e4b : 0xe7bd68,i*0.058,-0.84,0,0.06,0.25,0.135).rotation.z = i * 0.06;
+  }
+  let dodgeUntil = 0;
+  let meleePoseUntil = 0;
+  let uppercutPoseUntil = 0;
+  let soap = null;
+
   function showClassGear(id) {
     for (const [key, group] of Object.entries(outfits)) group.visible = key === id;
     handgun.visible = id === 'soldier';
     axe.visible = id === 'tank';
     bow.visible = id === 'trapper';
     rifle.visible = id === 'engineer';
+    glove.visible = offGlove.visible = id === 'boxer';
+    broom.visible = id === 'janitor';
   }
   let medkitReady = 0;
   let quakeReady = 0;
@@ -457,7 +494,7 @@ function createGame() {
   ];
   const milestones = {5:25,10:50,15:75,20:100,25:250};
   const progressKey = 'burgerblox:bongo-progress:v1';
-  const progress = { salami:0, kills:0, matches:0, bestWave:0, tank:false, trapper:false, engineer:false };
+  const progress = { salami:0, kills:0, matches:0, bestWave:0, boxer:false, janitor:false, tank:false, trapper:false, engineer:false };
   try { Object.assign(progress, JSON.parse(localStorage.getItem(progressKey))); } catch {}
   const salamiHud = document.querySelector('#salami-status');
   const progressHud = document.querySelector('#progress-status');
@@ -705,6 +742,8 @@ function createGame() {
     updateRoutes();
     for (const enemy of bongos) {
       const p = enemy.model.position;
+      if (enemy.slipUntil > enemyTime) continue;
+      if (enemy.slipUntil) { enemy.model.rotation.z = 0; enemy.slipUntil = 0; }
       if (enemy.trappedUntil > enemyTime) continue;
       if (enemy.impact) {
         const impulse = enemy.impact;
@@ -770,6 +809,7 @@ function createGame() {
       if (roar || (direct && gap < reach && position.y < 1.25 && enemyTime >= nextAttack)) {
         if (roar) { enemy.roarAt = enemyTime + 8; showBlast(p.x, p.z, 26, 0xeeecff); }
         nextAttack = enemyTime + 0.85;
+        if (enemyTime < dodgeUntil) continue;
         playerHealth = Math.max(0, playerHealth - (roar ? 30 : enemy.type.bite));
         nextHeal = enemyTime + regenDelay + regenInterval;
         playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
@@ -798,11 +838,13 @@ function createGame() {
     progress.matches++;
     classHud.textContent = kit.label.toUpperCase();
     weaponHud.textContent = kit.weapon.toUpperCase() + ' · ' + kit.damage + ' skada';
-    attackHud.textContent = tank ? 'Svinga' : 'Skjut';
+    attackHud.textContent = classId === 'boxer' ? 'Slå' : tank || classId === 'janitor' ? 'Svinga' : 'Skjut';
     abilityOne.textContent = kit.abilities[0];
     abilityTwo.textContent = kit.abilities[1];
     showClassGear(classId);
     rounds = kit.capacity ?? 0;
+    dodgeUntil = meleePoseUntil = uppercutPoseUntil = 0;
+    clearSoap();
     reloadUntil = medkitFinish = 0;
     for (const device of devices) device.mesh.removeFromParent();
     devices.length = 0;
@@ -893,6 +935,103 @@ function createGame() {
     }
   }
 
+  function meleeTargets(range, limit) {
+    return bongos.filter(enemy => {
+      const p = enemy.model.position;
+      const dx = p.x-position.x, dz = p.z-position.z;
+      const distance = Math.hypot(dx,dz);
+      return distance <= range && Math.abs(p.y-position.y) <= 1.6 &&
+        -Math.sin(yaw)*dx-Math.cos(yaw)*dz >= distance*0.45 &&
+        clearPath(position.x,position.z,p.x,p.z);
+    }).sort((a,b) => a.model.position.distanceToSquared(position)-b.model.position.distanceToSquared(position)).slice(0,limit);
+  }
+
+  function strike() {
+    if (enemyTime < swingUntil) return;
+    swingUntil = enemyTime + 1 / kit.rate;
+    meleePoseUntil = enemyTime + 0.24;
+    effectSound(180);
+    for (const enemy of meleeTargets(kit.range,classId === 'janitor' ? 5 : 1)) damageBongo(enemy,kit.damage);
+  }
+
+  function uppercut() {
+    rapidReady = enemyTime + 8;
+    uppercutPoseUntil = enemyTime + 0.35;
+    effectSound(235);
+    for (const enemy of meleeTargets(kit.range,1)) {
+      damageBongo(enemy,35);
+      if (enemy.hp > 0) pushBongo(enemy,0,true);
+    }
+  }
+
+  function dodge() {
+    grenadeReady = enemyTime + 12;
+    dodgeUntil = enemyTime + 1;
+    const side = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+    const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    const forwardInput = side || forward ? forward : 1;
+    const length = Math.hypot(side,forwardInput);
+    const dx = (side*Math.cos(yaw)-forwardInput*Math.sin(yaw))/length;
+    const dz = (-side*Math.sin(yaw)-forwardInput*Math.cos(yaw))/length;
+    for (let step=0;step<24;step++) {
+      const x = T.MathUtils.clamp(position.x+dx*0.125,-mapEdge,mapEdge);
+      const z = T.MathUtils.clamp(position.z+dz*0.125,-mapEdge,mapEdge);
+      if (blocked(x,z)) break;
+      position.x=x;position.z=z;
+    }
+  }
+
+  function sweep() {
+    rapidReady = enemyTime + 16;
+    meleePoseUntil = enemyTime + 0.24;
+    showBlast(position.x,position.z,4,0xeacc91);
+    for (const enemy of [...bongos]) {
+      const p = enemy.model.position;
+      if (Math.hypot(p.x-position.x,p.z-position.z)>4 || Math.abs(p.y-position.y)>1.6 ||
+          !clearPath(position.x,position.z,p.x,p.z)) continue;
+      damageBongo(enemy,20);
+      if (enemy.hp > 0) pushBongo(enemy,3/0.24,p.y>0);
+    }
+  }
+
+  function placeSoap() {
+    if (!grounded) return;
+    grenadeReady = enemyTime + 18;
+    const mesh = new T.Mesh(new T.CircleGeometry(3,28),new T.MeshBasicMaterial({
+      color:0x9bdde3,transparent:true,opacity:0.62,depthWrite:false,side:T.DoubleSide
+    }));
+    mesh.position.copy(position);
+    mesh.position.y += 0.12;
+    mesh.rotation.x = -Math.PI/2;
+    scene.add(mesh);
+    soap = {mesh,expires:enemyTime+6,seen:new Set()};
+  }
+
+  function clearSoap() {
+    if (!soap) return;
+    soap.mesh.removeFromParent();
+    soap.mesh.geometry.dispose();
+    soap.mesh.material.dispose();
+    soap = null;
+  }
+
+  function updateSoap() {
+    if (!soap) return;
+    if (enemyTime >= soap.expires) {
+      clearSoap();
+      return;
+    }
+    const p = soap.mesh.position;
+    for (const enemy of bongos) {
+      const e = enemy.model.position;
+      if (soap.seen.has(enemy) || Math.abs(e.y - (p.y-0.12)) > 0.22 ||
+        Math.hypot(e.x-p.x,e.z-p.z)>3) continue;
+      soap.seen.add(enemy);
+      enemy.slipUntil = enemyTime + 2;
+      enemy.model.rotation.z = Math.PI/2;
+    }
+  }
+
   function placeDevice(kind) {
     const specs = {mine:[8,0,0.55,0.24,0x657735],trap:[4,0,0.85,0.16,0x8e6d35],
       turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268]};
@@ -966,7 +1105,11 @@ function createGame() {
       playerHealth = Math.min(maxPlayerHealth, playerHealth + 30);
       playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
     }
-    if (!tank && fireHeld) shoot();
+    if (!tank && fireHeld) {
+      if (classId === 'boxer' || classId === 'janitor') strike();
+      else shoot();
+    }
+    updateSoap();
     ammoHud.textContent = kit.capacity ? (reloadUntil ? 'Laddar om…' : rounds + ' / ' + kit.capacity + ' skott') : '';
     updateDevices();
     const firstReady = tank ? medkitReady : rapidReady;
@@ -1088,6 +1231,7 @@ function createGame() {
     if (event.button === 0) {
       fireHeld = true;
       if (tank) swingAxe();
+      else if (classId === 'boxer' || classId === 'janitor') strike();
       else shoot();
     }
   });
@@ -1133,7 +1277,9 @@ function createGame() {
         } else if (classId === 'soldier' && enemyTime >= rapidReady) {
           rapidUntil = enemyTime + 4;
           rapidReady = enemyTime + 15;
-        } else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
+        } else if (classId === 'boxer' && enemyTime >= rapidReady) uppercut();
+        else if (classId === 'janitor' && enemyTime >= rapidReady) sweep();
+        else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
           rapidReady = enemyTime + 5;
         } else if (classId === 'engineer' && enemyTime >= rapidReady && placeDevice('turret')) {
           rapidReady = enemyTime + 20;
@@ -1142,6 +1288,8 @@ function createGame() {
       if (event.code === 'Digit2') {
         if (tank && grounded && enemyTime >= quakeReady) earthquake();
         else if (classId === 'soldier' && enemyTime >= grenadeReady) throwGrenade();
+        else if (classId === 'boxer' && enemyTime >= grenadeReady) dodge();
+        else if (classId === 'janitor' && enemyTime >= grenadeReady) placeSoap();
         else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + 10;
         else if (classId === 'engineer' && enemyTime >= grenadeReady && placeDevice('wall')) grenadeReady = enemyTime + 10;
       }
@@ -1215,6 +1363,8 @@ function createGame() {
     if (tank && (swingUntil - enemyTime > 1.48 || quakeReady - enemyTime > 20.48)) {
       rightArm.rotation.x = Math.sin(Math.max(swingUntil - enemyTime - 1.48, quakeReady - enemyTime - 20.48) / 0.52 * Math.PI) * 1.6;
     }
+    if (enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
+    if (enemyTime < uppercutPoseUntil) rightArm.rotation.x = -1.6-Math.sin((uppercutPoseUntil-enemyTime)/0.35*Math.PI)*0.82;
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);
@@ -1293,6 +1443,8 @@ function createGame() {
     bow.rotation.x = 0;
     flash.visible = id === 'soldier' && phase < 1.5 && (phase * 4) % 1 < 0.15;
     lobbyTurret.visible = id === 'engineer';
+    pig.rotation.z = 0;
+    broom.rotation.z = 0;
     lobbyTurret.position.set(position.x + 1.5,position.y,position.z);
     if (id === 'soldier' && demo) {
       rightArm.rotation.y = Math.sin(phase*4)*0.45;
@@ -1305,6 +1457,36 @@ function createGame() {
       const t = Math.max(0,Math.min(1,(phase-1)/1.5));
       bow.position.y = Math.sin(t*Math.PI) * 1.1;
       bow.rotation.x = t * Math.PI * 2;
+    } else if (id === 'boxer') {
+      leftArm.rotation.x = -0.75;
+      rightArm.rotation.x = -0.75;
+      if (phase < 0.8) {
+        const punch = Math.sin((phase % 0.4) / 0.4 * Math.PI) * 0.9;
+        if (phase < 0.4) leftArm.rotation.x -= punch;
+        else rightArm.rotation.x -= punch;
+      } else if (phase < 1.55) {
+        rightArm.rotation.x -= Math.sin((phase-0.8)/0.75 * Math.PI) * 1.55;
+      } else if (phase < 2.8) {
+        torso.position.y += Math.abs(Math.sin((phase-1.55)*12))*0.17;
+      } else if (phase < 3.35) {
+        const clap = Math.sin((phase-2.8)/0.55*Math.PI);
+        rightArm.rotation.y = 0.40*clap;
+        rightArm.rotation.z = 0.45*clap;
+        leftArm.rotation.x = -1.15;
+      }
+    } else if (id === 'janitor') {
+      rightArm.rotation.x = -0.32;
+      if (phase < 1.15) rightArm.rotation.y = Math.sin(phase*11)*0.52;
+      else if (phase < 2.1) broom.rotation.z = (phase-1.15)/0.95 * Math.PI*2;
+      else if (phase < 3.55) {
+        const slip = Math.sin((phase-2.1)/1.45*Math.PI);
+        pig.rotation.z = -slip * 0.87;
+        torso.position.y -= slip * 0.46;
+        rightArm.rotation.z = slip * 0.8;
+      } else {
+        pig.rotation.z = 0.09;
+        broom.rotation.z = -0.12;
+      }
     } else if (id === 'engineer') {
       rightArm.rotation.x = demo ? Math.sin(phase * 8) * 0.35 : -0.75;
       if (demo && phase > 1.8 && phase < 2.3) legs[1].rotation.x = -0.8 * Math.sin((phase-1.8)*Math.PI*2);
@@ -1322,7 +1504,7 @@ function createGame() {
     }
     const lobby = !active && (!played || won || playerHealth === 0);
     if (lobby) animateLobby(now);
-    else { lobbyTurret.visible = false; rightArm.rotation.y = rightArm.rotation.z = axe.rotation.z = bow.position.y = bow.rotation.x = 0; }
+    else { pig.rotation.z = 0; broom.rotation.z = 0; lobbyTurret.visible = false; rightArm.rotation.y = rightArm.rotation.z = axe.rotation.z = bow.position.y = bow.rotation.x = 0; }
     updateCamera();
     renderer.render(scene, camera);
   });
