@@ -303,9 +303,9 @@ function createGame() {
   const abilityTwo = document.querySelector('#ability-two');
   const classes = {
     soldier:{label:'Soldier', hp:100, speed:5, weapon:'Handgun', damage:10, rate:2, capacity:12, reload:1.5, range:25, abilities:['Rapid Fire','Grenade']},
-    tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1800, abilities:['Medkit','Earthquake']},
-    trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2800, abilities:['Mine','Trap']},
-    engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3600, abilities:['Turret','Wall']}
+    tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
+    trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
+    engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3000, abilities:['Turret','Wall']}
   };
   let classId = 'soldier';
   let kit = classes.soldier;
@@ -358,6 +358,66 @@ function createGame() {
   box(rifle,0x242c2b,0,0.11,-1.12,0.08,0.08,0.25);
   box(rifle,0x4c5b40,0,-0.09,-0.64,0.13,0.24,0.16);
   bow.visible = rifle.visible = false;
+  const outfits = {};
+  const helmetDome = new T.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  const helmetBrim = new T.CylinderGeometry(1, 1, 1, 10);
+  function outfit(id, color, trim) {
+    const group = new T.Group();
+    torso.add(group);
+    outfits[id] = group;
+    shape(group, body, color, 0, 1.12, 0.06, 0.44, 0.47, 0.34);
+    box(group,trim,0,0.86,0.045,0.75,0.12,0.49);
+    return group;
+  }
+  function helmet(group, cap, brim) {
+    shape(group,helmetDome,cap,0,2.06,-0.10,0.48,0.27,0.44);
+    shape(group,helmetBrim,brim,0,2.065,-0.12,0.52,0.08,0.47);
+  }
+  const soldierGear = outfit('soldier',0x53563b,0x353628);
+  helmet(soldierGear,0x6a6946,0x4f4e34);
+  box(soldierGear,0x8e8355,0,1.22,-0.28,0.13,0.57,0.06).rotation.z = -0.55;
+  for (const x of [-0.24,0,0.24]) box(soldierGear,0x82744d,x,0.94,-0.27,0.18,0.23,0.12);
+  box(soldierGear,0x434630,0,1.2,0.34,0.38,0.47,0.18);
+
+  const tankGear = outfit('tank',0x403b3b,0x251f21);
+  shape(tankGear,helmetBrim,0x6e4836,0,2.03,-0.12,0.45,0.14,0.39);
+  box(tankGear,0x9ca1a7,0,0.85,-0.26,0.22,0.17,0.09);
+  box(tankGear,0x4c494d,0,0.85,-0.313,0.12,0.08,0.025);
+  for (const side of [-1,1]) {
+    const plate = box(tankGear,0x60616b,side*0.43,1.47,0.02,0.32,0.2,0.48);
+    plate.rotation.z = side * -0.25;
+    shape(tankGear,ear,0xbab4b1,side*0.49,1.64,-0.09,0.1,0.22,0.1);
+  }
+  box(tankGear,0x67636a,0,1.19,0.35,0.51,0.57,0.14);
+
+  const trapperGear = outfit('trapper',0x845537,0x533627);
+  const hood = new T.TorusGeometry(0.35,0.10,5,12,Math.PI);
+  shape(trapperGear,hood,0x52603a,0,1.86,-0.25,1.22,1.23,1.3);
+  shape(trapperGear,helmetDome,0x3c4b31,0,1.98,0.06,0.46,0.35,0.29);
+  shape(trapperGear,body,0x4c5a35,0,1.49,-0.02,0.46,0.15,0.35);
+  box(trapperGear,0x51331f,0.28,1.25,0.38,0.20,0.69,0.20).rotation.z = -0.30;
+  for (const x of [0.20,0.30,0.40]) {
+    box(trapperGear,0xc39561,x,1.62,0.40,0.035,0.52,0.035).rotation.z = -0.30;
+    box(trapperGear,0xd3c0aa,x+0.07,1.85,0.40,0.07,0.11,0.06);
+  }
+
+  const engineerGear = outfit('engineer',0xd16f27,0x563d2e);
+  helmet(engineerGear,0xe6a638,0xf5c54e);
+  for (const side of [-1,1]) {
+    const mount = shape(engineerGear,helmetBrim,0x574537,side*0.15,2.17,-0.46,0.13,0.07,0.13);
+    mount.rotation.x = Math.PI / 2;
+    shape(engineerGear,helmetBrim,0x99a5b3,side*0.15,2.17,-0.503,0.092,0.021,0.092).rotation.x = Math.PI / 2;
+  }
+  for (const side of [-1,1]) box(engineerGear,0xffd568,0,1.00,side*0.30,0.63,0.085,0.055);
+  box(engineerGear,0x746e69,0.2,1.24,-0.295,0.08,0.32,0.07).rotation.z = -0.30;
+
+  function showClassGear(id) {
+    for (const [key, group] of Object.entries(outfits)) group.visible = key === id;
+    handgun.visible = id === 'soldier';
+    axe.visible = id === 'tank';
+    bow.visible = id === 'trapper';
+    rifle.visible = id === 'engineer';
+  }
   let medkitReady = 0;
   let quakeReady = 0;
   let swingUntil = 0;
@@ -428,10 +488,7 @@ function createGame() {
     selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon +
       (id !== 'soldier' && !progress[id] ? ' · Låst' : '');
     if (!active && (!played || won || playerHealth === 0)) {
-      handgun.visible = id === 'soldier';
-      axe.visible = id === 'tank';
-      bow.visible = id === 'trapper';
-      rifle.visible = id === 'engineer';
+      showClassGear(id);
     }
     start.disabled = (!played || won || playerHealth === 0) && id !== 'soldier' && !progress[id];
   }
@@ -744,10 +801,7 @@ function createGame() {
     attackHud.textContent = tank ? 'Svinga' : 'Skjut';
     abilityOne.textContent = kit.abilities[0];
     abilityTwo.textContent = kit.abilities[1];
-    handgun.visible = classId === 'soldier';
-    axe.visible = tank;
-    bow.visible = classId === 'trapper';
-    rifle.visible = classId === 'engineer';
+    showClassGear(classId);
     rounds = kit.capacity ?? 0;
     reloadUntil = medkitFinish = 0;
     for (const device of devices) device.mesh.removeFromParent();
