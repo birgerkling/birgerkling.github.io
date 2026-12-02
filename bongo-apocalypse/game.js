@@ -451,6 +451,11 @@ function createGame() {
   const queue = new Int16Array(walkable.length);
   const playerHud = document.querySelector('#player-health');
   const waveHud = document.querySelector('#bongo-wave');
+  const waveMeter = document.querySelector('#wave-meter');
+  const waveCount = document.querySelector('#wave-count');
+  const apocalypseTimer = document.querySelector('#apocalypse-timer');
+  let waveTotal = 0;
+  let waveClearedAt = null;
   let maxPlayerHealth = 100;
   let playerHealth = maxPlayerHealth;
   let nextHeal = Infinity;
@@ -596,6 +601,9 @@ function createGame() {
   function queueWave(number) {
     wave = number;
     pending = waves[number - 1].flatMap((count, type) => Array(count).fill(type));
+    waveTotal = pending.length;
+    waveClearedAt = null;
+    updateWaveMeter();
     if (number === 25) pending.unshift(pending.pop());
     progress.bestWave = Math.max(progress.bestWave, number);
     waveHud.textContent = number + ' / 25';
@@ -603,9 +611,25 @@ function createGame() {
     saveProgress();
   }
 
+  function updateWaveMeter() {
+    const remaining = pending.length + bongos.length;
+    waveMeter.max = waveTotal;
+    waveMeter.value = remaining;
+    waveCount.textContent = remaining + ' / ' + waveTotal;
+  }
+
+  function updateApocalypseTimer() {
+    const seconds = Math.floor(enemyTime + 1e-8);
+    const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    if (apocalypseTimer.textContent !== clock) apocalypseTimer.textContent = clock;
+  }
+
   function updateEnemies(dt) {
     enemyTime += dt;
+    updateApocalypseTimer();
     if (!pending.length && !bongos.length && wave > 0) {
+      waveClearedAt ??= enemyTime;
+      if (enemyTime - waveClearedAt < 0.85) return;
       progress.salami += milestones[wave] ?? 0;
       if (wave === waves.length) {
         won = true;
@@ -732,6 +756,7 @@ function createGame() {
     bongos.length = 0;
     spawnIndex = 0;
     enemyTime = 0;
+    updateApocalypseTimer();
     shotUntil = 0;
     flashUntil = 0;
     rapidUntil = 0;
@@ -771,6 +796,7 @@ function createGame() {
     saveProgress();
     enemy.model.removeFromParent();
     bongos.splice(bongos.indexOf(enemy), 1);
+    updateWaveMeter();
   }
 
   function pushBongo(enemy, speed, airborne = false) {
@@ -1244,4 +1270,5 @@ function createGame() {
     renderer.render(scene, camera);
   });
 }
+
 
