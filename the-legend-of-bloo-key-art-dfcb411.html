@@ -82,7 +82,7 @@ dialog{width:min(350px,calc(100% - 24px));padding:18px;border:2px solid #ab87c7;
   <div class="inventory-layout">
     <section class="inventory-items"><h3>Items</h3><div class="slots item-slots"><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div></div></section>
     <section><h3>Active Weapon</h3><div class="slot equipped"><b aria-hidden="true">⚔</b><span id="gear-weapon">Tree Sword</span></div><h3>Active Shield</h3><div class="slot equipped"><b aria-hidden="true">⬟</b><span id="gear-shield">Wooden Shield</span></div></section>
-    <section id="santa-gear" hidden><h3>Julkalenderns tomtedräkt</h3><div class="slots"><button id="santa-coat" type="button"></button></div><p>Tomtedräkten ger 20 % skadereduktion och 10 % högre rörelsefart. En fiende som träffar dig blir 30 % långsammare i 3 sekunder.</p></section><section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
+    <section id="santa-gear" hidden><h3>Santas Jacket</h3><div class="slots"><button id="santa-coat" type="button"></button></div><p>Santas Jacket ger 20 % skadereduktion och 10 % högre rörelsefart. En fiende som träffar dig blir 30 % långsammare i 3 sekunder.</p></section><section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
     <section><h3>Active Potions</h3><div class="slots potion-slots"><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div></div></section>
     <section><h3>Active Gadget</h3><div class="slot" id="gear-gadget">—</div></section>
   </div>
@@ -170,7 +170,7 @@ Object.assign(armorSets,{
   berserker:{one:[20,20,0,0],colors:['#4c253c','#9e4c58','#e3a36e']}
 });
 const catalog = {
-  santaCoat:{name:"Tomtedräkt",slot:"upper",set:"santa",detail:"20 % skadereduktion, 10 % högre rörelsefart och 30 % långsammare fiender i 3 sekunder efter en träff."},
+  santaCoat:{name:"Santas Jacket",slot:"upper",set:"santa",detail:"20 % skadereduktion, 10 % högre rörelsefart och 30 % långsammare fiender i 3 sekunder efter en träff."},
   tree: {"name":"Tree Sword","slot":"weapon","power":5},
   wooden: {"name":"Wooden Shield","slot":"shield","block":0.6,"angle":35},
   slingshot: {"name":"Slingshot","slot":"gadget","power":2,"cooldown":0.5},
@@ -962,7 +962,7 @@ for (const [button, slot, id] of [[santaCoat,'upper','santaCoat']]) {
 }
 function renderInventory() {
   santaGear.hidden = !owned.includes('santaCoat');
-  santaCoat.textContent = equipped.upper === 'santaCoat' ? 'Ta av tomtedräkten' : 'Utrusta tomtedräkten';
+  santaCoat.textContent = equipped.upper === 'santaCoat' ? 'Ta av Santas Jacket' : 'Utrusta Santas Jacket';
   santaCoat.disabled = Boolean(equipped.upper && equipped.upper !== 'santaCoat' && bagFull());
   santaCoat.title = santaCoat.disabled ? 'Frigör en plats för rustningen du har på dig.' : '';
 
