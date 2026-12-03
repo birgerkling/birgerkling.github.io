@@ -70,6 +70,9 @@
 #burger-name input { min-width: 0; width: min(100%, 255px); background: #17162d; color: #fff3cf; }
 #burger-name button { cursor: pointer; background: #f8d67a; color: #28182e; font-weight: 800; }
 #burger-name-status { margin: 8px 0 0; overflow-wrap: anywhere; }
+#advent-defender-choice { margin-bottom: 14px; }
+#advent-defender { display: block; margin: 6px auto 0; padding: 8px; border-radius: 8px; width: min(100%, 235px); font: inherit; }
+#advent-claim:disabled { opacity: .58; cursor: default; }
 </style>
 </head>
 <body>
@@ -92,6 +95,10 @@
       <span id="advent-gem" aria-hidden="true">✦</span>
       <h2 id="advent-reward-name"></h2>
       <p id="advent-reward-info" role="status"></p>
+      <div id="advent-defender-choice" hidden>
+        <label for="advent-defender">Din belöning</label>
+        <select id="advent-defender"><option value="">Välj en Legendary</option><option value="hannie">Hannie</option><option value="jeff">Jeff</option></select>
+      </div>
       <button type="button" id="advent-claim" autofocus>Claim</button>
       <a id="advent-game" hidden></a>
     </dialog>
@@ -101,7 +108,7 @@
         <img src="https://birgerkling.github.io/snackdown/assets/gaming-button-masher-toast.webp" alt="">
         <span class="label">Snackdown <span aria-hidden="true">→</span></span>
       </a>
-      <a class="garden" href="./garden-defence.html?gift=hannie">
+      <a class="garden" href="./garden-defence.html?gift=legendary">
         <img src="./garden-titanImage.png" alt="">
         <span class="label">Garden Defence <span aria-hidden="true">→</span></span>
       </a>
@@ -119,8 +126,8 @@
       </a>
     </nav>
   </main>
-<script src="./advent-wallet.js?v=5"></script>
-  <script src="./advent-calendar.js?v=5"></script>
+<script src="./advent-wallet.js?v=6"></script>
+  <script src="./advent-calendar.js?v=6"></script>
 <script>
 (() => {
   const key = 'burgerblox:display-name';

@@ -16,13 +16,16 @@ const rewardInfo = document.querySelector('#advent-reward-info');
 const claimButton = document.querySelector('#advent-claim');
 const gameLink = document.querySelector('#advent-game');
 let selectedDay = 0;
+const defenderChoice = document.querySelector('#advent-defender-choice');
+const defenderSelect = document.querySelector('#advent-defender');
+defenderSelect.addEventListener('change', () => { claimButton.disabled = selectedDay === 4 && !defenderSelect.value; });
 
 function showReward(day) {
   selectedDay = day;
   const gifts = {
     2: ['50 Purple Shards','Snackdown','./snackdown/'],
     3: ['Tomtedräkt (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=santa-coat'],
-    4: ['Hannie · Legendary','Garden Defence','./garden-defence.html?gift=hannie']
+    4: ['Välj Hannie eller Jeff','Garden Defence','./garden-defence.html?gift=legendary']
   };
   const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','door.exe','./door.exe.html'];
   rewardTitle.textContent = title;
@@ -30,18 +33,22 @@ function showReward(day) {
   gameLink.href = link;
   gameLink.textContent = 'Öppna ' + game;
   gameLink.hidden = true;
+  defenderChoice.hidden = day !== 4;
+  defenderSelect.value = '';
   claimButton.hidden = false;
+  claimButton.disabled = day === 4;
   rewardDialog.showModal();
 }
 rewardDialog.querySelector('.advent-close').addEventListener('click', () => rewardDialog.close());
 claimButton.addEventListener('click', () => {
-  if (!advent.claim(selectedDay) && !advent.opened(selectedDay)) {
+  if (!advent.claim(selectedDay, defenderSelect.value) && !advent.opened(selectedDay)) {
     rewardInfo.textContent = 'Belöningen kunde inte hämtas. Försök igen.';
     return;
   }
   claimButton.hidden = true;
+  defenderChoice.hidden = true;
   gameLink.hidden = false;
-  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Tomtedräkten väntar i Bloos utrustning.' : selectedDay === 4 ? 'Hämtad! Hannie låses upp när du öppnar Garden Defence.' : 'Hämtad till door.exe!';
+  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Tomtedräkten väntar i Bloos utrustning.' : selectedDay === 4 ? 'Hämtad! ' + (advent.defender() === 'jeff' ? 'Jeff' : 'Hannie') + ' läggs till när du öppnar Garden Defence.' : 'Hämtad till door.exe!';
   refresh('Lucka ' + selectedDay + ' öppnad. Belöningen är hämtad.');
   gameLink.focus();
 });
