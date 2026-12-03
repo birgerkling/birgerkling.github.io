@@ -291,6 +291,91 @@ function createGame() {
   let flashUntil = 0;
   let fireHeld = false;
   let padAttack = false;
+  const touchControls = document.querySelector('#touch-controls');
+  const touchMove = {x:0,y:0};
+  const touchLook = {x:0,y:0};
+  let touchAttack = false;
+  const touchRelease = [];
+  let touchMode = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  function enableTouch() {
+    touchMode = true;
+    touchControls.setAttribute('data-enabled','true');
+  }
+  if (touchMode) enableTouch();
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && !touchMode) enableTouch();
+  });
+  function bindTouchStick(selector, vector) {
+    const stick = document.querySelector(selector);
+    const knob = stick.querySelector('span');
+    let pointer = null;
+    function move(event) {
+      const bounds = stick.getBoundingClientRect();
+      const radius = bounds.width * 0.34;
+      const dx = event.clientX - bounds.left - bounds.width/2;
+      const dy = event.clientY - bounds.top - bounds.height/2;
+      const scale = Math.max(radius,Math.hypot(dx,dy));
+      vector.x=dx/scale;
+      vector.y=dy/scale;
+      knob.style.transform = 'translate(' + vector.x*radius + 'px,' + vector.y*radius + 'px)';
+    }
+    function release() {
+      const previous = pointer;
+      pointer = null;
+      if (previous !== null && stick.hasPointerCapture(previous)) stick.releasePointerCapture(previous);
+      vector.x=vector.y=0;
+      knob.style.transform = '';
+    }
+    stick.addEventListener('pointerdown', event => {
+      if (!active || pointer !== null) return;
+      event.preventDefault();
+      pointer = event.pointerId;
+      stick.setPointerCapture(pointer);
+      move(event);
+    });
+    stick.addEventListener('pointermove', event => { if (event.pointerId === pointer) move(event); });
+    for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+      stick.addEventListener(type, event => { if (event.pointerId === pointer) release(); });
+    }
+    touchRelease.push(release);
+  }
+  function bindTouchAttack() {
+    const attack = document.querySelector('#touch-attack');
+    let pointer = null;
+    function release() {
+      const previous = pointer;
+      pointer = null;
+      touchAttack = false;
+      if (previous !== null && attack.hasPointerCapture(previous)) attack.releasePointerCapture(previous);
+    }
+    attack.addEventListener('pointerdown', event => {
+      if (!active || pointer !== null) return;
+      event.preventDefault();
+      pointer = event.pointerId;
+      attack.setPointerCapture(pointer);
+      touchAttack = true;
+      if (tank) swingAxe();
+      else if (classId === 'boxer' || classId === 'janitor') strike();
+      else shoot();
+    });
+    for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+      attack.addEventListener(type, event => { if (event.pointerId === pointer) release(); });
+    }
+    touchRelease.push(release);
+  }
+  if (touchControls?.querySelector) {
+    bindTouchStick('#touch-move',touchMove);
+    bindTouchStick('#touch-look',touchLook);
+    bindTouchAttack();
+    for (const [selector,code] of [['#touch-reload','KeyR'],['#touch-ability1','Digit1'],['#touch-ability2','Digit2']]) {
+      document.querySelector(selector).addEventListener('click', () => handleKeyDown({code}));
+    }
+    document.querySelector('#touch-jump').addEventListener('click', () => { if (active) jumpRequested=true; });
+    document.querySelector('#touch-pause').addEventListener('click', () => {
+      if (active) setPlaying(false);
+      if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+    });
+  }
   let padAim = false;
   let padSide = 0;
   let padForward = 0;
@@ -307,8 +392,8 @@ function createGame() {
   }
   function movementInput() {
     return {
-      side: T.MathUtils.clamp(Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+padSide,-1,1),
-      forward: T.MathUtils.clamp(Number(keys.has('KeyW'))-Number(keys.has('KeyS'))+padForward,-1,1)
+      side: T.MathUtils.clamp(Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+padSide+touchMove.x,-1,1),
+      forward: T.MathUtils.clamp(Number(keys.has('KeyW'))-Number(keys.has('KeyS'))+padForward-touchMove.y,-1,1)
     };
   }
   function pollController(dt) {
@@ -1464,7 +1549,8 @@ function createGame() {
       playerHealth = Math.min(maxPlayerHealth, playerHealth + 30);
       playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
     }
-    if (!tank && (fireHeld || padAttack)) {
+    if (tank && touchAttack) swingAxe();
+    if (!tank && (fireHeld || padAttack || touchAttack)) {
       if (classId === 'boxer' || classId === 'janitor') strike();
       else shoot();
     }
@@ -1571,6 +1657,7 @@ function createGame() {
     keys.clear();
     dragging = false;
     fireHeld = false;
+    for (const release of touchRelease) release();
     jumpRequested = false;
     document.querySelector('#camera-help').textContent = dragLook ? 'Högerdra för kamera' : 'Kamera';
     if (playing) {
@@ -1584,7 +1671,7 @@ function createGame() {
     }
   }
 
-  start.addEventListener('click', () => beginPlay(false));
+  start.addEventListener('click', () => beginPlay(touchMode));
   function beginPlay(controller) {
     if (!played || playerHealth === 0 || won) {
       if (!canPlayClass(classPicker.value)) { showSelection(); return; }
@@ -1805,7 +1892,7 @@ function createGame() {
   function resize() {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, graphicsSetting.value === "low" ? 1 : 1.6));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, graphicsSetting.value === "low" || touchMode ? 1 : 1.6));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener('resize', resize);
@@ -1897,6 +1984,8 @@ function createGame() {
       camera.updateProjectionMatrix();
     }
     if (active) {
+      yaw -= stickAxis(touchLook.x)*2.65*dt;
+      slope = T.MathUtils.clamp(slope + stickAxis(touchLook.y)*1.6*dt,0.09,0.97);
       advance(dt);
       updateEnemies(dt);
       updateHealthRegen();
