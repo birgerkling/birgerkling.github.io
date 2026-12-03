@@ -288,6 +288,85 @@ function createGame() {
   let shotUntil = 0;
   let flashUntil = 0;
   let fireHeld = false;
+  let padAttack = false;
+  let padSide = 0;
+  let padForward = 0;
+  let padIndex = null;
+  let previousPadButtons = [];
+  const padStatus = document.querySelector('#pad-status');
+  const padHud = document.querySelector('#pad-hud');
+  const keyboardHud = document.querySelector('#keyboard-hud');
+  const standardPad = {cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,r2:7,options:9,up:12,down:13,left:14,right:15};
+  const rawDualShock = {...standardPad,cross:1,circle:2,square:0,triangle:3};
+  function stickAxis(value) {
+    const deadzone = 0.17;
+    return Math.abs(value) <= deadzone ? 0 : Math.sign(value) * (Math.abs(value)-deadzone)/(1-deadzone);
+  }
+  function movementInput() {
+    return {
+      side: T.MathUtils.clamp(Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+padSide,-1,1),
+      forward: T.MathUtils.clamp(Number(keys.has('KeyW'))-Number(keys.has('KeyS'))+padForward,-1,1)
+    };
+  }
+  function pollController(dt) {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+    let pads;
+    try { pads = Array.from(navigator.getGamepads()); } catch { return; }
+    const supported = pad => pad && (pad.mapping === 'standard' || /054c|wireless controller|dualshock/i.test(pad.id));
+    const pad = pads.find(p => supported(p) && p.index === padIndex) ?? pads.find(supported);
+    const changed = padIndex !== (pad?.index ?? null);
+    if (changed) {
+      padIndex = pad?.index ?? null;
+      previousPadButtons = [];
+      padStatus.textContent = pad ? 'Handkontroll ansluten · Styrkors för klass · △ köp · ✕ spela' : 'DualShock 4: tryck på en knapp för att ansluta';
+      padHud.hidden = !pad;
+      keyboardHud.hidden = Boolean(pad);
+    }
+    padAttack = false;
+    padSide = padForward = 0;
+    if (!pad || document.hidden) return;
+    const standard = pad.mapping === 'standard';
+    const map = standard ? standardPad : rawDualShock;
+    const down = pad.buttons.map(button => button.pressed || button.value > 0.55);
+    const pressed = name => down[map[name]] && !previousPadButtons[map[name]];
+    const pause = pressed('options');
+    const confirm = pressed('cross');
+    const buy = pressed('triangle');
+    const next = pressed('right') || pressed('down');
+    const prev = pressed('left') || pressed('up');
+    const reload = pressed('square');
+    const first = pressed('l1');
+    const second = pressed('r1');
+    previousPadButtons = down;
+    if (!active) {
+      if (!classPicker.disabled && (next || prev)) {
+        const options = Array.from(classPicker.options);
+        const index = Math.max(0,options.findIndex(option => option.value === classPicker.value));
+        classPicker.value = options[(index + (next ? 1 : -1) + options.length) % options.length].value;
+        showSelection();
+      }
+      if (!classPicker.disabled && buy) {
+        buyButtons.find(button => button.dataset.buyClass === classPicker.value && !button.disabled && !button.hidden)?.click();
+      }
+      if (confirm || pause) beginPlay(true);
+      return;
+    }
+    if (pause) {
+      setPlaying(false);
+      if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+      return;
+    }
+    padSide = stickAxis(pad.axes[0] ?? 0);
+    padForward = -stickAxis(pad.axes[1] ?? 0);
+    yaw -= stickAxis(pad.axes[2] ?? 0)*2.65*dt*(Number(mouseSetting.value)||1);
+    slope = T.MathUtils.clamp(slope + stickAxis(pad.axes[!standard && pad.axes.length >= 6 ? 5 : 3] ?? 0)*1.6*dt,0.09,0.97);
+    if (confirm) jumpRequested = true;
+    if (reload) handleKeyDown({code:'KeyR'});
+    if (first) handleKeyDown({code:'Digit1'});
+    if (second) handleKeyDown({code:'Digit2'});
+    padAttack = Boolean(down[map.r2]);
+    if (tank && padAttack) swingAxe();
+  }
   let rapidUntil = 0;
   let rapidReady = 0;
   let grenadeReady = 0;
@@ -1062,8 +1141,7 @@ function createGame() {
   function dodge() {
     grenadeReady = enemyTime + 12;
     dodgeUntil = enemyTime + 1;
-    const side = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
-    const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    const {side,forward} = movementInput();
     const forwardInput = side || forward ? forward : 1;
     const length = Math.hypot(side,forwardInput);
     const dx = (side*Math.cos(yaw)-forwardInput*Math.sin(yaw))/length;
@@ -1277,7 +1355,7 @@ function createGame() {
       playerHealth = Math.min(maxPlayerHealth, playerHealth + 30);
       playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
     }
-    if (!tank && fireHeld) {
+    if (!tank && (fireHeld || padAttack)) {
       if (classId === 'boxer' || classId === 'janitor') strike();
       else shoot();
     }
@@ -1397,18 +1475,20 @@ function createGame() {
     }
   }
 
-  start.addEventListener('click', () => {
+  start.addEventListener('click', () => beginPlay(false));
+  function beginPlay(controller) {
     if (!played || playerHealth === 0 || won) {
       if (!canPlayClass(classPicker.value)) { showSelection(); return; }
       resetRound();
     }
+    if (controller) { dragLook = true; setPlaying(true); return; }
     try {
       const result = renderer.domElement.requestPointerLock();
       if (result?.catch) result.catch(pointerLockError);
     } catch {
       pointerLockError();
     }
-  });
+  }
   function pointerLockError() {
     if (active) return;
     dragLook = true;
@@ -1448,7 +1528,8 @@ function createGame() {
     yaw -= event.movementX * 0.0026 * (Number(mouseSetting.value) || 1);
     slope = T.MathUtils.clamp(slope + event.movementY * 0.0022 * (Number(mouseSetting.value) || 1), 0.09, 0.97);
   });
-  document.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', handleKeyDown);
+  function handleKeyDown(event) {
     if (active && dragLook && event.code === 'Escape') {
       setPlaying(false);
       return;
@@ -1489,7 +1570,7 @@ function createGame() {
     event.preventDefault();
     keys.add(event.code);
     if (event.code === 'Space' && !event.repeat) jumpRequested = true;
-  });
+  }
   document.addEventListener('keyup', (event) => keys.delete(event.code));
 
   function overlaps(x, z, obstacle) {
@@ -1505,8 +1586,7 @@ function createGame() {
   }
 
   function advance(dt) {
-    const sideways = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
-    const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    const {side:sideways, forward} = movementInput();
     const speed = (rush ? 0 : kit.speed) * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
     const vx = (sideways * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
     const vz = (-sideways * Math.sin(yaw) - forward * Math.cos(yaw)) * speed;
@@ -1700,6 +1780,7 @@ function createGame() {
   renderer.setAnimationLoop((now) => {
     const dt = T.MathUtils.clamp((now - previous) / 1000, 0.001, 0.035);
     previous = now;
+    pollController(dt);
     if (active) {
       advance(dt);
       updateEnemies(dt);
