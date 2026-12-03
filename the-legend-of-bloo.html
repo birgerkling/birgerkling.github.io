@@ -80,9 +80,9 @@ dialog{width:min(350px,calc(100% - 24px));padding:18px;border:2px solid #ab87c7;
     <button type="button" id="discard-no">Avbryt</button>
   </div>
   <div class="inventory-layout">
-    <section class="inventory-items"><h3>Items</h3><div class="slots item-slots"><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div></div></section>
+    <section class="inventory-items"><h3>Items</h3><p id="santa-jacket-pending" role="status" hidden>Frigör en plats i Items för att ta emot Santas Jacket.</p><div class="slots item-slots"><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div></div></section>
     <section><h3>Active Weapon</h3><div class="slot equipped"><b aria-hidden="true">⚔</b><span id="gear-weapon">Tree Sword</span></div><h3>Active Shield</h3><div class="slot equipped"><b aria-hidden="true">⬟</b><span id="gear-shield">Wooden Shield</span></div></section>
-    <section id="santa-gear" hidden><h3>Santas Jacket</h3><div class="slots"><button id="santa-coat" type="button"></button></div><p>Santas Jacket ger 20 % skadereduktion och 10 % högre rörelsefart. En fiende som träffar dig blir 30 % långsammare i 3 sekunder.</p></section><section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
+    <section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
     <section><h3>Active Potions</h3><div class="slots potion-slots"><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div></div></section>
     <section><h3>Active Gadget</h3><div class="slot" id="gear-gadget">—</div></section>
   </div>
@@ -578,7 +578,7 @@ function shopNearby() {
     Math.hypot(bloo.x-building.x-building.w/2,bloo.y-building.y-building.h) <= 68);
 }
 function storedItems() {
-  return [...owned.filter(id => id !== 'santaCoat' && equipped[catalog[id].slot] !== id), ...storedPotions];
+  return [...owned.filter(id => equipped[catalog[id].slot] !== id), ...storedPotions];
 }
 function bagFull() {
   return storedItems().length >= itemSlots.length;
@@ -780,7 +780,7 @@ let activeGame = '1';
 let lastAutoSave = 0;
 
 function saveGame() {
-  games[activeGame] = {templeKeyTier,starterSlingshotGranted,berryQuestStates:{...berryQuestStates},berryPeaKills,illustratedPrologueSeen,seeds,ovenUnlocked,muffinDefeated,pastaDefeated,owned:[...owned],equipped:{...equipped},potions:[...potions],
+  games[activeGame] = {santaGiftReceived,templeKeyTier,starterSlingshotGranted,berryQuestStates:{...berryQuestStates},berryPeaKills,illustratedPrologueSeen,seeds,ovenUnlocked,muffinDefeated,pastaDefeated,owned:[...owned],equipped:{...equipped},potions:[...potions],
     storedPotions:[...storedPotions],openedChests:[...openedChests],
     world:{area,bloo:{...bloo,guard:false,swing:0},onion:onion && {...onion},
       titan:titan && {...titan,balls:titan.balls.map(ball=>({...ball}))},
@@ -798,6 +798,7 @@ function loadGame(id) {
   const saved = games[id];
   illustratedPrologueSeen = saved?.illustratedPrologueSeen === true;
   restoreProgress(saved);
+  santaGiftReceived = saved?.santaGiftReceived === true || owned.includes("santaCoat");
   reset();
   const world = saved?.world;
   if (world && ['counter','floor','fridge','boss','oven','muffin','pantry','titan'].includes(world.area) &&
@@ -886,8 +887,8 @@ function equipmentButton(id, onClick, action) {
   const item = catalog[id];
   const button = document.createElement('button');
   button.textContent = item.name;
-  if (id === "santaCoat") button.prepend(jacketIcon());
-  markRarity(button,id);
+  if (id === 'santaCoat') button.prepend(jacketIcon());
+  else markRarity(button,id);
   button.title = item.detail ?? '';
   button.setAttribute('aria-label',action + ' ' + item.name);
   button.addEventListener('click',onClick);
@@ -940,40 +941,30 @@ claimSlingshot.addEventListener('click', () => {
   renderInventory();
   if (owned.includes('slingshot')) inventory.querySelector('#gear-gadget button, .item-slots button')?.focus();
 });
-const santaGear = document.querySelector('#santa-gear');
-const santaCoat = document.querySelector('#santa-coat');
+let santaGiftReceived = false;
 function grantAdventSanta() {
-  if (owned.includes('santaCoat')) return;
+  if (santaGiftReceived) return 'received';
   try {
     const advent = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
-    if (!advent?.days?.includes(3)) return;
-  } catch { return; }
-  if (!owned.includes('santaCoat')) owned.push('santaCoat');
-  if (!equipped.upper || !bagFull()) equipped.upper = 'santaCoat';
+    if (!advent?.days?.includes(3)) return 'unclaimed';
+  } catch { return 'unclaimed'; }
+  if (bagFull()) return 'waiting';
+  owned.push('santaCoat');
+  santaGiftReceived = true;
   saveGame();
+  return 'received';
 }
-window.addEventListener('pageshow', grantAdventSanta);
-window.addEventListener('storage', event => {
-  if (event.key === 'burgerblox:advent:2026') {
-    grantAdventSanta();
-    if (inventory.open) renderInventory();
-  }
+window.addEventListener('pageshow', () => {
+  if (inventory.open) renderInventory();
+  else grantAdventSanta();
 });
-for (const [button, slot, id] of [[santaCoat,'upper','santaCoat']]) {
-  button.addEventListener('click', () => {
-    if (!owned.includes(id)) return;
-    if (equipped[slot] === id) delete equipped[slot];
-    else if (slot !== 'upper' || !equipped.upper || !bagFull()) equipped[slot] = id;
-    saveGame();
-    renderInventory();
-  });
-}
+window.addEventListener('storage', event => {
+  if (event.key !== 'burgerblox:advent:2026') return;
+  if (inventory.open) renderInventory();
+  else grantAdventSanta();
+});
 function renderInventory() {
-  santaGear.hidden = !owned.includes('santaCoat');
-  santaCoat.replaceChildren(jacketIcon(),equipped.upper === 'santaCoat' ? 'Ta av Santas Jacket' : 'Utrusta Santas Jacket');
-  santaCoat.disabled = Boolean(equipped.upper && equipped.upper !== 'santaCoat' && bagFull());
-  santaCoat.title = santaCoat.disabled ? 'Frigör en plats för rustningen du har på dig.' : '';
-
+  document.querySelector('#santa-jacket-pending').hidden = grantAdventSanta() !== 'waiting';
   cancelDiscard();
   const keySlot = document.querySelector('#gear-key');
   keySlot.replaceChildren(createTempleKeyIcon(templeKeyTier),templeKeyNames[templeKeyTier]);
@@ -999,20 +990,13 @@ function renderInventory() {
       continue;
     }
     const button = equipmentButton(id, () => {
-      if (id === "santaCoat") {
-        delete equipped.upper;
-        saveGame();
-        renderInventory();
-        santaCoat.focus();
-        return;
-      }
       if (bagFull()) return;
       delete equipped[slot];
       saveSeeds();
       renderInventory();
       itemSlots[storedItems().indexOf(id)].firstElementChild.focus();
     }, 'Ta av');
-    button.disabled = id !== "santaCoat" && bagFull();
+    button.disabled = bagFull();
     if (button.disabled) button.title = 'Items är fullt';
     cell.replaceChildren(button);
   }

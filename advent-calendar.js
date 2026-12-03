@@ -26,7 +26,7 @@ function showReward(day) {
   document.querySelector("#advent-gem").hidden = day === 3;
   const gifts = {
     2: ['50 Purple Shards','Snackdown','./snackdown/'],
-    3: ['Santas Jacket (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=jacket-art'],
+    3: ['Santas Jacket (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=jacket-items'],
     4: ['Välj Hannie eller Jeff','Garden Defence','./garden-defence.html?gift=legendary']
   };
   const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','door.exe','./door.exe.html'];
@@ -50,7 +50,7 @@ claimButton.addEventListener('click', () => {
   claimButton.hidden = true;
   defenderChoice.hidden = true;
   gameLink.hidden = false;
-  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Santas Jacket väntar i Bloos utrustning.' : selectedDay === 4 ? 'Hämtad! ' + (advent.defender() === 'jeff' ? 'Jeff' : 'Hannie') + ' läggs till när du öppnar Garden Defence.' : 'Hämtad till door.exe!';
+  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Santas Jacket läggs i Items när det finns en ledig plats.' : selectedDay === 4 ? 'Hämtad! ' + (advent.defender() === 'jeff' ? 'Jeff' : 'Hannie') + ' läggs till när du öppnar Garden Defence.' : 'Hämtad till door.exe!';
   refresh('Lucka ' + selectedDay + ' öppnad. Belöningen är hämtad.');
   gameLink.focus();
 });
