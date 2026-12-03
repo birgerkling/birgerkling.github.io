@@ -829,7 +829,37 @@ function createGame() {
       shape(arm, rock, suit, side * 0.12, -0.27, -0.06, 0.195, 0.39, 0.203);
       limbs.push({ leg, arm, side });
     }
-    bongos.push({ model, center, limbs, hp: type.hp, speed: type.speed, type, typeIndex, stride: 0, roarAt: enemyTime + 8 });
+    const flank = spawnIndex * 2.399963;
+    bongos.push({ model, center, limbs, hp: type.hp, speed: type.speed, type, typeIndex, stride: 0, roarAt: enemyTime + 8, flank });
+  }
+
+  function crowdOffset(enemy, forwardX, forwardZ) {
+    const p = enemy.model.position;
+    let x = 0, z = 0;
+    for (const other of bongos) {
+      if (other === enemy || Math.abs(other.model.position.y - p.y) > 1.2) continue;
+      const q = other.model.position;
+      const spacing = 0.88 * (enemy.type.size + other.type.size);
+      let dx = p.x - q.x, dz = p.z - q.z;
+      let gap = Math.hypot(dx,dz);
+      if (gap >= spacing) continue;
+      if (gap < 0.001) {
+        const side = enemy.model.id < other.model.id ? -1 : 1;
+        dx = side * Math.cos(enemy.flank);
+        dz = side * Math.sin(enemy.flank);
+        gap = 1;
+      }
+      const weight = Math.max(0.35,1 - gap / spacing);
+      const awayX = dx / gap, awayZ = dz / gap;
+      x += awayX * weight;
+      z += awayZ * weight;
+      if (awayX * forwardX + awayZ * forwardZ < -0.5) {
+        const side = Math.sin(enemy.flank) < 0 ? -1 : 1;
+        x += forwardZ * side * weight * 0.8;
+        z -= forwardX * side * weight * 0.8;
+      }
+    }
+    return {x,z};
   }
 
   function queueWave(number) {
@@ -914,7 +944,15 @@ function createGame() {
       let toX = position.x;
       let toZ = position.z;
       const direct = clearPath(p.x, p.z, toX, toZ);
-      if (!direct) {
+      if (direct && gap < 11 && gap > reach - 0.5) {
+        const ring = reach - 0.33;
+        const flankX = position.x + Math.cos(enemy.flank) * ring;
+        const flankZ = position.z + Math.sin(enemy.flank) * ring;
+        if (clearPath(p.x,p.z,flankX,flankZ)) {
+          toX = flankX;
+          toZ = flankZ;
+        }
+      } else if (!direct) {
         const cell = nearestCell(p.x, p.z, true);
         if (cell < 0) continue;
         let next = cell;
@@ -927,17 +965,31 @@ function createGame() {
       const dx = toX - p.x;
       const dz = toZ - p.z;
       const distance = Math.hypot(dx, dz);
-      if (distance > 0.035) enemy.model.rotation.y = Math.atan2(-dx, -dz);
-      if ((!direct || gap > reach - 0.5) && distance > 0.035) {
+      const canAdvance = (!direct || gap > reach - 0.5) && distance > 0.035;
+      const forwardX = canAdvance ? dx / distance : 0;
+      const forwardZ = canAdvance ? dz / distance : 0;
+      const separation = crowdOffset(enemy,forwardX,forwardZ);
+      const moveX = forwardX + separation.x * 1.35;
+      const moveZ = forwardZ + separation.z * 1.35;
+      const steeringLength = Math.hypot(moveX,moveZ);
+      if (direct && gap <= reach) enemy.model.rotation.y = Math.atan2(p.x-position.x,p.z-position.z);
+      else if (steeringLength > 0.05) enemy.model.rotation.y = Math.atan2(-moveX,-moveZ);
+      if (steeringLength > 0.05) {
         const hop = enemy.typeIndex === 4 ? Math.max(0, Math.sin(enemyTime * 2 + enemy.model.id) - 0.66) : 0;
         enemy.center.position.y = hop;
-        const step = Math.min(enemy.speed * (1 + hop) * dt, distance);
-        const x = p.x + dx / distance * step;
-        const z = p.z + dz / distance * step;
-        if (!enemyBlocked(x, z)) {
-          p.set(x, 0, z);
-          enemy.stride += step * 5.7;
+        const step = enemy.speed * (1 + hop) * dt;
+        const norm = Math.max(1,steeringLength);
+        const x = T.MathUtils.clamp(p.x + moveX / norm * step,-mapEdge,mapEdge);
+        const z = T.MathUtils.clamp(p.z + moveZ / norm * step,-mapEdge,mapEdge);
+        const oldX = p.x, oldZ = p.z;
+        if (!enemyBlocked(x,p.z)) p.x=x;
+        if (!enemyBlocked(p.x,z)) p.z=z;
+        if (canAdvance && p.x === oldX && p.z === oldZ) {
+          const nextX = p.x + forwardX * Math.min(step,distance);
+          const nextZ = p.z + forwardZ * Math.min(step,distance);
+          if (!enemyBlocked(nextX,nextZ)) p.set(nextX,0,nextZ);
         }
+        enemy.stride += Math.hypot(p.x-oldX,p.z-oldZ) * 5.7;
       }
       const gait = gap > 1.05 ? Math.sin(enemy.stride) * 0.63 : 0;
       for (const { leg, arm, side } of enemy.limbs) {
