@@ -289,6 +289,7 @@ function createGame() {
   let flashUntil = 0;
   let fireHeld = false;
   let padAttack = false;
+  let padAim = false;
   let padSide = 0;
   let padForward = 0;
   let padIndex = null;
@@ -296,7 +297,7 @@ function createGame() {
   const padStatus = document.querySelector('#pad-status');
   const padHud = document.querySelector('#pad-hud');
   const keyboardHud = document.querySelector('#keyboard-hud');
-  const standardPad = {cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,r2:7,options:9,up:12,down:13,left:14,right:15};
+  const standardPad = {cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,options:9,up:12,down:13,left:14,right:15};
   const rawDualShock = {...standardPad,cross:1,circle:2,square:0,triangle:3};
   function stickAxis(value) {
     const deadzone = 0.17;
@@ -309,6 +310,7 @@ function createGame() {
     };
   }
   function pollController(dt) {
+    padAim = false;
     if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
     let pads;
     try { pads = Array.from(navigator.getGamepads()); } catch { return; }
@@ -358,8 +360,10 @@ function createGame() {
     }
     padSide = stickAxis(pad.axes[0] ?? 0);
     padForward = -stickAxis(pad.axes[1] ?? 0);
-    yaw -= stickAxis(pad.axes[2] ?? 0)*2.65*dt*(Number(mouseSetting.value)||1);
-    slope = T.MathUtils.clamp(slope + stickAxis(pad.axes[!standard && pad.axes.length >= 6 ? 5 : 3] ?? 0)*1.6*dt,0.09,0.97);
+    padAim = Boolean(down[map.l2]);
+    const sensitivity = (Number(mouseSetting.value)||1) * (padAim ? 0.48 : 1);
+    yaw -= stickAxis(pad.axes[2] ?? 0)*2.65*dt*sensitivity;
+    slope = T.MathUtils.clamp(slope + stickAxis(pad.axes[!standard && pad.axes.length >= 6 ? 5 : 3] ?? 0)*1.6*dt*sensitivity,0.09,0.97);
     if (confirm) jumpRequested = true;
     if (reload) handleKeyDown({code:'KeyR'});
     if (first) handleKeyDown({code:'Digit1'});
@@ -1833,6 +1837,12 @@ function createGame() {
     const dt = T.MathUtils.clamp((now - previous) / 1000, 0.001, 0.035);
     previous = now;
     pollController(dt);
+    const aimFov = active && padAim ? 46 : 61;
+    if (camera.fov !== aimFov) {
+      const fov = T.MathUtils.lerp(camera.fov,aimFov,1-Math.exp(-dt*17));
+      camera.fov = Math.abs(fov-aimFov)<0.02 ? aimFov : fov;
+      camera.updateProjectionMatrix();
+    }
     if (active) {
       advance(dt);
       updateEnemies(dt);
