@@ -21,7 +21,8 @@ function showReward(day) {
   selectedDay = day;
   const gifts = {
     2: ['50 Purple Shards','Snackdown','./snackdown/'],
-    3: ['Tomtemössa och tomtedräkt','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=santa']
+    3: ['Tomtedräkt (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=santa-coat'],
+    4: ['Hannie · Legendary','Garden Defence','./garden-defence.html?gift=hannie']
   };
   const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','door.exe','./door.exe.html'];
   rewardTitle.textContent = title;
@@ -40,7 +41,7 @@ claimButton.addEventListener('click', () => {
   }
   claimButton.hidden = true;
   gameLink.hidden = false;
-  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Tomtesetet väntar i Bloos utrustning.' : 'Hämtad till door.exe!';
+  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Tomtedräkten väntar i Bloos utrustning.' : selectedDay === 4 ? 'Hämtad! Hannie låses upp när du öppnar Garden Defence.' : 'Hämtad till door.exe!';
   refresh('Lucka ' + selectedDay + ' öppnad. Belöningen är hämtad.');
   gameLink.focus();
 });

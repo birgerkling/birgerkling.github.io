@@ -290,7 +290,7 @@ function collectionUI(){if(!lobbyProfile?.collection)return;for(const id of Obje
 initCollection();
 function saveProfile(){try{localStorage.setItem(LOBBY_KEY,JSON.stringify(lobbyProfile));}catch{}}
 function showScene(){const battle=!!defenderTrial||lobbyProfile.scene==='battle';$('battleMain').hidden=!battle;$('lobbyMain').hidden=battle;$('starterScreen').hidden=!!lobbyProfile.starter;$('lobbyRoom').hidden=!lobbyProfile.starter;$('stationPanel').hidden=true;$('diamondCount').textContent=lobbyProfile.diamonds+' DIAMONDS';ui();}
-function chooseStarter(id){if(lobbyProfile.starter)return;lobbyProfile.starter=id;lobbyProfile.collection={};for(const name of Object.keys(shopPrices))lobbyProfile.collection[name]={normal:name===id?1:0,elite:0};lobbyProfile.preferred={};syncCollection();lobbyProfile.scene='lobby';equipped=['corn'];saveProfile();showScene();$('lobbyMessage').textContent=id.toUpperCase()+' is your starter! Corn Rain is ready. Choose a mission.';}
+function chooseStarter(id){if(lobbyProfile.starter)return;lobbyProfile.starter=id;lobbyProfile.collection={};for(const name of Object.keys(shopPrices))lobbyProfile.collection[name]={normal:name===id?1:0,elite:0};lobbyProfile.preferred={};syncCollection();lobbyProfile.scene='lobby';equipped=['corn'];claimAdventHannie();saveProfile();showScene();$('lobbyMessage').textContent=id.toUpperCase()+' is your starter! Corn Rain is ready. Choose a mission.';}
 $('chooseBengan').onclick=()=>chooseStarter('bengan');$('chooseOssy').onclick=()=>chooseStarter('ossy');
 function startMission(goal){if(!lobbyProfile.starter||!missionRewards[goal])return false;missionGoal=Number(goal);lobbyProfile.missionGoal=missionGoal;lobbyProfile.scene='battle';baseReset();equipped=lobbyProfile.loadout.filter(ownsAbility).slice(0,3);keys={};lobbyKeys={};saveProfile();showScene();saveMatch();$('hint').textContent='Clear wave '+missionGoal+' to earn '+missionRewards[goal]+' Diamonds. Place your starter and press E.';return true;}
 function finishMission(won){if(partyMatch){active=false;paused=true;if(partyMatch.host)partySend({op:'finish',won});return true;}if(lobbyProfile.scene!=='battle')return false;const reward=won?missionRewards[missionGoal]:0;if(won){lobbyProfile.diamonds+=reward;lobbyProfile.wins[missionGoal]=(lobbyProfile.wins[missionGoal]||0)+1;}lobbyProfile.scene='lobby';autoWave=false;active=false;paused=true;selected=null;editMode=null;movingDefender=null;queue=[];enemies=[];shots=[];lobbyHero={x:500,y:440};lobbyTarget=null;pendingStation=null;try{localStorage.removeItem(SAVE_KEY)}catch{}saveProfile();showScene();chickSpeech.until=0;chickSay(won?'win':'lose',{},100,7,0);$('lobbyMessage').textContent=$('chickComment').textContent+(won?' +'+reward+' DIAMONDS.':' No Diamonds earned.');return true;}
@@ -582,6 +582,22 @@ $('reset').onclick = () => { if (!partyMatch) resetSoloMission(); };
 const pauseSoloMission = $('pause').onclick;
 $('pause').onclick = () => { if (!partyMatch) pauseSoloMission(); };
 
+function claimAdventHannie() {
+  try {
+    const calendar = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
+    if (!calendar?.days?.includes(4) || !lobbyProfile.starter || lobbyProfile.adventHannie2026) return false;
+    lobbyProfile.collection.hannie.normal++;
+    lobbyProfile.adventHannie2026 = true;
+    syncCollection();
+    saveProfile();
+    return true;
+  } catch { return false; }
+}
+claimAdventHannie();
+addEventListener('pageshow', () => { if (claimAdventHannie() && lobbyProfile.scene !== 'battle') showScene(); });
+addEventListener('storage', event => {
+  if (event.key === 'burgerblox:advent:2026' && claimAdventHannie() && lobbyProfile.scene !== 'battle') showScene();
+});
 showScene();saveProfile();let lobbyLast=performance.now();function lobbyFrame(now){const dt=Math.min((now-lobbyLast)/1000,.05);lobbyLast=now;syncOnlineLobby(now);drawLobby(dt);requestAnimationFrame(lobbyFrame);}requestAnimationFrame(lobbyFrame);
 
 </script></html>

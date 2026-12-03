@@ -82,7 +82,7 @@ dialog{width:min(350px,calc(100% - 24px));padding:18px;border:2px solid #ab87c7;
   <div class="inventory-layout">
     <section class="inventory-items"><h3>Items</h3><div class="slots item-slots"><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div><div class="slot"><span aria-label="Tom ruta">—</span></div></div></section>
     <section><h3>Active Weapon</h3><div class="slot equipped"><b aria-hidden="true">⚔</b><span id="gear-weapon">Tree Sword</span></div><h3>Active Shield</h3><div class="slot equipped"><b aria-hidden="true">⬟</b><span id="gear-shield">Wooden Shield</span></div></section>
-    <section id="santa-gear" hidden><h3>Julkalenderns tomteset</h3><div class="slots"><button id="santa-hat" type="button"></button><button id="santa-coat" type="button"></button></div><p>Tomtedräkten ger 20 % skadereduktion och 10 % högre rörelsefart. En fiende som träffar dig blir 30 % långsammare i 3 sekunder.</p></section><section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
+    <section id="santa-gear" hidden><h3>Julkalenderns tomtedräkt</h3><div class="slots"><button id="santa-coat" type="button"></button></div><p>Tomtedräkten ger 20 % skadereduktion och 10 % högre rörelsefart. En fiende som träffar dig blir 30 % långsammare i 3 sekunder.</p></section><section><h3>Active Armor</h3><div class="slots"><div class="slot"><span id="gear-upper">Upper · —</span></div><div class="slot"><span id="gear-lower">Active Pants · —</span></div><div class="slot"><span id="gear-key">Key · —</span></div></div></section>
     <section><h3>Active Potions</h3><div class="slots potion-slots"><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div><div class="slot"><button data-drink>Tom</button><button data-store-potion hidden>Till Items</button></div></div></section>
     <section><h3>Active Gadget</h3><div class="slot" id="gear-gadget">—</div></section>
   </div>
@@ -170,7 +170,6 @@ Object.assign(armorSets,{
   berserker:{one:[20,20,0,0],colors:['#4c253c','#9e4c58','#e3a36e']}
 });
 const catalog = {
-  santaHat:{name:"Tomtemössa",slot:"hat"},
   santaCoat:{name:"Tomtedräkt",slot:"upper",set:"santa",detail:"20 % skadereduktion, 10 % högre rörelsefart och 30 % långsammare fiender i 3 sekunder efter en träff."},
   tree: {"name":"Tree Sword","slot":"weapon","power":5},
   wooden: {"name":"Wooden Shield","slot":"shield","block":0.6,"angle":35},
@@ -579,7 +578,7 @@ function shopNearby() {
     Math.hypot(bloo.x-building.x-building.w/2,bloo.y-building.y-building.h) <= 68);
 }
 function storedItems() {
-  return [...owned.filter(id => id !== 'santaHat' && id !== 'santaCoat' && equipped[catalog[id].slot] !== id), ...storedPotions];
+  return [...owned.filter(id => id !== 'santaCoat' && equipped[catalog[id].slot] !== id), ...storedPotions];
 }
 function bagFull() {
   return storedItems().length >= itemSlots.length;
@@ -934,17 +933,14 @@ claimSlingshot.addEventListener('click', () => {
   if (owned.includes('slingshot')) inventory.querySelector('#gear-gadget button, .item-slots button')?.focus();
 });
 const santaGear = document.querySelector('#santa-gear');
-const santaHat = document.querySelector('#santa-hat');
 const santaCoat = document.querySelector('#santa-coat');
 function grantAdventSanta() {
-  if (owned.includes('santaCoat') && owned.includes('santaHat')) return;
+  if (owned.includes('santaCoat')) return;
   try {
     const advent = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
     if (!advent?.days?.includes(3)) return;
   } catch { return; }
-  if (!owned.includes('santaHat')) owned.push('santaHat');
   if (!owned.includes('santaCoat')) owned.push('santaCoat');
-  equipped.hat = 'santaHat';
   if (!equipped.upper || !bagFull()) equipped.upper = 'santaCoat';
   saveGame();
 }
@@ -955,7 +951,7 @@ window.addEventListener('storage', event => {
     if (inventory.open) renderInventory();
   }
 });
-for (const [button, slot, id] of [[santaHat,'hat','santaHat'],[santaCoat,'upper','santaCoat']]) {
+for (const [button, slot, id] of [[santaCoat,'upper','santaCoat']]) {
   button.addEventListener('click', () => {
     if (!owned.includes(id)) return;
     if (equipped[slot] === id) delete equipped[slot];
@@ -966,7 +962,6 @@ for (const [button, slot, id] of [[santaHat,'hat','santaHat'],[santaCoat,'upper'
 }
 function renderInventory() {
   santaGear.hidden = !owned.includes('santaCoat');
-  santaHat.textContent = equipped.hat === 'santaHat' ? 'Ta av tomtemössan' : 'Sätt på tomtemössan';
   santaCoat.textContent = equipped.upper === 'santaCoat' ? 'Ta av tomtedräkten' : 'Utrusta tomtedräkten';
   santaCoat.disabled = Boolean(equipped.upper && equipped.upper !== 'santaCoat' && bagFull());
   santaCoat.title = santaCoat.disabled ? 'Frigör en plats för rustningen du har på dig.' : '';
@@ -2089,14 +2084,6 @@ function drawBloo() {
     box('#fff2dc',x-11,y+7,22,3);
     box('#2c1c25',x-9,y+5,18,3);
     box('#ffd374',x-2,y+4,4,4);
-  }
-  if (equipped.hat === 'santaHat') {
-    box('#86162d',x-10,y-19,19,6);
-    box('#d62343',x-8,y-23,15,7);
-    box('#ee4c5c',x-3,y-26,12,5);
-    box('#d62343',x+6,y-23,6,6);
-    box('#fff5df',x+9,y-20,5,5);
-    box('#fff5df',x-12,y-17,23,4);
   }
   if (swing || guard) {
     ctx.save();
