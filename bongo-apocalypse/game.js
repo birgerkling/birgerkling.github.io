@@ -1196,7 +1196,7 @@ function createGame() {
     rapidReady = enemyTime + 8;
     uppercutPoseUntil = enemyTime + 0.35;
     effectSound(235);
-    for (const enemy of meleeTargets(1,1)) {
+    for (const enemy of meleeTargets(3,1)) {
       damageBongo(enemy,35);
       if (enemy.hp > 0) pushBongo(enemy,0,true);
     }
