@@ -605,7 +605,6 @@ function createGame() {
   ));
 
   const bongos = [];
-  const entrances = [[0,-249],[249,0],[-249,0],[0,249],[52,-249],[-52,249],[249,52],[-249,-52]];
   const bongoTypes = [
     { name:'Lila', suit:0xa260ca, hair:0x602e83, lips:0xe1a1be, hp:40, speed:3.4, bite:10, size:1, salami:3 },
     { name:'Grön', suit:0x6f984b, hair:0x4c362a, lips:0xd8988e, hp:70, speed:2.1, bite:15, size:1.35, salami:5 },
@@ -814,8 +813,22 @@ function createGame() {
     return true;
   }
 
-  function spawnBongo(typeIndex) {
-    const [x, z] = entrances[spawnIndex++ % entrances.length];
+  function findBongoSpawn() {
+    const startAngle = spawnIndex * 2.399963;
+    for (let attempt = 0; attempt < 72; attempt++) {
+      const angle = startAngle + attempt * 2.399963;
+      const distance = 100 + random() * 20;
+      const x = position.x + Math.cos(angle) * distance;
+      const z = position.z + Math.sin(angle) * distance;
+      if (Math.abs(x) > mapEdge - 1 || Math.abs(z) > mapEdge - 1 || enemyBlocked(x,z)) continue;
+      if (bongos.some(enemy => Math.hypot(enemy.model.position.x-x,enemy.model.position.z-z) < 2)) continue;
+      if (nearestCell(x,z,true) >= 0) return {x,z};
+    }
+    return null;
+  }
+
+  function spawnBongo(typeIndex, {x,z}) {
+    spawnIndex++;
     const type = bongoTypes[typeIndex];
     const { suit, hair, lips } = type;
     const model = new T.Group();
@@ -927,13 +940,14 @@ function createGame() {
       }
       queueWave(wave + 1);
     }
-    if (pending.length && enemyTime >= nextSpawn && bongos.length < (wave === 25 ? 51 : maxBongos)) {
-      spawnBongo(pending.shift());
-      nextSpawn = enemyTime + 0.6;
-    }
     const upstairs = position.y > 2.7 && stairways.find(s =>
       Math.abs(position.x-s.x) < s.w/2 && Math.abs(position.z-s.z) < s.d/2);
     updateRoutes(upstairs ? upstairs.stairX : position.x,upstairs ? upstairs.bottom : position.z);
+    if (pending.length && enemyTime >= nextSpawn && bongos.length < (wave === 25 ? 51 : maxBongos)) {
+      const spawn = findBongoSpawn();
+      if (spawn) spawnBongo(pending.shift(),spawn);
+      nextSpawn = enemyTime + (spawn ? 0.6 : 0.2);
+    }
     for (const enemy of bongos) {
       const p = enemy.model.position;
       if (enemy.slipUntil > enemyTime) continue;
