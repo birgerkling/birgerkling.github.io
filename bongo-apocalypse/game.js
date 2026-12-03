@@ -487,6 +487,8 @@ function createGame() {
   let reloadUntil = 0;
   let medkitFinish = 0;
   const ammoHud = document.querySelector('#ammo-status');
+  const reloadHud = document.querySelector('#reload-hud');
+  const reloadMeter = document.querySelector('#reload-meter');
   const soundSetting = document.querySelector('#sound-setting');
   const graphicsSetting = document.querySelector('#graphics-setting');
   const mouseSetting = document.querySelector('#mouse-setting');
@@ -634,6 +636,8 @@ function createGame() {
   shape(launcher,helmetBrim,0x3e5e70,0,0.08,-1.07,0.15,0.02,0.15).rotation.x = Math.PI/2;
   const reloadBall = shape(torso,body,0xeefdff,0,0,0,0.14,0.14,0.14);
   reloadBall.visible = false;
+  const reloadMagazine = box(torso,0x44464b,0,0,0,0.12,0.25,0.14);
+  reloadMagazine.visible = false;
   const giftModel = new T.Group();
   scene.add(giftModel);
   box(giftModel,0xbb343e,0,0,0,0.44,0.4,0.44);
@@ -1185,6 +1189,8 @@ function createGame() {
     resetBoxingPose();
     clearSoap();
     reloadUntil = medkitFinish = 0;
+    reloadHud.hidden = true;
+    reloadMagazine.visible = false;
     for (const device of devices) device.mesh.removeFromParent();
     devices.length = 0;
     for (const enemy of bongos) enemy.model.removeFromParent();
@@ -1833,14 +1839,6 @@ function createGame() {
     if (tank && (swingUntil - enemyTime > 1.48 || quakeReady - enemyTime > 20.48)) {
       rightArm.rotation.x = Math.sin(Math.max(swingUntil - enemyTime - 1.48, quakeReady - enemyTime - 20.48) / 0.52 * Math.PI) * 1.6;
     }
-    reloadBall.visible = classId === 'santa' && reloadUntil > enemyTime;
-    if (reloadBall.visible) {
-      const phase = ((1-(reloadUntil-enemyTime)/3)*4)%1;
-      const reach = Math.sin(phase*Math.PI);
-      reloadBall.position.set(-0.3+phase*0.68,1.30+reach*0.42,0.42-phase*1.14);
-      leftArm.rotation.x = -1.05+reach*2.35;
-      rightArm.rotation.x += 0.28;
-    }
     if (classId === 'boxer') animateBoxingStrike();
     else if (enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
@@ -1849,6 +1847,35 @@ function createGame() {
     shadow.position.set(position.x, 0.103, position.z);
     shadow.rotation.z = -pig.rotation.y;
     shadow.material.opacity = 0.31 / (1 + position.y);
+  }
+
+  function animateReload() {
+    const reloading = active && reloadUntil > enemyTime;
+    reloadHud.hidden = !reloading;
+    reloadBall.visible = reloading && classId === 'santa';
+    reloadMagazine.visible = reloading && classId !== 'santa';
+    if (!reloading) return;
+
+    const progress = T.MathUtils.clamp(1 - (reloadUntil-enemyTime)/kit.reload,0,1);
+    reloadMeter.value = progress;
+    const lower = Math.min(1,progress/0.18,(1-progress)/0.19);
+    rightArm.rotation.x -= lower*0.56;
+    rightArm.rotation.z = lower*0.22;
+
+    if (classId === 'santa') {
+      const phase = progress*4 % 1;
+      const reach = Math.sin(phase*Math.PI);
+      reloadBall.position.set(-0.3+phase*0.68,1.30+reach*0.42,0.42-phase*1.14);
+      leftArm.rotation.x = -1.05+reach*2.35;
+    } else {
+      const withdraw = T.MathUtils.clamp((progress-0.18)/0.28,0,1);
+      const insert = T.MathUtils.clamp((progress-0.46)/0.34,0,1);
+      const reach = withdraw*(1-insert);
+      reloadMagazine.position.set(0.36-0.33*reach,1.28-0.34*reach,-0.52+0.38*reach);
+      reloadMagazine.rotation.x = 0.28-0.7*reach;
+      reloadMagazine.visible = progress >= 0.13 && progress < 0.84;
+      leftArm.rotation.x = 0.12+lower*(1.12-0.5*reach);
+    }
   }
 
   function updateCamera() {
@@ -1994,6 +2021,7 @@ function createGame() {
     const lobby = !active && (!played || won || playerHealth === 0);
     if (lobby) animateLobby(now);
     else { pig.rotation.z = 0; broom.rotation.z = 0; lobbyTurret.visible = false; rightArm.rotation.y = rightArm.rotation.z = axe.rotation.z = bow.position.y = bow.rotation.x = 0; }
+    animateReload();
     updateCamera();
     renderer.render(scene, camera);
   });
