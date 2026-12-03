@@ -803,9 +803,9 @@ function createGame() {
     }
   }
 
-  function clearPath(x, z, toX, toZ) {
+  function clearPath(x, z, toX, toZ, maxDistance = 12) {
     const length = Math.hypot(toX - x, toZ - z);
-    if (length > 12) return false;
+    if (length > maxDistance) return false;
     const steps = Math.max(1, Math.ceil(length / 0.45));
     for (let i = 1; i <= steps; i++) {
       if (enemyBlocked(T.MathUtils.lerp(x, toX, i / steps), T.MathUtils.lerp(z, toZ, i / steps))) return false;
@@ -874,7 +874,7 @@ function createGame() {
     for (const other of bongos) {
       if (other === enemy || Math.abs(other.model.position.y - p.y) > 1.2) continue;
       const q = other.model.position;
-      const spacing = 0.88 * (enemy.type.size + other.type.size);
+      const spacing = 1.45 * (enemy.type.size + other.type.size);
       let dx = p.x - q.x, dz = p.z - q.z;
       let gap = Math.hypot(dx,dz);
       if (gap >= spacing) continue;
@@ -890,8 +890,8 @@ function createGame() {
       z += awayZ * weight;
       if (awayX * forwardX + awayZ * forwardZ < -0.5) {
         const side = Math.sin(enemy.flank) < 0 ? -1 : 1;
-        x += forwardZ * side * weight * 0.8;
-        z -= forwardX * side * weight * 0.8;
+        x += forwardZ * side * weight * 1.12;
+        z -= forwardX * side * weight * 1.12;
       }
     }
     return {x,z};
@@ -987,16 +987,19 @@ function createGame() {
       if (climbing && Math.abs(p.x-upstairs.stairX)<0.55 && Math.abs(p.z-upstairs.bottom)<0.65) enemy.stairs=upstairs;
       let toX = climbing ? upstairs.stairX : position.x;
       let toZ = climbing ? (enemy.stairs ? upstairs.top : upstairs.bottom) : position.z;
-      const direct = clearPath(p.x, p.z, toX, toZ);
-      if (!climbing && direct && gap < 11 && gap > reach - 0.5 && !enemy.routeRetry) {
-        const ring = reach - 0.33;
+      const direct = clearPath(p.x, p.z, toX, toZ, climbing ? 12 : 34);
+      let flanking = false;
+      if (!climbing && gap < 31 && gap > reach - 0.5 && !enemy.routeRetry) {
+        const ring = Math.max(reach - 0.33,Math.min(11,gap * 0.44));
         const flankX = position.x + Math.cos(enemy.flank) * ring;
         const flankZ = position.z + Math.sin(enemy.flank) * ring;
-        if (clearPath(p.x,p.z,flankX,flankZ)) {
+        if (clearPath(p.x,p.z,flankX,flankZ,38)) {
           toX = flankX;
           toZ = flankZ;
+          flanking = true;
         }
-      } else if (!direct) {
+      }
+      if (!direct && !flanking) {
         const cell = nearestCell(p.x, p.z, true);
         if (cell < 0) continue;
         let next = cell;
