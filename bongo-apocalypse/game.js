@@ -344,7 +344,7 @@ function createGame() {
     previousPadButtons = down;
     if (!active) {
       if (!classPicker.disabled && (next || prev)) {
-        const options = Array.from(classPicker.options);
+        const options = Array.from(classPicker.options).filter(option => !option.hidden);
         const index = Math.max(0,options.findIndex(option => option.value === classPicker.value));
         classPicker.value = options[(index + (next ? 1 : -1) + options.length) % options.length].value;
         showSelection();
@@ -664,6 +664,12 @@ function createGame() {
   }
   function showSelection() {
     syncSantaGift();
+    const santaOption = Array.from(classPicker.options ?? []).find(option => option.value === 'santa');
+    if (santaOption) {
+      santaOption.hidden = !progress.santa;
+      santaOption.disabled = !progress.santa;
+    }
+    if (classPicker.value === 'santa' && !progress.santa) classPicker.value = 'soldier';
     const id = classPicker.value;
     const candidate = classes[id];
     selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon +
