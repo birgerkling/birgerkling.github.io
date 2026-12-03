@@ -37,6 +37,7 @@ function createGame() {
   const materials = new Map();
   const cube = new T.BoxGeometry();
   const obstacles = [];
+  const stairways = [];
   const mapEdge = 250;
   let seed = 219733;
   const random = () => {
@@ -108,6 +109,7 @@ function createGame() {
     segment(x,front,entrance,t,roof,2.7);
     box(scene,0x625e51,x,0.054,z,w,0.085,d);
     if (floors === 2) {
+      stairways.push({x,z,w,d, stairX:x+w/2-1.28, bottom:front-1.13, top:front-7.89});
       segment(x-1.2,z,w-2.4,d,3.2,2.94);
       for (let stair = 0; stair < 13; stair++) {
         const top = (stair+1)*3.2/13;
@@ -681,12 +683,13 @@ function createGame() {
   const regenInterval = 5;
   const maxBongos = 40;
   const enemyRadius = 0.49;
-  const navSize = 101;
+  const navSize = 251;
   const navOrigin = -250;
-  const navStep = 5;
+  const navStep = 2;
   const walkable = new Uint8Array(navSize * navSize);
   const distances = new Int16Array(walkable.length);
-  const queue = new Int16Array(walkable.length);
+  const queue = new Int32Array(walkable.length);
+  const links = new Uint8Array(walkable.length);
   const playerHud = document.querySelector('#player-health');
   const waveHud = document.querySelector('#bongo-wave');
   const waveMeter = document.querySelector('#wave-meter');
@@ -738,6 +741,12 @@ function createGame() {
   for (let cell = 0; cell < walkable.length; cell++) {
     walkable[cell] = Number(!enemyBlocked(navX(cell), navZ(cell)));
   }
+  for (let cell = 0; cell < walkable.length; cell++) {
+    if (!walkable[cell]) continue;
+    neighbors(cell).forEach((next,index) => {
+      if (walkable[next] && clearPath(navX(cell),navZ(cell),navX(next),navZ(next))) links[cell] |= 1 << index;
+    });
+  }
 
   function nearestCell(x, z, reachable = false) {
     const col = T.MathUtils.clamp(Math.round((x - navOrigin) / navStep), 0, navSize - 1);
@@ -749,7 +758,7 @@ function createGame() {
         const cell = r * navSize + c;
         if (!walkable[cell] || (reachable && distances[cell] < 0)) continue;
         const distance = (navX(cell) - x) ** 2 + (navZ(cell) - z) ** 2;
-        if (distance >= best) continue;
+        if (distance >= best || !clearPath(x,z,navX(cell),navZ(cell))) continue;
         best = distance;
         nearest = cell;
       }
@@ -765,8 +774,8 @@ function createGame() {
     ];
   }
 
-  function updateRoutes() {
-    const goal = nearestCell(position.x, position.z);
+  function updateRoutes(x, z) {
+    const goal = nearestCell(x, z);
     if (goal === goalCell) return;
     goalCell = goal;
     distances.fill(-1);
@@ -775,11 +784,14 @@ function createGame() {
     let tail = 1;
     queue[0] = goal;
     distances[goal] = 0;
+    const hasWalls = devices.some(item => item.kind === 'wall' && item.hp > 0);
     while (head < tail) {
       const cell = queue[head++];
-      for (const next of neighbors(cell)) {
-        if (!walkable[next] || distances[next] !== -1) continue;
-        if (enemyBlocked((navX(cell) + navX(next)) / 2, (navZ(cell) + navZ(next)) / 2)) continue;
+      const adjacent = neighbors(cell);
+      for (let index = 0; index < adjacent.length; index++) {
+        const next = adjacent[index];
+        if (!(links[cell] & (1 << index)) || distances[next] !== -1) continue;
+        if (hasWalls && !clearPath(navX(cell),navZ(cell),navX(next),navZ(next))) continue;
         distances[next] = distances[cell] + 1;
         queue[tail++] = next;
       }
@@ -913,7 +925,9 @@ function createGame() {
       spawnBongo(pending.shift());
       nextSpawn = enemyTime + 0.6;
     }
-    updateRoutes();
+    const upstairs = position.y > 2.7 && stairways.find(s =>
+      Math.abs(position.x-s.x) < s.w/2 && Math.abs(position.z-s.z) < s.d/2);
+    updateRoutes(upstairs ? upstairs.stairX : position.x,upstairs ? upstairs.bottom : position.z);
     for (const enemy of bongos) {
       const p = enemy.model.position;
       if (enemy.slipUntil > enemyTime) continue;
@@ -937,6 +951,10 @@ function createGame() {
         }
         continue;
       }
+      if (enemy.stairs && enemy.stairs !== upstairs) {
+        p.y = 0;
+        enemy.stairs = null;
+      }
       const structure = devices.find(item => item.hp > 0 && Math.hypot(p.x - item.x, p.z - item.z) < 1.8 || item.kind === 'wall' && item.hp > 0 && wallHit(item,p.x,p.z,1.3));
       if (structure && enemyTime >= (enemy.structureAttack ?? 0)) {
         structure.hp -= enemy.type.bite;
@@ -945,10 +963,12 @@ function createGame() {
       if (structure?.kind === 'wall' && structure.hp > 0) continue;
       const gap = Math.hypot(position.x - p.x, position.z - p.z);
       const reach = 1.65 + (enemy.type.size - 1) * 0.65;
-      let toX = position.x;
-      let toZ = position.z;
+      const climbing = upstairs && p.y < 3.17;
+      if (climbing && Math.abs(p.x-upstairs.stairX)<0.55 && Math.abs(p.z-upstairs.bottom)<0.65) enemy.stairs=upstairs;
+      let toX = climbing ? upstairs.stairX : position.x;
+      let toZ = climbing ? (enemy.stairs ? upstairs.top : upstairs.bottom) : position.z;
       const direct = clearPath(p.x, p.z, toX, toZ);
-      if (direct && gap < 11 && gap > reach - 0.5) {
+      if (!climbing && direct && gap < 11 && gap > reach - 0.5 && !enemy.routeRetry) {
         const ring = reach - 0.33;
         const flankX = position.x + Math.cos(enemy.flank) * ring;
         const flankZ = position.z + Math.sin(enemy.flank) * ring;
@@ -969,10 +989,10 @@ function createGame() {
       const dx = toX - p.x;
       const dz = toZ - p.z;
       const distance = Math.hypot(dx, dz);
-      const canAdvance = (!direct || gap > reach - 0.5) && distance > 0.035;
+      const canAdvance = (climbing || !direct || gap > reach - 0.5) && distance > 0.035;
       const forwardX = canAdvance ? dx / distance : 0;
       const forwardZ = canAdvance ? dz / distance : 0;
-      const separation = crowdOffset(enemy,forwardX,forwardZ);
+      const separation = enemy.routeRetry || enemy.stairs && climbing ? {x:0,z:0} : crowdOffset(enemy,forwardX,forwardZ);
       const moveX = forwardX + separation.x * 1.35;
       const moveZ = forwardZ + separation.z * 1.35;
       const steeringLength = Math.hypot(moveX,moveZ);
@@ -981,7 +1001,7 @@ function createGame() {
       if (steeringLength > 0.05) {
         const hop = enemy.typeIndex === 4 ? Math.max(0, Math.sin(enemyTime * 2 + enemy.model.id) - 0.66) : 0;
         enemy.center.position.y = hop;
-        const step = enemy.speed * (1 + hop) * dt;
+        const step = canAdvance ? Math.min(enemy.speed * (1 + hop) * dt,distance) : enemy.speed * dt;
         const norm = Math.max(1,steeringLength);
         const x = T.MathUtils.clamp(p.x + moveX / norm * step,-mapEdge,mapEdge);
         const z = T.MathUtils.clamp(p.z + moveZ / norm * step,-mapEdge,mapEdge);
@@ -991,9 +1011,19 @@ function createGame() {
         if (canAdvance && p.x === oldX && p.z === oldZ) {
           const nextX = p.x + forwardX * Math.min(step,distance);
           const nextZ = p.z + forwardZ * Math.min(step,distance);
-          if (!enemyBlocked(nextX,nextZ)) p.set(nextX,0,nextZ);
+          if (!enemyBlocked(nextX,nextZ)) { p.x=nextX; p.z=nextZ; }
         }
-        enemy.stride += Math.hypot(p.x-oldX,p.z-oldZ) * 5.7;
+        const moved = Math.hypot(p.x-oldX,p.z-oldZ);
+        enemy.stride += moved * 5.7;
+        if (canAdvance) {
+          enemy.stuckFor = moved < step * 0.25 ? (enemy.stuckFor ?? 0) + dt : 0;
+          if (enemy.stuckFor > 0.45) enemy.routeRetry = 0.9;
+          else enemy.routeRetry = Math.max(0,(enemy.routeRetry ?? 0)-dt);
+        }
+        if (climbing && enemy.stairs) {
+          p.y = 3.2*T.MathUtils.clamp((upstairs.bottom-p.z)/(upstairs.bottom-upstairs.top),0,1);
+          if (p.y > 3.17) p.y = 3.2;
+        }
       }
       const gait = gap > 1.05 ? Math.sin(enemy.stride) * 0.63 : 0;
       for (const { leg, arm, side } of enemy.limbs) {
@@ -1002,7 +1032,7 @@ function createGame() {
       }
       if (enemy.typeIndex !== 4) enemy.center.position.y = Math.abs(gait) * 0.1;
       const roar = enemy.typeIndex === 5 && gap <= 26 && enemyTime >= enemy.roarAt;
-      if (roar || (direct && gap < reach && position.y < 1.25 && enemyTime >= nextAttack)) {
+      if (roar || (!climbing && direct && gap < reach && Math.abs(position.y-p.y) < 1.25 && enemyTime >= nextAttack)) {
         if (roar) { enemy.roarAt = enemyTime + 8; showBlast(p.x, p.z, 26, 0xeeecff); }
         nextAttack = enemyTime + 0.85;
         if (enemyTime < dodgeUntil) continue;
