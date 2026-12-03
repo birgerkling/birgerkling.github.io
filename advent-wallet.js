@@ -4,7 +4,7 @@ globalThis.burgerAdvent = (() => {
   const date = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit'
   });
-  const reward = day => day >= 2 && day <= 4 ? 0 : day === 1 ? 3 : 1;
+  const reward = day => day >= 2 && day <= 5 ? 0 : day === 1 ? 3 : 1;
   function today(now = new Date()) {
     const parts = Object.fromEntries(date.formatToParts(now).map(({ type, value }) => [type, Number(value)]));
     return parts.year === 2026 && parts.month === 12 && parts.day <= 24 ? parts.day : 0;
@@ -46,3 +46,4 @@ globalThis.burgerAdvent = (() => {
   }
   return { today, reward, remaining, claim, spend, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
 })();
+

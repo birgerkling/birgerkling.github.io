@@ -303,6 +303,7 @@ function createGame() {
   const abilityTwo = document.querySelector('#ability-two');
   const classes = {
     soldier:{label:'Soldier', hp:100, speed:5, weapon:'Handgun', damage:10, rate:2, capacity:12, reload:1.5, range:25, abilities:['Rapid Fire','Grenade']},
+    santa:{label:'Santa',hp:125,speed:3,weapon:'Snowball Launcher',damage:30,rate:1/0.75,capacity:4,reload:3,range:25,abilities:['Explosive Gift','Reindeer Rush']},
     boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:10,rate:1.5,range:2,cost:300,abilities:['Uppercut','Dodge']},
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
@@ -447,6 +448,46 @@ function createGame() {
   let leftPunch = false;
   let soap = null;
 
+  const santaGear = outfit('santa',0xb42b32,0x392740);
+  shape(santaGear,helmetBrim,0xffeee0,0,2.045,-0.10,0.46,0.11,0.43);
+  const santaHat = shape(santaGear,ear,0xc93232,0.07,2.27,-0.09,0.42,0.50,0.39);
+  santaHat.rotation.z = -0.27;
+  shape(santaGear,body,0xfff3e8,0.17,2.53,-0.09,0.11,0.11,0.11);
+  box(santaGear,0xffeee0,0,1.18,-0.30,0.095,0.45,0.07);
+  box(santaGear,0xf3c863,0,0.91,-0.26,0.18,0.14,0.08);
+  shape(santaGear,body,0x754533,0,1.23,0.40,0.44,0.52,0.28);
+  box(santaGear,0xc19261,0,1.60,0.48,0.19,0.08,0.11);
+  const launcher = new T.Group();
+  rightArm.add(launcher);
+  shape(launcher,helmetBrim,0x6a9fbe,0,0.08,-0.68,0.20,0.64,0.20).rotation.x = Math.PI/2;
+  shape(launcher,helmetBrim,0xeafaff,0,0.08,-1.02,0.23,0.09,0.23).rotation.x = Math.PI/2;
+  shape(launcher,helmetBrim,0x3e5e70,0,0.08,-1.07,0.15,0.02,0.15).rotation.x = Math.PI/2;
+  const reloadBall = shape(torso,body,0xeefdff,0,0,0,0.14,0.14,0.14);
+  reloadBall.visible = false;
+  const giftModel = new T.Group();
+  scene.add(giftModel);
+  box(giftModel,0xbb343e,0,0,0,0.44,0.4,0.44);
+  box(giftModel,0xffd770,0,0,0,0.105,0.415,0.445);
+  box(giftModel,0xffd770,0,0,0,0.445,0.415,0.105);
+  giftModel.visible = false;
+  const snowball = shape(scene,body,0xeefdff,0,0,0,0.13,0.13,0.13);
+  snowball.visible = false;
+  const reindeer = new T.Group();
+  scene.add(reindeer);
+  shape(reindeer,body,0xaa724c,0,0.62,0,0.36,0.28,0.54);
+  shape(reindeer,body,0x9c6846,0,0.88,-0.46,0.22,0.31,0.22);
+  shape(reindeer,body,0xbe302f,0,0.83,-0.69,0.09,0.08,0.09);
+  const deerLegs = [];
+  for (const sign of [-1,1]) {
+    box(reindeer,0x73543d,sign*0.15,1.24,-0.44,0.065,0.42,0.06).rotation.z = -sign*0.32;
+    box(reindeer,0x73543d,sign*0.20,1.31,-0.44,0.16,0.055,0.06);
+    for (const z of [-0.31,0.30]) deerLegs.push(box(reindeer,0x8c593e,sign*0.21,0.32,z,0.075,0.48,0.08));
+  }
+  reindeer.visible = false;
+  let gift = null;
+  let rush = null;
+  let snowTrail = null;
+
   function showClassGear(id) {
     for (const [key, group] of Object.entries(outfits)) group.visible = key === id;
     handgun.visible = id === 'soldier';
@@ -455,6 +496,7 @@ function createGame() {
     rifle.visible = id === 'engineer';
     glove.visible = offGlove.visible = id === 'boxer';
     broom.visible = id === 'janitor';
+    launcher.visible = id === 'santa';
   }
   let medkitReady = 0;
   let quakeReady = 0;
@@ -495,7 +537,7 @@ function createGame() {
   ];
   const milestones = {5:25,10:50,15:75,20:100,25:250};
   const progressKey = 'burgerblox:bongo-progress:v1';
-  const progress = { salami:0, kills:0, matches:0, bestWave:0, boxer:false, janitor:false, tank:false, trapper:false, engineer:false };
+  const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, engineer:false };
   try { Object.assign(progress, JSON.parse(localStorage.getItem(progressKey))); } catch {}
   const salamiHud = document.querySelector('#salami-status');
   const progressHud = document.querySelector('#progress-status');
@@ -520,17 +562,35 @@ function createGame() {
     showSelection();
   });
   const selectedHud = document.querySelector('#selection-status');
+  const decemberDate = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',month:'numeric',day:'numeric'});
+  function santaSeason(now = new Date()) {
+    const parts = Object.fromEntries(decemberDate.formatToParts(now).map(part => [part.type,Number(part.value)]));
+    return parts.month === 12 && parts.day <= 25;
+  }
+  function syncSantaGift() {
+    if (progress.santa) return;
+    try {
+      const calendar = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
+      if (calendar?.days?.includes(5)) { progress.santa = true; saveProgress(); }
+    } catch {}
+  }
+  function canPlayClass(id) {
+    return id === 'soldier' || Boolean(progress[id]) && (id !== 'santa' || santaSeason());
+  }
   function showSelection() {
+    syncSantaGift();
     const id = classPicker.value;
     const candidate = classes[id];
     selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon +
-      (id !== 'soldier' && !progress[id] ? ' · Låst' : '');
+      (!canPlayClass(id) ? id === 'santa' ? (progress.santa ? ' · Spelbar 1–25 december' : ' · Lucka 5') : ' · Låst' : '');
     if (!active && (!played || won || playerHealth === 0)) {
       showClassGear(id);
     }
-    start.disabled = (!played || won || playerHealth === 0) && id !== 'soldier' && !progress[id];
+    start.disabled = (!played || won || playerHealth === 0) && !canPlayClass(id);
   }
   classPicker.addEventListener('change', showSelection);
+  window.addEventListener('pageshow', showSelection);
+  window.addEventListener('storage', event => { if (event.key === 'burgerblox:advent:2026') showSelection(); });
   saveProgress();
   let pending = [];
   let won = false;
@@ -832,7 +892,7 @@ function createGame() {
   }
 
   function resetRound() {
-    classId = classPicker.value === 'soldier' || progress[classPicker.value] ? classPicker.value : 'soldier';
+    classId = canPlayClass(classPicker.value) ? classPicker.value : 'soldier';
     kit = classes[classId];
     tank = classId === 'tank';
     won = false;
@@ -844,6 +904,9 @@ function createGame() {
     abilityTwo.textContent = kit.abilities[1];
     showClassGear(classId);
     rounds = kit.capacity ?? 0;
+    gift = rush = snowTrail = null;
+    giftModel.visible = snowball.visible = reloadBall.visible = false;
+    reindeer.visible = false;
     dodgeUntil = meleePoseUntil = uppercutPoseUntil = 0;
     leftPunch = false;
     resetBoxingPose();
@@ -1119,6 +1182,83 @@ function createGame() {
     blastUntil = enemyTime + 0.48;
   }
 
+  function explosiveGift() {
+    rapidReady = enemyTime + 22;
+    gift = { from: position.clone(), to: position.clone(), until: enemyTime + 0.5 };
+    gift.to.x = T.MathUtils.clamp(gift.to.x - Math.sin(yaw)*15,-mapEdge,mapEdge);
+    gift.to.z = T.MathUtils.clamp(gift.to.z - Math.cos(yaw)*15,-mapEdge,mapEdge);
+    gift.to.y = 0.22;
+    gift.from.y += 1.4;
+    giftModel.position.copy(gift.from);
+    giftModel.visible = true;
+  }
+
+  function areaDamage(at, radius, damage, except = null) {
+    for (const enemy of [...bongos]) {
+      if (enemy === except) continue;
+      const p = enemy.model.position;
+      if (Math.hypot(p.x-at.x,p.z-at.z)<=radius && Math.abs(p.y-at.y)<3) damageBongo(enemy,damage);
+    }
+  }
+
+  function reindeerRush() {
+    grenadeReady = enemyTime + 18;
+    rush = {dx:-Math.sin(yaw), dz:-Math.cos(yaw), left:50, hit:new Set()};
+    velocity.set(0,0);
+    effectSound(180,0.27);
+  }
+
+  function advanceRush(dt) {
+    if (!rush) return;
+    const run = rush;
+    const distance = Math.min(run.left,40*dt);
+    const originX = position.x, originZ = position.z;
+    let travelled = 0;
+    while (travelled < distance) {
+      const step = Math.min(0.15,distance-travelled);
+      const x = position.x + run.dx*step, z = position.z + run.dz*step;
+      if (Math.abs(x)>mapEdge || Math.abs(z)>mapEdge || blocked(x,z)) { rush=null; break; }
+      position.x=x;position.z=z;travelled+=step;
+    }
+    for (const enemy of [...bongos]) {
+      if (run.hit.has(enemy)) continue;
+      const p = enemy.model.position;
+      const dx=p.x-originX,dz=p.z-originZ;
+      const along=dx*run.dx+dz*run.dz;
+      if (along<0 || along>travelled || Math.abs(dx*run.dz-dz*run.dx)>1.5 || Math.abs(p.y-position.y)>1.6) continue;
+      run.hit.add(enemy);
+      damageBongo(enemy,40);
+      if (enemy.hp>0) enemy.impact={x:run.dx*4/0.24,z:run.dz*4/0.24,time:0.24,airborne:p.y>0,vertical:0};
+    }
+    run.left-=travelled;
+    if (run.left<1e-6) rush=null;
+  }
+
+  function updateSantaEffects() {
+    reindeer.visible = Boolean(rush);
+    if (rush) {
+      reindeer.position.set(position.x + rush.dx * 1.65,position.y,position.z + rush.dz * 1.65);
+      reindeer.rotation.y = Math.atan2(-rush.dx,-rush.dz);
+      deerLegs.forEach((leg,index) => { leg.rotation.x=Math.sin(enemyTime*30)*0.63*(index%2 ? 1 : -1); });
+    }
+    if (gift) {
+      const t=T.MathUtils.clamp(1-(gift.until-enemyTime)/0.5,0,1);
+      giftModel.position.lerpVectors(gift.from,gift.to,t);
+      giftModel.position.y+=5*t*(1-t);
+      giftModel.rotation.set(t*9,0,t*6);
+      if (t===1) {
+        areaDamage(gift.to,5,65);
+        showBlast(gift.to.x,gift.to.z,5,0xff7289);
+        gift=null;giftModel.visible=false;
+      }
+    }
+    if (snowTrail) {
+      const t=T.MathUtils.clamp(1-(snowTrail.until-enemyTime)/0.17,0,1);
+      snowball.position.lerpVectors(snowTrail.from,snowTrail.to,t);
+      if (t===1) { snowTrail=null; snowball.visible=false; }
+    }
+  }
+
   function throwGrenade() {
     grenadeReady = enemyTime + 20;
     grenade = { started: enemyTime, x: position.x, z: position.z, height: position.y + 1.5,
@@ -1142,6 +1282,7 @@ function createGame() {
       else shoot();
     }
     updateSoap();
+    updateSantaEffects();
     ammoHud.textContent = kit.capacity ? (reloadUntil ? 'Laddar om…' : rounds + ' / ' + kit.capacity + ' skott') : '';
     updateDevices();
     const firstReady = tank ? medkitReady : rapidReady;
@@ -1199,7 +1340,23 @@ function createGame() {
         distance = contact.distance;
       }
     }
-    if (distance === Infinity || shotRay.ray.at(distance, impact).distanceTo(position) > kit.range || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
+    if (classId === 'santa') {
+      let surfaceDistance = Infinity;
+      for (const bound of bounds) {
+        if (shotRay.ray.intersectBox(bound, impact)) surfaceDistance = Math.min(surfaceDistance,impact.distanceTo(shotRay.ray.origin));
+      }
+      const flight = Math.min(shotRay.far,distance,surfaceDistance);
+      const point = shotRay.ray.at(flight,new T.Vector3());
+      const from = position.clone();from.y+=1.55;
+      if (point.distanceTo(position)>kit.range) point.sub(from).setLength(kit.range).add(from);
+      snowTrail = {from,to:point,until:enemyTime+0.17};
+      snowball.position.copy(from);snowball.visible=true;
+      if (Math.min(distance,surfaceDistance)!==Infinity && shotRay.ray.at(Math.min(distance,surfaceDistance),impact).distanceTo(position)<=kit.range) {
+        if (distance<=surfaceDistance && struck) damageBongo(struck,30);
+        areaDamage(point,1,15,distance<=surfaceDistance ? struck : null);
+        if (surfaceDistance<=distance || struck) return;
+      } else return;
+    } else if (distance === Infinity || shotRay.ray.at(distance, impact).distanceTo(position) > kit.range || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
       impact.distanceTo(shotRay.ray.origin) < distance)) return;
     if (struck) {
       damageBongo(struck, kit.damage);
@@ -1242,7 +1399,7 @@ function createGame() {
 
   start.addEventListener('click', () => {
     if (!played || playerHealth === 0 || won) {
-      if (classPicker.value !== "soldier" && !progress[classPicker.value]) return;
+      if (!canPlayClass(classPicker.value)) { showSelection(); return; }
       resetRound();
     }
     try {
@@ -1311,6 +1468,7 @@ function createGame() {
           rapidReady = enemyTime + 15;
         } else if (classId === 'boxer' && enemyTime >= rapidReady) uppercut();
         else if (classId === 'janitor' && enemyTime >= rapidReady) sweep();
+        else if (classId === 'santa' && enemyTime >= rapidReady) explosiveGift();
         else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
           rapidReady = enemyTime + 5;
         } else if (classId === 'engineer' && enemyTime >= rapidReady && placeDevice('turret')) {
@@ -1322,6 +1480,7 @@ function createGame() {
         else if (classId === 'soldier' && enemyTime >= grenadeReady) throwGrenade();
         else if (classId === 'boxer' && enemyTime >= grenadeReady) dodge();
         else if (classId === 'janitor' && enemyTime >= grenadeReady) placeSoap();
+        else if (classId === 'santa' && enemyTime >= grenadeReady) reindeerRush();
         else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + 10;
         else if (classId === 'engineer' && enemyTime >= grenadeReady && placeDevice('wall')) grenadeReady = enemyTime + 10;
       }
@@ -1348,7 +1507,7 @@ function createGame() {
   function advance(dt) {
     const sideways = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
-    const speed = kit.speed * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
+    const speed = (rush ? 0 : kit.speed) * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
     const vx = (sideways * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
     const vz = (-sideways * Math.sin(yaw) - forward * Math.cos(yaw)) * speed;
     const smoothing = 1 - Math.exp(-dt * 17);
@@ -1363,8 +1522,11 @@ function createGame() {
     const z = T.MathUtils.clamp(position.z + velocity.y * dt, -mapEdge, mapEdge);
     const oldX = position.x;
     const oldZ = position.z;
-    if (!blocked(x, position.z)) position.x = x;
-    if (!blocked(position.x, z)) position.z = z;
+    advanceRush(dt);
+    if (position.x === oldX && position.z === oldZ) {
+      if (!blocked(x, position.z)) position.x = x;
+      if (!blocked(position.x, z)) position.z = z;
+    }
     vertical -= 14 * dt;
     let floor = 0;
     for (const obstacle of nearbyObstacles(position.x,position.z)) {
@@ -1394,6 +1556,14 @@ function createGame() {
     rightArm.rotation.x = (slope - 0.39) * 0.9 + (flash.visible ? 0.12 : 0);
     if (tank && (swingUntil - enemyTime > 1.48 || quakeReady - enemyTime > 20.48)) {
       rightArm.rotation.x = Math.sin(Math.max(swingUntil - enemyTime - 1.48, quakeReady - enemyTime - 20.48) / 0.52 * Math.PI) * 1.6;
+    }
+    reloadBall.visible = classId === 'santa' && reloadUntil > enemyTime;
+    if (reloadBall.visible) {
+      const phase = ((1-(reloadUntil-enemyTime)/3)*4)%1;
+      const reach = Math.sin(phase*Math.PI);
+      reloadBall.position.set(-0.3+phase*0.68,1.30+reach*0.42,0.42-phase*1.14);
+      leftArm.rotation.x = -1.05+reach*2.35;
+      rightArm.rotation.x += 0.28;
     }
     if (classId === 'boxer') animateBoxingStrike();
     else if (enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
@@ -1462,6 +1632,7 @@ function createGame() {
   lobbyTurret.visible = false;
   function animateLobby(time) {
     resetBoxingPose();
+    reloadBall.visible=false;
     const phase = (time / 1000) % 10;
     const id = classPicker.value;
     const demo = phase < 3.2;
@@ -1542,5 +1713,6 @@ function createGame() {
     renderer.render(scene, camera);
   });
 }
+
 
 
