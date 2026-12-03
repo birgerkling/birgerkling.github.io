@@ -22,9 +22,11 @@ defenderSelect.addEventListener('change', () => { claimButton.disabled = selecte
 
 function showReward(day) {
   selectedDay = day;
+  document.querySelector("#advent-jacket-art").hidden = day !== 3;
+  document.querySelector("#advent-gem").hidden = day === 3;
   const gifts = {
     2: ['50 Purple Shards','Snackdown','./snackdown/'],
-    3: ['Santas Jacket (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=santas-jacket'],
+    3: ['Santas Jacket (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=jacket-art'],
     4: ['Välj Hannie eller Jeff','Garden Defence','./garden-defence.html?gift=legendary']
   };
   const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','door.exe','./door.exe.html'];
