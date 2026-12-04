@@ -167,7 +167,6 @@ function createGame() {
       box(car, 0x988665, side * 0.52, 0.62, -1.60, 0.34, 0.14, 0.06);
     }
     solid(x, z, across ? 3.4 : 1.78, across ? 1.78 : 3.4, 1.16);
-    obstacles.at(-1).car = true;
   }
 
   wreck(-2.2, -73.5, 0x8b503a);
@@ -843,7 +842,7 @@ function createGame() {
     });
   }
 
-  function nearestCell(x, z, reachable = false) {
+  function nearestCell(x, z, reachable = false, skipApproachCheck = false) {
     const col = T.MathUtils.clamp(Math.round((x - navOrigin) / navStep), 0, navSize - 1);
     const row = T.MathUtils.clamp(Math.round((z - navOrigin) / navStep), 0, navSize - 1);
     let nearest = -1;
@@ -853,7 +852,7 @@ function createGame() {
         const cell = r * navSize + c;
         if (!walkable[cell] || (reachable && distances[cell] < 0)) continue;
         const distance = (navX(cell) - x) ** 2 + (navZ(cell) - z) ** 2;
-        if (distance >= best || !clearPath(x,z,navX(cell),navZ(cell))) continue;
+        if (distance >= best || (!skipApproachCheck && !clearPath(x,z,navX(cell),navZ(cell)))) continue;
         best = distance;
         nearest = cell;
       }
@@ -872,6 +871,10 @@ function createGame() {
   function updateRoutes(x, z, approaches = []) {
     const goals = approaches.length ? [...new Set(approaches.map(p => nearestCell(p.x,p.z)))].filter(cell => cell >= 0)
       : [nearestCell(x,z)].filter(cell => cell >= 0);
+    if (!goals.length && enemyBlocked(x,z)) {
+      const perimeter = nearestCell(x,z,false,true);
+      if (perimeter >= 0) goals.push(perimeter);
+    }
     const goal = goals.join(',');
     if (goal === goalCell) return;
     goalCell = goal;
@@ -906,13 +909,15 @@ function createGame() {
     return true;
   }
 
-  function carApproaches(car) {
-    if (!car) return [];
-    const x = T.MathUtils.clamp(position.x,car.left,car.right);
-    const z = T.MathUtils.clamp(position.z,car.near,car.far);
+  function surfaceApproaches(surface) {
+    if (!surface) return [];
+    const x = T.MathUtils.clamp(position.x,surface.left,surface.right);
+    const z = T.MathUtils.clamp(position.z,surface.near,surface.far);
     const margin = enemyRadius + 0.045;
-    return [{x:car.left-margin,z},{x:car.right+margin,z},{x,z:car.near-margin},{x,z:car.far+margin}]
-      .filter(p => !enemyBlocked(p.x,p.z) && Math.hypot(p.x-position.x,p.z-position.z) < 1.7);
+    const approaches = [{x:surface.left-margin,z},{x:surface.right+margin,z},
+      {x,z:surface.near-margin},{x,z:surface.far+margin}].filter(p => !enemyBlocked(p.x,p.z));
+    const close = approaches.filter(p => Math.hypot(p.x-position.x,p.z-position.z) < 1.65);
+    return close.length ? close : approaches;
   }
 
   function findBongoSpawn() {
@@ -1042,11 +1047,14 @@ function createGame() {
       }
       queueWave(wave + 1);
     }
-    const upstairs = position.y > 2.7 && stairways.find(s =>
+    const upstairs = position.y > 2.7 && position.y < 4.65 && stairways.find(s =>
       Math.abs(position.x-s.x) < s.w/2 && Math.abs(position.z-s.z) < s.d/2);
-    const car = !upstairs && nearbyObstacles(position.x,position.z).find(o =>
-      o.car && position.y >= o.height - 0.03 && overlaps(position.x,position.z,o));
-    const approaches = carApproaches(car);
+    const surface = !upstairs && nearbyObstacles(position.x,position.z).reduce((support,o) => {
+      if (o.height <= position.y + 0.03 && overlaps(position.x,position.z,o) &&
+          (!support || o.height > support.height)) return o;
+      return support;
+    },null);
+    const approaches = surfaceApproaches(surface);
     updateRoutes(upstairs ? upstairs.stairX : position.x,upstairs ? upstairs.bottom : position.z,approaches);
     if (pending.length && enemyTime >= nextSpawn && bongos.length < (wave === 25 ? 51 : maxBongos)) {
       const spawn = findBongoSpawn();
@@ -1092,21 +1100,21 @@ function createGame() {
       if (climbing && Math.abs(p.x-upstairs.stairX)<0.55 && Math.abs(p.z-upstairs.bottom)<0.65) enemy.stairs=upstairs;
       let toX = climbing ? upstairs.stairX : position.x;
       let toZ = climbing ? (enemy.stairs ? upstairs.top : upstairs.bottom) : position.z;
-      let carTarget = null;
-      if (car) {
+      let surfaceTarget = null;
+      if (surface) {
         let nearest = Infinity;
         for (const approach of approaches) {
-          const distance = Math.hypot(approach.x-p.x,approach.z-p.z);
-          if (distance >= nearest || Math.hypot(approach.x-position.x,approach.z-position.z) >= reach ||
-              !clearPath(p.x,p.z,approach.x,approach.z,34)) continue;
-          nearest = distance;
-          carTarget = approach;
+          const toPlayer = Math.hypot(approach.x-position.x,approach.z-position.z);
+          const cost = Math.hypot(approach.x-p.x,approach.z-p.z) + 2.5 * Math.max(0,toPlayer-reach+0.07);
+          if (cost >= nearest || !clearPath(p.x,p.z,approach.x,approach.z,34)) continue;
+          nearest = cost;
+          surfaceTarget = approach;
         }
-        if (carTarget) { toX = carTarget.x; toZ = carTarget.z; }
+        if (surfaceTarget) { toX = surfaceTarget.x; toZ = surfaceTarget.z; }
       }
-      const direct = car ? Boolean(carTarget) : clearPath(p.x, p.z, toX, toZ, climbing ? 12 : 34);
+      const direct = approaches.length ? Boolean(surfaceTarget) : clearPath(p.x, p.z, toX, toZ, climbing ? 12 : 34);
       let flanking = false;
-      if (!car && !climbing && gap < 31 && gap > reach - 0.5 && !enemy.routeRetry) {
+      if (!surface && !climbing && gap < 31 && gap > reach - 0.5 && !enemy.routeRetry) {
         const ring = Math.max(reach - 0.33,Math.min(11,gap * 0.44));
         const flankX = position.x + Math.cos(enemy.flank) * ring;
         const flankZ = position.z + Math.sin(enemy.flank) * ring;
@@ -1129,7 +1137,7 @@ function createGame() {
       const dx = toX - p.x;
       const dz = toZ - p.z;
       const distance = Math.hypot(dx, dz);
-      const canAdvance = (climbing || !direct || gap > reach - 0.5) && distance > 0.035;
+      const canAdvance = (climbing || surfaceTarget || !direct || gap > reach - 0.5) && distance > 0.035;
       const forwardX = canAdvance ? dx / distance : 0;
       const forwardZ = canAdvance ? dz / distance : 0;
       const separation = enemy.routeRetry || enemy.stairs && climbing ? {x:0,z:0} : crowdOffset(enemy,forwardX,forwardZ);
@@ -1172,7 +1180,7 @@ function createGame() {
       }
       if (enemy.typeIndex !== 4) enemy.center.position.y = Math.abs(gait) * 0.1;
       const roar = enemy.typeIndex === 5 && gap <= 26 && enemyTime >= enemy.roarAt;
-      const attackPath = car ? gap < reach && clearPath(p.x,p.z,position.x,position.z,reach,car) : direct;
+      const attackPath = surface ? gap < reach && clearPath(p.x,p.z,position.x,position.z,reach,surface) : direct;
       if (roar || (!climbing && attackPath && gap < reach && Math.abs(position.y-p.y) < 1.25 && enemyTime >= nextAttack)) {
         if (roar) { enemy.roarAt = enemyTime + 8; showBlast(p.x, p.z, 26, 0xeeecff); }
         nextAttack = enemyTime + 0.85;
