@@ -279,6 +279,7 @@ function createGame() {
   const controls = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']);
   let active = false;
   let played = false;
+  const quitButton = document.querySelector('#quit-round');
   let dragLook = false;
   let dragging = false;
   let jumpRequested = false;
@@ -420,6 +421,7 @@ function createGame() {
     const pressed = name => down[map[name]] && !previousPadButtons[map[name]];
     const pause = pressed('options');
     const confirm = pressed('cross');
+    const quit = pressed('circle');
     const buy = pressed('triangle');
     const next = pressed('right') || pressed('down');
     const prev = pressed('left') || pressed('up');
@@ -428,6 +430,7 @@ function createGame() {
     const second = pressed('r1');
     previousPadButtons = down;
     if (!active) {
+      if (quit && played) { quitRound(); return; }
       if (!classPicker.disabled && (next || prev)) {
         const options = Array.from(classPicker.options).filter(option => !option.hidden);
         const index = Math.max(0,options.findIndex(option => option.value === classPicker.value));
@@ -1205,7 +1208,24 @@ function createGame() {
     playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
   }
 
+  function clearRoundScene() {
+    gift = rush = snowTrail = null;
+    giftModel.visible = snowball.visible = reloadBall.visible = false;
+    reindeer.visible = false;
+    reloadMagazine.visible = false;
+    grenade = null;
+    grenadeModel.visible = false;
+    blast.visible = false;
+    clearSoap();
+    for (const device of devices) device.mesh.removeFromParent();
+    devices.length = 0;
+    for (const enemy of bongos) enemy.model.removeFromParent();
+    bongos.length = 0;
+    pending.length = 0;
+  }
+
   function resetRound() {
+    clearRoundScene();
     classId = canPlayClass(classPicker.value) ? classPicker.value : 'soldier';
     kit = classes[classId];
     tank = classId === 'tank';
@@ -1218,20 +1238,11 @@ function createGame() {
     abilityTwo.textContent = kit.abilities[1];
     showClassGear(classId);
     rounds = kit.capacity ?? 0;
-    gift = rush = snowTrail = null;
-    giftModel.visible = snowball.visible = reloadBall.visible = false;
-    reindeer.visible = false;
     dodgeUntil = meleePoseUntil = uppercutPoseUntil = 0;
     leftPunch = false;
     resetBoxingPose();
-    clearSoap();
     reloadUntil = medkitFinish = 0;
     reloadHud.hidden = true;
-    reloadMagazine.visible = false;
-    for (const device of devices) device.mesh.removeFromParent();
-    devices.length = 0;
-    for (const enemy of bongos) enemy.model.removeFromParent();
-    bongos.length = 0;
     spawnIndex = 0;
     enemyTime = 0;
     updateApocalypseTimer();
@@ -1243,10 +1254,7 @@ function createGame() {
     quakeReady = 0;
     swingUntil = 0;
     grenadeReady = 0;
-    grenade = null;
-    grenadeModel.visible = false;
     blastUntil = 0;
-    blast.visible = false;
     nextAttack = 0;
     nextSpawn = 7;
     queueWave(1);
@@ -1696,6 +1704,7 @@ function createGame() {
     active = playing;
     screen.hidden = playing;
     hud.hidden = !playing;
+    quitButton.hidden = playing || !played;
     classPicker.disabled = playing || (played && playerHealth > 0 && !won);
     keys.clear();
     dragging = false;
@@ -1713,6 +1722,22 @@ function createGame() {
       start.textContent = (playerHealth === 0 || won) ? 'Spela igen' : played ? 'Fortsätt' : 'Spela';
     }
   }
+
+  function quitRound() {
+    if (active || !played) return;
+    clearRoundScene();
+    played = false;
+    won = false;
+    playerHealth = maxPlayerHealth;
+    position.set(0.7,0,0);
+    pig.position.copy(position);
+    velocity.set(0,0);
+    for (const leg of legs) leg.rotation.x = 0;
+    saveProgress();
+    setPlaying(false);
+    status.hidden = true;
+  }
+  quitButton.addEventListener('click',quitRound);
 
   start.addEventListener('click', () => beginPlay(touchMode));
   function beginPlay(controller) {
