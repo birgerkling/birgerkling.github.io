@@ -73,11 +73,17 @@
 #advent-defender-choice { margin-bottom: 14px; }
 #advent-defender { display: block; margin: 6px auto 0; padding: 8px; border-radius: 8px; width: min(100%, 235px); font: inherit; }
 #advent-claim:disabled { opacity: .58; cursor: default; }
-#advent-gem[hidden],#advent-jacket-art[hidden]{display:none}#advent-jacket-art{width:min(230px,85%);height:124px;aspect-ratio:auto;padding:0;object-fit:contain;margin:0 auto 8px;image-rendering:pixelated}</style>
+#advent-gem[hidden],#advent-jacket-art[hidden]{display:none}#advent-jacket-art{width:min(230px,85%);height:124px;aspect-ratio:auto;padding:0;object-fit:contain;margin:0 auto 8px;image-rendering:pixelated}
+    h1:has(+ #christmas-music-toggle:not([hidden])) { margin-bottom: 14px; }
+    #christmas-music-toggle { display: block; margin: 0 auto 20px; padding: 8px 14px; border: 1px solid #fff3cf80; border-radius: 999px; background: #26234d; color: #fff3cf; font: inherit; cursor: pointer; }
+    #christmas-music-toggle[hidden] { display: none; }
+    </style>
 </head>
 <body>
   <main>
     <h1>BURGERBLOX</h1>
+    <button id="christmas-music-toggle" type="button" aria-pressed="false" hidden>🎵 Julmusik: av</button>
+    <audio id="christmas-music-player" preload="none"></audio>
     <form id="burger-name">
       <label for="burger-name-input">Ditt BurgerBlox-namn</label>
       <div class="burger-name-row">
@@ -160,6 +166,7 @@
   });
 })();
 </script>
+  <script src="./christmas-music.js?v=1" defer></script>
 </body>
 </html>
 
