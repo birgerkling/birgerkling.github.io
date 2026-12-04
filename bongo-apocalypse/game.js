@@ -475,7 +475,7 @@ function createGame() {
   const classes = {
     soldier:{label:'Soldier', hp:100, speed:5, weapon:'Handgun', damage:10, rate:2, capacity:12, reload:1.5, range:25, abilities:['Rapid Fire','Grenade']},
     santa:{label:'Santa',hp:125,speed:3,weapon:'Snowball Launcher',damage:30,rate:1/0.75,capacity:4,reload:3,range:25,abilities:['Explosive Gift','Reindeer Rush']},
-    boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:20,rate:2,range:3,cost:300,abilities:['Uppercut','Dodge']},
+    boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:20,rate:2,range:5,cost:300,abilities:['Uppercut','Dodge']},
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
     trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
@@ -1333,7 +1333,7 @@ function createGame() {
     rapidReady = enemyTime + 8;
     uppercutPoseUntil = enemyTime + 0.35;
     effectSound(235);
-    for (const enemy of meleeTargets(3,1)) {
+    for (const enemy of meleeTargets(5,1)) {
       damageBongo(enemy,35);
       if (enemy.hp > 0) pushBongo(enemy,0,true);
     }
