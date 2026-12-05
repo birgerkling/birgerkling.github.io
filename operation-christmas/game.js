@@ -272,6 +272,9 @@ const touch=matchMedia('(pointer:coarse)').matches;
 const keys=new Set();
 let phase='intro', yaw=0, pitch=-.07, selected=0, wrapping=0, hint='', action=null, noticeUntil=0, speed=0;
 let drop=null, fireworks=0, soundtrack;
+const flightTimeMs=90000;
+const maxAttempts=2;
+let attempt=0, flightDeadline=0;
 const particles=[];
 camera.position.set(-1.7,1.65,2.3);
 function tell(text,seconds=2.8){
@@ -337,12 +340,40 @@ const cargo=items.map((name,i)=>{
 });
 function choose(i){if(phase==='fly'&&!homes[i].delivered&&!drop)selected=i;}
 function beginFlight(){
+  if(attempt>=maxAttempts)return;
+  attempt++;
+  flightDeadline=performance.now()+flightTimeMs;
+  if(drop)returnGift();
+  homes.forEach(home=>{home.delivered=false;});
+  selected=0;
+  speed=0;
+  viewOffset=0;
+  keys.clear();
+  sleigh.position.set(0,0,10.6);
   phase='fly';
   yaw=Math.PI;
   pitch=-.12;
   camera.position.set(0,2.2,10.9);
   tell(touch?'Styrspak: flyg och sväng. Dra för att se dig omkring.':'W accelererar · S bromsar · A/D svänger · Space stiger · Shift sjunker',8);
 }
+function endAttempt(){
+  phase='timeout';
+  speed=0;
+  keys.clear();
+  if(drop)returnGift();
+  document.exitPointerLock?.();
+  const canRetry=attempt<maxAttempts;
+  $('timeout-text').textContent=canRetry
+    ? 'Ett försök kvar. Alla tre paket ligger redo i säcken.'
+    : 'Båda försöken är slut. Du kan starta en ny omgång från lucka 6.';
+  $('fly-again').hidden=!canRetry;
+  $('timeout').showModal();
+}
+$('fly-again').onclick=()=>{
+  $('timeout').close();
+  beginFlight();
+  if(!touch)canvas.requestPointerLock?.()?.catch?.(()=>{});
+};
 function releaseGift(){
   if(drop||homes[selected].delivered||sleigh.position.y<7.42)return;
   drop={index:selected, model:gift(scene,selected,sleigh.position.x,sleigh.position.y+.1,sleigh.position.z),vy:0, state:'fall', timer:0};
@@ -462,7 +493,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
-for(const id of ['intro','win'])$(id).addEventListener('cancel',e=>e.preventDefault());
+for(const id of ['intro','timeout','win'])$(id).addEventListener('cancel',e=>e.preventDefault());
 $('intro').showModal();
 $('start').disabled=!burgerAdvent.christmasAvailable();
 if($('start').disabled)$('intro-text').textContent='Lucka 6 är spelbar 6–24 december 2026.';
@@ -534,7 +565,9 @@ function status(){
     const s = sleigh.position;
     const chimney = homes.find(h => !h.delivered && Math.hypot(s.x-h.cx,s.z-h.z) < 3.5);
     const alignment = chimney && s.y >= 7.42 && Math.abs(s.x-chimney.cx)<.88 && Math.abs(s.z-chimney.z)<.88;
-    $('mission').textContent='Levererat '+homes.filter(h=>h.delivered).length+'/3 · Höjd '+s.y.toFixed(1)+' m · '+speed.toFixed(0)+' m/s'+
+    const seconds=Math.max(0,Math.ceil((flightDeadline-performance.now())/1000));
+    const remaining=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    $('mission').textContent=remaining+' · Försök '+attempt+'/'+maxAttempts+' · Levererat '+homes.filter(h=>h.delivered).length+'/3 · Höjd '+s.y.toFixed(1)+' m · '+speed.toFixed(0)+' m/s'+
       (alignment?' · '+icons[chimney.index]+' Rakt över skorstenen':chimney?' · '+icons[chimney.index]+' Skorsten nära':'');
 
   }
@@ -571,8 +604,13 @@ function frame(now){
   previous=now;
   hint='';action=null;
   if(phase==='walk')updateWalk(dt);
-  if(phase==='fly')updateFly(dt);
-  updateDrop(dt);
+  if(phase==='fly'){
+    if(now>=flightDeadline)endAttempt();
+    else{
+      updateFly(dt);
+      updateDrop(dt);
+    }
+  }
   if(phase==='win'){
     if(fireworks>0&&now>fireAt){
       const h=homes[(fireworks-1)%3];
