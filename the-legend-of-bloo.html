@@ -98,6 +98,9 @@ dialog{width:min(350px,calc(100% - 24px));padding:18px;border:2px solid #ab87c7;
   </div>
 </dialog>
 </main>
+<script src="./advent-wallet.js?v=8"></script>
+<script src="./christmas-skins.js?v=1"></script>
+<script>burgerChristmasSkins.control("bloo", "Christmas Tree Chestplate", document.querySelector("header"));</script>
 <script>
 'use strict';
 const canvas = document.querySelector('canvas');
@@ -2057,6 +2060,16 @@ function drawBloo() {
       box(row<4 ? '#b4db38' : '#7eaf2b',x+left,y-19+row,width,1);
     });
     for (let i=0;i<5;i++) box('#416d29',x-7+i*3,y-13-Math.floor(i/2),3,1);
+  } else if (jacket === 'iron' && globalThis.burgerChristmasSkins?.active('bloo')) {
+    box('#132c25',x-12,y+4,24,6);
+    box('#215941',x-10,y+3,20,6);
+    box('#327550',x-14,y+1,7,5);
+    box('#327550',x+7,y+1,7,5);
+    box('#9e763d',x-1,y+8,3,2);
+    for (const [dx,dy,color] of [[-11,3,'#ff5777'],[-6,5,'#ffdf69'],[0,7,'#75eaff'],[5,5,'#ff8bdf'],[10,3,'#ffe85e']]) {
+      box('#376d53',x+dx-1,y+dy-1,4,4);
+      box(color,x+dx,y+dy,2,2);
+    }
   } else if (jacket) {
     const [edge,base,shine] = armorSets[jacket].colors;
     box(edge,x-12,y+4,24,6);

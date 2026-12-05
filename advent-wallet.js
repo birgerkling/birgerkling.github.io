@@ -4,7 +4,7 @@ globalThis.burgerAdvent = (() => {
   const date = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit'
   });
-  const reward = day => day >= 2 && day <= 5 ? 0 : day === 1 ? 3 : 1;
+  const reward = day => day >= 2 && day <= 6 ? 0 : day === 1 ? 3 : 1;
   function today(now = new Date()) {
     const parts = Object.fromEntries(date.formatToParts(now).map(({ type, value }) => [type, Number(value)]));
     return parts.year === 2026 && parts.month === 12 && parts.day <= 24 ? parts.day : 0;
@@ -30,7 +30,7 @@ globalThis.burgerAdvent = (() => {
   }
   function claim(day, defender) {
     const state = read();
-    if (day !== today() || day < 1 || state.days.includes(day)) return false;
+    if (day === 6 || day !== today() || day < 1 || state.days.includes(day)) return false;
     if (day === 4) {
       if (defender !== 'hannie' && defender !== 'jeff') return false;
       state.gardenDefender = defender;
@@ -44,6 +44,16 @@ globalThis.burgerAdvent = (() => {
     state.spent++;
     return save(state);
   }
-  return { today, reward, remaining, claim, spend, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
+  const christmasAvailable = () => today() >= 6;
+  const christmasCompleted = () => read().operationChristmas === true;
+  function completeChristmas() {
+    const state = read();
+    if (state.operationChristmas === true) return true;
+    if (!christmasAvailable()) return false;
+    state.operationChristmas = true;
+    if (!state.days.includes(6)) state.days.push(6);
+    return save(state);
+  }
+  return { christmasAvailable, christmasCompleted, completeChristmas, today, reward, remaining, claim, spend, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
 })();
 

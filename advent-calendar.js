@@ -24,6 +24,19 @@ function showReward(day) {
   selectedDay = day;
   document.querySelector("#advent-jacket-art").hidden = day !== 3;
   document.querySelector("#advent-gem").hidden = day === 3;
+  const later = document.querySelector('#advent-later');
+  later.hidden = day !== 6;
+  if (day === 6) {
+    rewardTitle.textContent = 'Operation Christmas';
+    rewardInfo.textContent = advent.christmasCompleted() ? 'Avklarad! Dina fem julskins är upplåsta.' : 'Leverera tre julklappar och lås upp fem exklusiva julskins.';
+    gameLink.href = './operation-christmas/';
+    gameLink.textContent = advent.christmasCompleted() ? 'Play Again' : 'Play Now';
+    gameLink.hidden = false;
+    defenderChoice.hidden = claimButton.hidden = true;
+    rewardDialog.showModal();
+    gameLink.focus();
+    return;
+  }
   const gifts = {
     2: ['50 Purple Shards','Snackdown','./snackdown/'],
     3: ['Santas Jacket (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=jacket-items'],
@@ -42,6 +55,7 @@ function showReward(day) {
   claimButton.disabled = day === 4;
   rewardDialog.showModal();
 }
+document.querySelector('#advent-later').onclick = () => rewardDialog.close();
 rewardDialog.querySelector('.advent-close').addEventListener('click', () => rewardDialog.close());
 claimButton.addEventListener('click', () => {
   if (!advent.claim(selectedDay, defenderSelect.value) && !advent.opened(selectedDay)) {
@@ -82,7 +96,7 @@ function refresh(result) {
   buttons.forEach((button, index) => {
     const number = index + 1;
     const claimed = advent.opened(number);
-    button.disabled = day !== number || claimed;
+    button.disabled = number === 6 ? !advent.christmasAvailable() : day !== number || claimed;
     button.classList.toggle('opened', claimed);
     button.setAttribute('aria-label', 'Lucka ' + number + (claimed ? ', öppnad' : ''));
   });

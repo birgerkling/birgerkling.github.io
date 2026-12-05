@@ -69,7 +69,11 @@ button { padding: 10px 15px; cursor: pointer; }
   </div>
  </footer>
 </main>
-<script src="./advent-wallet.js?v=7"></script>
+<script src="./advent-wallet.js?v=8"></script>
+<script src="./christmas-skins.js?v=1"></script>
+<script>burgerChristmasSkins.control("dude", "Santa DUDE", document.querySelector("header"));</script>
+
+
 <script>
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
@@ -596,7 +600,8 @@ function draw(time) {
   ctx.fillStyle = '#fff';
   ctx.fillText('DUDE', 0, -61);
   ctx.scale(dude.facing, 1);
-  ctx.strokeStyle = '#fff';
+  const santaDude = globalThis.burgerChristmasSkins?.active('dude');
+  ctx.strokeStyle = santaDude ? '#fa4056' : '#fff';
   ctx.lineWidth = 3.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -606,6 +611,16 @@ function draw(time) {
   ctx.moveTo(-8 - stride, -2); ctx.lineTo(0, -17); ctx.lineTo(8 + stride, dude.grounded ? -2 : -8);
   ctx.stroke();
   box(3, -46, 2, 2, '#fff');
+  if (santaDude) {
+    ctx.fillStyle = '#ed2748';
+    ctx.beginPath();
+    ctx.moveTo(-11,-51);ctx.lineTo(-5,-67);ctx.lineTo(7,-58);ctx.lineTo(11,-51);ctx.closePath();ctx.fill();
+    box(-11,-54,22,4,'#fff2e4');
+    ctx.fillStyle = '#fff2e4';
+    ctx.beginPath();ctx.arc(-5,-67,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-7,-41);ctx.quadraticCurveTo(0,-37,9,-42);
+    ctx.quadraticCurveTo(9,-32,1,-29);ctx.quadraticCurveTo(-5,-32,-7,-41);ctx.fill();
+  }
   ctx.restore();
 }
 

@@ -242,6 +242,13 @@ function createGame() {
   rightArm.add(handgun);
   box(handgun, 0x2b2d32, 0, -0.01, -0.45, 0.13, 0.25, 0.13);
   box(handgun, 0x42454d, 0, 0.095, -0.56, 0.15, 0.14, 0.39);
+  const candyGun = new T.Group();
+  rightArm.add(candyGun);
+  box(candyGun,0xbe1731,0,-0.01,-0.45,0.13,0.25,0.13);
+  box(candyGun,0xffeee0,0,0.095,-0.56,0.15,0.14,0.39);
+  for (const z of [-0.43,-0.55,-0.68]) {
+    box(candyGun,0xd22940,0,0.095,z,0.154,0.144,0.048).rotation.y = .15;
+  }
   const axe = new T.Group();
   rightArm.add(axe);
   box(axe, 0x79502e, 0, 0.16, -0.48, 0.11, 0.76, 0.12);
@@ -662,6 +669,29 @@ function createGame() {
     shape(group,helmetDome,cap,0,2.06,-0.10,0.48,0.27,0.44);
     shape(group,helmetBrim,brim,0,2.065,-0.12,0.52,0.08,0.47);
   }
+  const christmasSkin = () => globalThis.burgerChristmasSkins?.active('soldier') ?? false;
+  const gingerGear = outfit('ginger',0x92502d,0xfff0d7);
+  helmet(gingerGear,0xab6440,0xfff0d7);
+  for (const side of [-1,1]) {
+    const icing = shape(gingerGear,new T.TorusGeometry(.062,.014,5,11),0xfff0d7,side*.3,1.91,-.365,1,1,1);
+    icing.rotation.y = side*-.23;
+    box(gingerGear,0xfff0d7,side*.25,1.19,-.24,.045,.36,.065).rotation.z = side*.16;
+  }
+  for(const y of [1.01,1.17,1.33]) shape(gingerGear,rock,0xf33e4e,0,y,-.285,.053,.053,.04);
+  const cookieColors = new Map([
+    [0xe59b8c,0xa65f34],[0xf5ada0,0xb77241],[0xb96561,0x854925],
+    [0xe39788,0xad6a3b],[0xc77a70,0x9b5733],[0x513b37,0x66371f],
+    [0xe69b91,0xaa6234],[0xd8897e,0xa86436],
+  ]);
+  const cookieMeshes = [];
+  pig.traverse(mesh => {
+    const color = mesh.material?.color?.getHex();
+    if (!cookieColors.has(color)) return;
+    const original = mesh.material;
+    const alternate = original.clone();
+    alternate.color.setHex(cookieColors.get(color));
+    cookieMeshes.push({mesh,original,alternate});
+  });
   const soldierGear = outfit('soldier',0x53563b,0x353628);
   helmet(soldierGear,0x6a6946,0x4f4e34);
   box(soldierGear,0x8e8355,0,1.22,-0.28,0.13,0.57,0.06).rotation.z = -0.55;
@@ -777,8 +807,11 @@ function createGame() {
   let snowTrail = null;
 
   function showClassGear(id) {
-    for (const [key, group] of Object.entries(outfits)) group.visible = key === id;
-    handgun.visible = id === 'soldier';
+    const ginger = id === 'soldier' && christmasSkin();
+    for (const [key, group] of Object.entries(outfits)) group.visible = key === (ginger ? 'ginger' : id);
+    handgun.visible = id === 'soldier' && !ginger;
+    candyGun.visible = ginger;
+    for (const {mesh,original,alternate} of cookieMeshes) mesh.material = ginger ? alternate : original;
     axe.visible = id === 'tank';
     bow.visible = id === 'trapper';
     rifle.visible = id === 'engineer';
@@ -791,6 +824,12 @@ function createGame() {
   let swingUntil = 0;
   let blastSize = 6;
   const grenadeModel = shape(scene, rock, 0x6a873f, 0, 0, 0, 0.19, 0.23, 0.19);
+  const chocolate = new T.Group();
+  grenadeModel.add(chocolate);
+  shape(chocolate,rock,0x592931,0,0,0,1.04,1.04,1.04);
+  shape(chocolate,new T.TorusGeometry(.90,.09,5,12),0xffd17c,0,0,0,1,1,1).rotation.x = 1.57;
+  const greenGrenade = grenadeModel.material;
+  const invisibleGrenade = new T.MeshBasicMaterial({visible:false});
   grenadeModel.visible = false;
   const blast = new T.Mesh(new T.RingGeometry(0.82, 1, 40), new T.MeshBasicMaterial({
     color: 0xffc36a, transparent: true, depthWrite: false, side: T.DoubleSide
@@ -1700,6 +1739,9 @@ function createGame() {
     grenade = { started: enemyTime, x: position.x, z: position.z, height: position.y + 1.5,
       dx: -Math.sin(yaw) * 10, dz: -Math.cos(yaw) * 10 };
     grenadeModel.position.set(grenade.x, grenade.height, grenade.z);
+    const ginger = christmasSkin();
+    grenadeModel.material = ginger ? invisibleGrenade : greenGrenade;
+    chocolate.visible = ginger;
     grenadeModel.visible = true;
   }
 
@@ -2017,6 +2059,7 @@ function createGame() {
       legs[i].rotation.x = T.MathUtils.lerp(legs[i].rotation.x, swing, smoothing);
     }
     leftArm.rotation.x = -legs[0].rotation.x * 0.69;
+    flash.material.color.setHex(classId === 'soldier' && christmasSkin() ? (enemyTime < rapidUntil && Math.floor(enemyTime*30)%2 ? 0xfff0df : 0xff4969) : 0xffde81);
     flash.visible = performance.now() < flashUntil;
     rightArm.rotation.x = (slope - 0.39) * 0.9 + (flash.visible ? 0.12 : 0);
     if (tank && enemyTime < meleePoseUntil) {
@@ -2131,6 +2174,7 @@ function createGame() {
     axe.rotation.z = 0;
     bow.position.y = 0;
     bow.rotation.x = 0;
+    flash.material.color.setHex(id === 'soldier' && christmasSkin() ? 0xff5471 : 0xffde81);
     flash.visible = id === 'soldier' && phase < 1.5 && (phase * 4) % 1 < 0.15;
     lobbyTurret.visible = id === 'engineer';
     pig.rotation.z = 0;
@@ -2183,6 +2227,7 @@ function createGame() {
       else legs[1].rotation.x = 0;
     }
   }
+  globalThis.burgerChristmasSkins?.control('soldier','Gingerbread Soldier', document.getElementById('soldier-skins'), showSelection);
   renderer.setAnimationLoop((now) => {
     const dt = T.MathUtils.clamp((now - previous) / 1000, 0.001, 0.035);
     previous = now;

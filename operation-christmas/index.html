@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Operation Christmas · BurgerBlox</title><link rel="stylesheet" href="style.css">
+<body><main id="world" aria-label="Operation Christmas 3D"></main>
+<header><div><strong>OPERATION CHRISTMAS</strong><small>SECOND ADVENT CHALLENGE</small></div><a href="../#advent-board">Till BurgerBlox</a></header>
+<section id="hud" hidden><div id="mission"></div><div id="cargo"></div><div id="notice" role="status"></div></section>
+<div id="reticle" hidden>+</div><div id="labels"></div>
+<div id="near" hidden><button id="action"></button></div>
+<div id="touch" hidden><div id="stick" aria-label="Styrning"><i></i></div><div id="flight"><button data-key="Space">Stig</button><button data-key="ShiftLeft">Sjunk</button><button data-key="KeyS">Bromsa</button></div></div>
+<dialog id="intro"><small>SECOND ADVENT CHALLENGE</small><h1>Operation<br>Christmas</h1><p id="intro-text">Tre paket ska slås in och levereras innan julmorgonen.</p><p id="instructions">WASD för att gå. Musen styr kameran. E interagerar.<br>På mobil använder du styrspaken och drar för att se dig omkring.</p><button id="start">Play Now</button> <a href="../#advent-board">Maybe Later</a></dialog>
+<dialog id="wrap"><small id="wrap-count"></small><h2 id="wrap-title"></h2><p id="sequence"></p><div id="arrows"></div><button id="back">Tillbaka</button></dialog>
+<dialog id="win"><small>UPPDRAG SLUTFÖRT</small><h2>God jul!</h2><p id="save-status"></p><ul><li>Gingerbread Soldier</li><li>Christmas Tree Chestplate</li><li>Elf Bengan</li><li>Santa DUDE</li><li>Frozen Jelly</li></ul><button id="retry" hidden>Spara igen</button> <a href="../#advent-board">Till BurgerBlox</a></dialog>
+<script src="../advent-wallet.js?v=8"></script><script src="../bongo-apocalypse/three.min.js"></script><script src="game.js"></script>
+</body></html>

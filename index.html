@@ -57,6 +57,7 @@
 .advent-close, #advent-claim { border: 0; cursor: pointer; }
 #advent-claim, #advent-game { background: #f8d67a; color: #28182e; border-radius: 11px; font: 800 17px system-ui; padding: 11px 26px; }
 #advent-game { display: inline-block; }
+#advent-later { margin-top: 10px; border: 1px solid #e6bafa; color: inherit; background: transparent; padding: 9px 14px; border-radius: 9px; cursor: pointer; }
 #advent-game[hidden] { display: none; }
 #advent-gem { display: block; color: #edacff; font-size: 54px; text-shadow: 0 0 20px #ec70ff; line-height: 1.2; }
 .advent-reward[open] #advent-gem { animation: advent-shine 1.3s ease-in-out 2; }
@@ -107,6 +108,7 @@
       </div>
       <button type="button" id="advent-claim" autofocus>Claim</button>
       <a id="advent-game" hidden></a>
+      <button type="button" id="advent-later" hidden>Maybe Later</button>
     </dialog>
     </section>
     <nav id="games" aria-label="Välj spel">
@@ -132,8 +134,8 @@
       </a>
     </nav>
   </main>
-<script src="./advent-wallet.js?v=7"></script>
-  <script src="./advent-calendar.js?v=10"></script>
+<script src="./advent-wallet.js?v=8"></script>
+  <script src="./advent-calendar.js?v=11"></script>
 <script>
 (() => {
   const key = 'burgerblox:display-name';
