@@ -285,7 +285,7 @@ function createGame() {
   let upgradeFocus = 0;
   let upgradePointerLock = false;
   const upgradeMenu = document.querySelector('#upgrade-menu');
-  const upgradeCards = [document.querySelector('#upgrade-one'),document.querySelector('#upgrade-two')];
+  const upgradeCards = ['one','two','three'].map(id => document.querySelector('#upgrade-' + id));
   const bonus = id => upgrades.bonus(upgradeLevels,id);
   const primaryRange = () => (tank ? 2.5 : kit.range) * (1 + bonus('range'));
   const primaryRate = () => (tank ? 0.5 : kit.rate) * (1 + bonus('rate'));
@@ -359,6 +359,7 @@ function createGame() {
     dragging = fireHeld = padAttack = false;
     for (const release of touchRelease) release();
     upgradeMenu.hidden = false;
+    upgradeCards.forEach((card,index) => { card.hidden = index >= choices.length; });
     choices.forEach((choice,index) => {
       const card = upgradeCards[index];
       card.dataset.rarity = choice.rarity.toLowerCase();
@@ -532,7 +533,10 @@ function createGame() {
     const second = pressed('r1');
     previousPadButtons = down;
     if (upgradeChoices.length) {
-      if (prev || next) { upgradeFocus = 1-upgradeFocus; upgradeCards[upgradeFocus].focus(); }
+      if (prev || next) {
+        upgradeFocus = (upgradeFocus + (next ? 1 : -1) + upgradeChoices.length) % upgradeChoices.length;
+        upgradeCards[upgradeFocus].focus();
+      }
       if (confirm) chooseUpgrade(upgradeFocus,true);
       return;
     }
@@ -1908,7 +1912,7 @@ function createGame() {
   document.addEventListener('keydown', handleKeyDown);
   function handleKeyDown(event) {
     if (upgradeChoices.length) {
-      if (!event.repeat && (event.code === 'Digit1' || event.code === 'Digit2')) chooseUpgrade(event.code === 'Digit1' ? 0 : 1);
+      if (!event.repeat && /^Digit[123]$/.test(event.code)) chooseUpgrade(Number(event.code.at(-1))-1);
       return;
     }
     if (active && dragLook && event.code === 'Escape') {

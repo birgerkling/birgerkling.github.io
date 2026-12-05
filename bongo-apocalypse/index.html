@@ -38,7 +38,7 @@ body:has(.touch-controls[data-enabled="true"]):has(#hud:not([hidden])) #salami-p
 .upgrade-panel{width:min(640px,100%);margin:auto;padding:clamp(16px,4vw,36px);border:1px solid #ffc78255;border-radius:20px;background:#211926;box-shadow:0 12px 64px #000a}
 .upgrade-panel h2{margin:0 0 6px;font-size:clamp(24px,6vw,42px);line-height:1.04}
 .upgrade-panel p{margin:0 0 18px;font-size:14px;color:#e3c9b8}
-.upgrade-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.upgrade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.upgrade-grid:has(#upgrade-three[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}.upgrade-card[hidden]{display:none}@media(max-width:460px){.upgrade-grid,.upgrade-grid:has(#upgrade-three[hidden]){grid-template-columns:1fr}.upgrade-grid .upgrade-card{min-height:0}}
 .upgrade-card{--tier:#bdc1cc;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:145px;text-align:left;border:2px solid var(--tier);border-radius:12px;padding:12px;background:#322d38;color:#fff4df;touch-action:manipulation}
 .upgrade-card[data-rarity="rare"]{--tier:#70baff;background:#21314b}
 .upgrade-card[data-rarity="epic"]{--tier:#ce98ff;background:#38284f}
@@ -65,9 +65,9 @@ body:has(.touch-controls[data-enabled="true"]):has(#hud:not([hidden])) #salami-p
   <button type="button" id="touch-pause">Paus</button>
 </div></div>
 <script src="three.min.js"></script>
-<section id="upgrade-menu" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" hidden><div class="upgrade-panel"><h2 id="upgrade-title">Välj uppgradering</h2><p>Välj ett kort. Uppgraderingen gäller resten av matchen.</p><div class="upgrade-grid"><button class="upgrade-card" id="upgrade-one" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button><button class="upgrade-card" id="upgrade-two" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button></div></div></section>
-<script src="upgrades.js?v=1"></script>
-<script src="game.js?v=wave-upgrades"></script>
+<section id="upgrade-menu" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" hidden><div class="upgrade-panel"><h2 id="upgrade-title">Välj uppgradering</h2><p>Välj ett kort. Uppgraderingen gäller resten av matchen.</p><div class="upgrade-grid"><button class="upgrade-card" id="upgrade-one" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button><button class="upgrade-card" id="upgrade-two" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button><button class="upgrade-card" id="upgrade-three" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button></div></div></section>
+<script src="upgrades.js?v=2"></script>
+<script src="game.js?v=three-upgrades"></script>
 </body></html>
 
 

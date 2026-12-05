@@ -26,7 +26,7 @@ globalThis.bongoUpgrades = (() => {
       if (current < 3) groups[current].push({...item,level:current+1,value:item.values[current],rarity:rarities[current],roman:roman[current]});
     }
     const result = [];
-    while (result.length < 2) {
+    while (result.length < 3) {
       const total = groups.reduce((sum,group,i) => sum + (group.length ? tickets[i] : 0),0);
       if (!total) break;
       let ticket = random()*total;
