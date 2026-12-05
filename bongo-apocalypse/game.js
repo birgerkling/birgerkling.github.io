@@ -279,6 +279,108 @@ function createGame() {
   const controls = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']);
   let active = false;
   let played = false;
+  const upgrades = globalThis.bongoUpgrades;
+  let upgradeLevels = upgrades.create();
+  let upgradeChoices = [];
+  let upgradeFocus = 0;
+  let upgradePointerLock = false;
+  const upgradeMenu = document.querySelector('#upgrade-menu');
+  const upgradeCards = [document.querySelector('#upgrade-one'),document.querySelector('#upgrade-two')];
+  const bonus = id => upgrades.bonus(upgradeLevels,id);
+  const primaryRange = () => (tank ? 2.5 : kit.range) * (1 + bonus('range'));
+  const primaryRate = () => (tank ? 0.5 : kit.rate) * (1 + bonus('rate'));
+  const primaryDamage = () => kit.damage * (1 + bonus('damage'));
+  const abilityCooldown = base => base * (1 - bonus('ability'));
+  const numberText = value => String(Math.round(value * 100) / 100);
+  function showPlayerHealth() {
+    playerHud.textContent = numberText(playerHealth) + ' / ' + numberText(maxPlayerHealth);
+  }
+  function showWeaponDamage() {
+    weaponHud.textContent = kit.weapon.toUpperCase() + ' · ' + numberText(primaryDamage()) + ' skada';
+  }
+  function primaryMultiplier() {
+    const chance = bonus('crit');
+    return (1 + bonus('damage')) * (chance > 0 && Math.random() < chance ? 2 : 1);
+  }
+  function hitWithWeapon(enemy, damage) {
+    const heal = Math.min(enemy.hp,damage) * bonus('steal');
+    damageBongo(enemy,damage);
+    if (heal > 0) {
+      playerHealth = Math.min(maxPlayerHealth,playerHealth+heal);
+      showPlayerHealth();
+    }
+  }
+  function installUpgrade(choice) {
+    const previousCooldown = 1 - bonus('ability');
+    if (!upgrades.apply(upgradeLevels,choice)) return false;
+    if (choice.id === 'health') {
+      const increasedMax = kit.hp * (1 + bonus('health'));
+      playerHealth += increasedMax-maxPlayerHealth;
+      maxPlayerHealth = increasedMax;
+      showPlayerHealth();
+    }
+    if (choice.id === 'ability') {
+      const ratio = (1 - bonus('ability')) / previousCooldown;
+      const shorten = ready => ready > enemyTime ? enemyTime + (ready-enemyTime)*ratio : ready;
+      rapidReady = shorten(rapidReady);
+      grenadeReady = shorten(grenadeReady);
+      medkitReady = shorten(medkitReady);
+      quakeReady = shorten(quakeReady);
+    }
+    showWeaponDamage();
+    return true;
+  }
+  function finishWave() {
+    if (wave === waves.length) {
+      won = true;
+      saveProgress();
+      setPlaying(false);
+      if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+      showError('Du besegrade Mega Bongo och klarade alla 25 vågor!');
+    } else queueWave(wave+1);
+  }
+  function offerWaveUpgrade() {
+    progress.salami = Math.round((progress.salami + (milestones[wave] ?? 0))*100)/100;
+    saveProgress();
+    const choices = upgrades.offer(upgradeLevels);
+    if (choices.length < 2) {
+      if (choices.length === 1) installUpgrade(choices[0]);
+      finishWave();
+      return;
+    }
+    upgradeChoices = choices;
+    upgradeFocus = 0;
+    upgradePointerLock = document.pointerLockElement === renderer.domElement;
+    if (upgradePointerLock) {
+      dragLook = true;
+      document.exitPointerLock();
+    }
+    keys.clear();
+    dragging = fireHeld = padAttack = false;
+    for (const release of touchRelease) release();
+    upgradeMenu.hidden = false;
+    choices.forEach((choice,index) => {
+      const card = upgradeCards[index];
+      card.dataset.rarity = choice.rarity.toLowerCase();
+      card.querySelector('.upgrade-icon').textContent = choice.icon;
+      card.querySelector('.upgrade-name').textContent = choice.name + ' ' + choice.roman;
+      card.querySelector('.upgrade-rarity').textContent = choice.rarity + ' ' + choice.roman;
+      card.querySelector('.upgrade-effect').textContent = choice.value + ' % ' + choice.effect;
+    });
+    upgradeCards[0].focus();
+  }
+  function chooseUpgrade(index, controller = false) {
+    if (!upgradeChoices.length || !installUpgrade(upgradeChoices[index])) return;
+    upgradeChoices = [];
+    upgradeMenu.hidden = true;
+    finishWave();
+    if (active && upgradePointerLock && !controller && !touchMode) {
+      dragLook = true;
+      try { renderer.domElement.requestPointerLock()?.catch(() => {}); } catch {}
+    }
+  }
+  upgradeCards.forEach((card,index) => card.addEventListener('click', () => chooseUpgrade(index)));
+
   const quitButton = document.querySelector('#quit-round');
   let dragLook = false;
   let dragging = false;
@@ -429,6 +531,11 @@ function createGame() {
     const first = pressed('l1');
     const second = pressed('r1');
     previousPadButtons = down;
+    if (upgradeChoices.length) {
+      if (prev || next) { upgradeFocus = 1-upgradeFocus; upgradeCards[upgradeFocus].focus(); }
+      if (confirm) chooseUpgrade(upgradeFocus,true);
+      return;
+    }
     if (!active) {
       if (quit && played) { quitRound(); return; }
       if (!classPicker.disabled && (next || prev)) {
@@ -1039,16 +1146,8 @@ function createGame() {
     if (!pending.length && !bongos.length && wave > 0) {
       waveClearedAt ??= enemyTime;
       if (enemyTime - waveClearedAt < 0.85) return;
-      progress.salami += milestones[wave] ?? 0;
-      if (wave === waves.length) {
-        won = true;
-        saveProgress();
-        setPlaying(false);
-        if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
-        showError('Du besegrade Mega Bongo och klarade alla 25 vågor!');
-        return;
-      }
-      queueWave(wave + 1);
+      offerWaveUpgrade();
+      return;
     }
     const upstairs = position.y > 2.7 && position.y < 4.65 && stairways.find(s =>
       Math.abs(position.x-s.x) < s.w/2 && Math.abs(position.z-s.z) < s.d/2);
@@ -1188,9 +1287,9 @@ function createGame() {
         if (roar) { enemy.roarAt = enemyTime + 8; showBlast(p.x, p.z, 26, 0xeeecff); }
         nextAttack = enemyTime + 0.85;
         if (enemyTime < dodgeUntil) continue;
-        playerHealth = Math.max(0, playerHealth - (roar ? 30 : enemy.type.bite));
+        playerHealth = Math.max(0, playerHealth - (roar ? 30 : enemy.type.bite) * (1 - bonus('resist')));
         nextHeal = enemyTime + regenDelay + regenInterval;
-        playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
+        showPlayerHealth();
         if (playerHealth === 0) {
           setPlaying(false);
           if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
@@ -1203,9 +1302,9 @@ function createGame() {
 
   function updateHealthRegen() {
     if (playerHealth === 0 || playerHealth >= maxPlayerHealth || enemyTime < nextHeal) return;
-    playerHealth++;
+    playerHealth = Math.min(maxPlayerHealth,playerHealth+1);
     nextHeal += regenInterval;
-    playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
+    showPlayerHealth();
   }
 
   function clearRoundScene() {
@@ -1226,13 +1325,16 @@ function createGame() {
 
   function resetRound() {
     clearRoundScene();
+    upgradeLevels = upgrades.create();
+    upgradeChoices = [];
+    upgradeMenu.hidden = true;
     classId = canPlayClass(classPicker.value) ? classPicker.value : 'soldier';
     kit = classes[classId];
     tank = classId === 'tank';
     won = false;
     progress.matches++;
     classHud.textContent = kit.label.toUpperCase();
-    weaponHud.textContent = kit.weapon.toUpperCase() + ' · ' + kit.damage + ' skada';
+    showWeaponDamage();
     attackHud.textContent = classId === 'boxer' ? 'Slå' : tank || classId === 'janitor' ? 'Svinga' : 'Skjut';
     abilityOne.textContent = kit.abilities[0];
     abilityTwo.textContent = kit.abilities[1];
@@ -1261,7 +1363,7 @@ function createGame() {
     maxPlayerHealth = kit.hp;
     playerHealth = maxPlayerHealth;
     nextHeal = Infinity;
-    playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
+    showPlayerHealth();
     health = 100;
     targetHud.textContent = '100 / 100';
     position.set(0.7, 0, 0);
@@ -1278,7 +1380,7 @@ function createGame() {
   function damageBongo(enemy, damage) {
     enemy.hp -= damage;
     if (enemy.hp > 0) return;
-    progress.salami += enemy.type.salami;
+    progress.salami = Math.round((progress.salami + enemy.type.salami * (1 + bonus('salami')))*100)/100;
     progress.kills++;
     saveProgress();
     enemy.model.removeFromParent();
@@ -1297,7 +1399,9 @@ function createGame() {
 
   function swingAxe() {
     if (enemyTime < swingUntil) return;
-    swingUntil = enemyTime + 2;
+    swingUntil = enemyTime + 1 / primaryRate();
+    meleePoseUntil = enemyTime + 0.52;
+    const damage = kit.damage * primaryMultiplier();
     effectSound(175);
     let hits = 0;
     for (const enemy of [...bongos].sort((a,b) => a.model.position.distanceToSquared(position) - b.model.position.distanceToSquared(position))) {
@@ -1305,17 +1409,18 @@ function createGame() {
       const dx = p.x - position.x;
       const dz = p.z - position.z;
       const distance = Math.hypot(dx, dz);
-      if (distance > 2.5 || Math.abs(p.y - position.y) > 1.6 ||
+      if (distance > primaryRange() || Math.abs(p.y - position.y) > 1.6 ||
           -Math.sin(yaw) * dx - Math.cos(yaw) * dz < distance * 0.55 ||
           !clearPath(position.x, position.z, p.x, p.z)) continue;
-      damageBongo(enemy, 20);
+      hitWithWeapon(enemy,damage);
       if (enemy.hp > 0) pushBongo(enemy, 2 / 0.24, p.y > 0);
       if (++hits === 3) break;
     }
   }
 
   function earthquake() {
-    quakeReady = enemyTime + 21;
+    quakeReady = enemyTime + abilityCooldown(21);
+    meleePoseUntil = enemyTime + 0.52;
     showBlast(position.x, position.z, 6, 0xffae6d);
     for (const enemy of [...bongos]) {
       const p = enemy.model.position;
@@ -1338,15 +1443,16 @@ function createGame() {
 
   function strike() {
     if (enemyTime < swingUntil) return;
-    swingUntil = enemyTime + 1 / kit.rate;
+    swingUntil = enemyTime + 1 / primaryRate();
     meleePoseUntil = enemyTime + 0.24;
     if (classId === 'boxer') leftPunch = !leftPunch;
     effectSound(180);
-    for (const enemy of meleeTargets(kit.range,classId === 'janitor' ? 5 : 1)) damageBongo(enemy,kit.damage);
+    const damage = kit.damage * primaryMultiplier();
+    for (const enemy of meleeTargets(primaryRange(),classId === 'janitor' ? 5 : 1)) hitWithWeapon(enemy,damage);
   }
 
   function uppercut() {
-    rapidReady = enemyTime + 8;
+    rapidReady = enemyTime + abilityCooldown(8);
     uppercutPoseUntil = enemyTime + 0.35;
     effectSound(235);
     for (const enemy of meleeTargets(5,1)) {
@@ -1384,7 +1490,7 @@ function createGame() {
   }
 
   function dodge() {
-    grenadeReady = enemyTime + 12;
+    grenadeReady = enemyTime + abilityCooldown(12);
     dodgeUntil = enemyTime + 1;
     const {side,forward} = movementInput();
     const forwardInput = side || forward ? forward : 1;
@@ -1400,7 +1506,7 @@ function createGame() {
   }
 
   function sweep() {
-    rapidReady = enemyTime + 16;
+    rapidReady = enemyTime + abilityCooldown(16);
     meleePoseUntil = enemyTime + 0.24;
     showBlast(position.x,position.z,4,0xeacc91);
     for (const enemy of [...bongos]) {
@@ -1414,7 +1520,7 @@ function createGame() {
 
   function placeSoap() {
     if (!grounded) return;
-    grenadeReady = enemyTime + 18;
+    grenadeReady = enemyTime + abilityCooldown(18);
     const mesh = new T.Mesh(new T.CircleGeometry(3,28),new T.MeshBasicMaterial({
       color:0x9bdde3,transparent:true,opacity:0.62,depthWrite:false,side:T.DoubleSide
     }));
@@ -1506,7 +1612,7 @@ function createGame() {
   }
 
   function explosiveGift() {
-    rapidReady = enemyTime + 22;
+    rapidReady = enemyTime + abilityCooldown(22);
     gift = { from: position.clone(), to: position.clone(), until: enemyTime + 0.5 };
     gift.to.x = T.MathUtils.clamp(gift.to.x - Math.sin(yaw)*15,-mapEdge,mapEdge);
     gift.to.z = T.MathUtils.clamp(gift.to.z - Math.cos(yaw)*15,-mapEdge,mapEdge);
@@ -1516,16 +1622,19 @@ function createGame() {
     giftModel.visible = true;
   }
 
-  function areaDamage(at, radius, damage, except = null) {
+  function areaDamage(at, radius, damage, except = null, weapon = false) {
     for (const enemy of [...bongos]) {
       if (enemy === except) continue;
       const p = enemy.model.position;
-      if (Math.hypot(p.x-at.x,p.z-at.z)<=radius && Math.abs(p.y-at.y)<3) damageBongo(enemy,damage);
+      if (Math.hypot(p.x-at.x,p.z-at.z)<=radius && Math.abs(p.y-at.y)<3) {
+        if (weapon) hitWithWeapon(enemy,damage);
+        else damageBongo(enemy,damage);
+      }
     }
   }
 
   function reindeerRush() {
-    grenadeReady = enemyTime + 18;
+    grenadeReady = enemyTime + abilityCooldown(18);
     rush = {dx:-Math.sin(yaw), dz:-Math.cos(yaw), left:50, hit:new Set()};
     velocity.set(0,0);
     effectSound(180,0.27);
@@ -1583,7 +1692,7 @@ function createGame() {
   }
 
   function throwGrenade() {
-    grenadeReady = enemyTime + 20;
+    grenadeReady = enemyTime + abilityCooldown(20);
     grenade = { started: enemyTime, x: position.x, z: position.z, height: position.y + 1.5,
       dx: -Math.sin(yaw) * 10, dz: -Math.cos(yaw) * 10 };
     grenadeModel.position.set(grenade.x, grenade.height, grenade.z);
@@ -1598,7 +1707,7 @@ function createGame() {
     if (medkitFinish && enemyTime >= medkitFinish) {
       medkitFinish = 0;
       playerHealth = Math.min(maxPlayerHealth, playerHealth + 30);
-      playerHud.textContent = playerHealth + ' / ' + maxPlayerHealth;
+      showPlayerHealth();
     }
     if (tank && touchAttack) swingAxe();
     if (!tank && (fireHeld || padAttack || touchAttack)) {
@@ -1645,13 +1754,16 @@ function createGame() {
     if (reloadUntil) return;
     if (kit.capacity && !rounds) { reloadUntil = enemyTime + kit.reload; return; }
     if (kit.capacity) rounds--;
-    shotUntil = performance.now() + 1000 / (kit.rate * (enemyTime < rapidUntil ? 2 : 1));
+    shotUntil = performance.now() + 1000 / (primaryRate() * (enemyTime < rapidUntil ? 2 : 1));
     flashUntil = performance.now() + 33;
     effectSound(classId === "trapper" ? 280 : 115);
     updateCamera();
     camera.updateMatrixWorld();
     shotRay.setFromCamera(new T.Vector2(), camera);
-    shotRay.far = kit.range + camera.position.distanceTo(position);
+    const range = primaryRange();
+    const multiplier = primaryMultiplier();
+    const damage = kit.damage * multiplier;
+    shotRay.far = range + camera.position.distanceTo(position);
     board.updateWorldMatrix(true, false);
     const hit = shotRay.intersectObject(board)[0];
     let distance = hit?.distance ?? Infinity;
@@ -1672,21 +1784,21 @@ function createGame() {
       const flight = Math.min(shotRay.far,distance,surfaceDistance);
       const point = shotRay.ray.at(flight,new T.Vector3());
       const from = position.clone();from.y+=1.55;
-      if (point.distanceTo(position)>kit.range) point.sub(from).setLength(kit.range).add(from);
+      if (point.distanceTo(position)>range) point.sub(from).setLength(range).add(from);
       snowTrail = {from,to:point,until:enemyTime+0.17};
       snowball.position.copy(from);snowball.visible=true;
-      if (Math.min(distance,surfaceDistance)!==Infinity && shotRay.ray.at(Math.min(distance,surfaceDistance),impact).distanceTo(position)<=kit.range) {
-        if (distance<=surfaceDistance && struck) damageBongo(struck,30);
-        areaDamage(point,1,15,distance<=surfaceDistance ? struck : null);
+      if (Math.min(distance,surfaceDistance)!==Infinity && shotRay.ray.at(Math.min(distance,surfaceDistance),impact).distanceTo(position)<=range) {
+        if (distance<=surfaceDistance && struck) hitWithWeapon(struck,damage);
+        areaDamage(point,1,15*multiplier,distance<=surfaceDistance ? struck : null,true);
         if (surfaceDistance<=distance || struck) return;
       } else return;
-    } else if (distance === Infinity || shotRay.ray.at(distance, impact).distanceTo(position) > kit.range || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
+    } else if (distance === Infinity || shotRay.ray.at(distance, impact).distanceTo(position) > range || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
       impact.distanceTo(shotRay.ray.origin) < distance)) return;
     if (struck) {
-      damageBongo(struck, kit.damage);
+      hitWithWeapon(struck,damage);
       return;
     }
-    health = Math.max(0, health - kit.damage);
+    health = Math.max(0, health - damage);
     targetHud.textContent = health + ' / 100';
     board.material.emissive.setHex(0x993e18);
     if (health === 0) targetHud.textContent += ' · Tavlan nere · R för ny tavla';
@@ -1759,7 +1871,7 @@ function createGame() {
     setPlaying(true);
   }
   renderer.domElement.addEventListener('mousedown', (event) => {
-    if (!active) return;
+    if (!active || upgradeChoices.length) return;
     if (dragLook && event.button === 2) dragging = true;
     if (event.button === 0) {
       fireHeld = true;
@@ -1777,13 +1889,14 @@ function createGame() {
     if (document.pointerLockElement === renderer.domElement) {
       dragLook = false;
       setPlaying(true);
-    } else if (active && !dragLook) {
+    } else if (active && !dragLook && !upgradeChoices.length) {
       setPlaying(false);
     }
   });
   document.addEventListener('pointerlockerror', pointerLockError);
   window.addEventListener('blur', () => {
     keys.clear();
+    if (upgradeChoices.length) return;
     if (active && dragLook) setPlaying(false);
     else if (active) document.exitPointerLock();
   });
@@ -1794,6 +1907,10 @@ function createGame() {
   });
   document.addEventListener('keydown', handleKeyDown);
   function handleKeyDown(event) {
+    if (upgradeChoices.length) {
+      if (!event.repeat && (event.code === 'Digit1' || event.code === 'Digit2')) chooseUpgrade(event.code === 'Digit1' ? 0 : 1);
+      return;
+    }
     if (active && dragLook && event.code === 'Escape') {
       setPlaying(false);
       return;
@@ -1807,17 +1924,17 @@ function createGame() {
       if (event.code === 'Digit1') {
         if (tank && enemyTime >= medkitReady && playerHealth < maxPlayerHealth) {
           medkitFinish = enemyTime + 2;
-          medkitReady = enemyTime + 25;
+          medkitReady = enemyTime + abilityCooldown(25);
         } else if (classId === 'soldier' && enemyTime >= rapidReady) {
           rapidUntil = enemyTime + 4;
-          rapidReady = enemyTime + 15;
+          rapidReady = enemyTime + abilityCooldown(15);
         } else if (classId === 'boxer' && enemyTime >= rapidReady) uppercut();
         else if (classId === 'janitor' && enemyTime >= rapidReady) sweep();
         else if (classId === 'santa' && enemyTime >= rapidReady) explosiveGift();
         else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
-          rapidReady = enemyTime + 5;
+          rapidReady = enemyTime + abilityCooldown(5);
         } else if (classId === 'engineer' && enemyTime >= rapidReady && placeDevice('turret')) {
-          rapidReady = enemyTime + 20;
+          rapidReady = enemyTime + abilityCooldown(20);
         }
       }
       if (event.code === 'Digit2') {
@@ -1826,8 +1943,8 @@ function createGame() {
         else if (classId === 'boxer' && enemyTime >= grenadeReady) dodge();
         else if (classId === 'janitor' && enemyTime >= grenadeReady) placeSoap();
         else if (classId === 'santa' && enemyTime >= grenadeReady) reindeerRush();
-        else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + 10;
-        else if (classId === 'engineer' && enemyTime >= grenadeReady && placeDevice('wall')) grenadeReady = enemyTime + 10;
+        else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + abilityCooldown(10);
+        else if (classId === 'engineer' && enemyTime >= grenadeReady && placeDevice('wall')) grenadeReady = enemyTime + abilityCooldown(10);
       }
     }
     if (!active || !controls.has(event.code)) return;
@@ -1851,7 +1968,7 @@ function createGame() {
 
   function advance(dt) {
     const {side:sideways, forward} = movementInput();
-    const speed = (rush ? 0 : kit.speed) * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
+    const speed = (rush ? 0 : kit.speed) * (1 + bonus('speed')) * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
     const vx = (sideways * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
     const vz = (-sideways * Math.sin(yaw) - forward * Math.cos(yaw)) * speed;
     const smoothing = 1 - Math.exp(-dt * 17);
@@ -1898,11 +2015,11 @@ function createGame() {
     leftArm.rotation.x = -legs[0].rotation.x * 0.69;
     flash.visible = performance.now() < flashUntil;
     rightArm.rotation.x = (slope - 0.39) * 0.9 + (flash.visible ? 0.12 : 0);
-    if (tank && (swingUntil - enemyTime > 1.48 || quakeReady - enemyTime > 20.48)) {
-      rightArm.rotation.x = Math.sin(Math.max(swingUntil - enemyTime - 1.48, quakeReady - enemyTime - 20.48) / 0.52 * Math.PI) * 1.6;
+    if (tank && enemyTime < meleePoseUntil) {
+      rightArm.rotation.x = Math.sin((meleePoseUntil-enemyTime)/0.52*Math.PI) * 1.6;
     }
     if (classId === 'boxer') animateBoxingStrike();
-    else if (enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
+    else if (!tank && enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);
@@ -1912,7 +2029,7 @@ function createGame() {
   }
 
   function animateReload() {
-    const reloading = active && reloadUntil > enemyTime;
+    const reloading = active && !upgradeChoices.length && reloadUntil > enemyTime;
     reloadHud.hidden = !reloading;
     reloadBall.visible = reloading && classId === 'santa';
     reloadMagazine.visible = reloading && classId !== 'santa';
@@ -2072,13 +2189,13 @@ function createGame() {
       camera.fov = Math.abs(fov-aimFov)<0.02 ? aimFov : fov;
       camera.updateProjectionMatrix();
     }
-    if (active) {
+    if (active && !upgradeChoices.length) {
       yaw -= stickAxis(touchLook.x)*2.65*dt;
       slope = T.MathUtils.clamp(slope + stickAxis(touchLook.y)*1.6*dt,0.09,0.97);
       advance(dt);
       updateEnemies(dt);
       updateHealthRegen();
-      if (active) updateAbilities();
+      if (active && !upgradeChoices.length) updateAbilities();
     }
     const lobby = !active && (!played || won || playerHealth === 0);
     if (lobby) animateLobby(now);
@@ -2088,6 +2205,5 @@ function createGame() {
     renderer.render(scene, camera);
   });
 }
-
 
 
