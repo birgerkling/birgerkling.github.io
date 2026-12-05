@@ -63,14 +63,17 @@ const icons=['🚗','🧸','🚲'];
 const colors=[0xc82f50,0x3665af,0x238463];
 const lengths=[4,8,12];
 const workshop=group(scene);
+const doorwayHalfWidth=1.8;
+const doorwayZ=6;
 box(scene,410,.4,410,snow,0,-.23,0);
 box(workshop,14,.18,12,0x89583d,0,.03,0);
 for(let i=-6;i<=6;i++) box(workshop,.025,.02,12,0x4b2f27,i,.13,0);
 for (let i=0;i<10;i++) {
   const y=.29+i*.47;
   box(workshop,14,.45,.32,timber,0,y,-6);
-  box(workshop,5.88,.45,.32,timber,-4.06,y,6);
-  box(workshop,5.88,.45,.32,timber,4.06,y,6);
+  for(const side of [-1,1]){
+    box(workshop,7-doorwayHalfWidth,.45,.32,timber,side*(7+doorwayHalfWidth)/2,y,doorwayZ);
+  }
   for(const x of [-7,7]) {
     if(i<3||i>6) box(workshop,.32,.45,12,timber,x,y,0);
     else for(const z of [-4,4]) box(workshop,.32,.45,4,timber,x,y,z);
@@ -83,9 +86,12 @@ for(const x of [-7,7]) {
   for(const z of [-2,0,2]) box(workshop,.2,2,.1,timber,x,2.4,z);
   for(const y of [1.4,2.4,3.4]) box(workshop,.2,.1,4.15,timber,x,y,0);
 }
-const door=group(workshop,-1.08,0,5.81);
-box(door,2.16,3.45,.16,0x733e29,1.08,1.73,0);
-box(door,.14,.12,.19,gold,1.91,1.48,.13);
+const doors=[-1,1].map(side=>{
+  const hinge=group(workshop,side*doorwayHalfWidth,0,doorwayZ);
+  box(hinge,doorwayHalfWidth,3.45,.16,0x733e29,-side*doorwayHalfWidth/2,1.73,0);
+  box(hinge,.14,.12,.19,gold,-side*(doorwayHalfWidth-.22),1.48,-.13);
+  return hinge;
+});
 box(workshop,2.2,1.15,.88,timber,-3.15,.57,-3.45);
 box(workshop,3.35,.17,1.46,0xab704a,-3.15,1.23,-3.45);
 box(workshop,2.64,.025,.91,0x992e3d,-3.15,1.33,-3.45);
@@ -480,11 +486,10 @@ function updateWalk(dt){
   const z=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0)+stick.y;
   const speed=4.4*dt/Math.max(1,Math.hypot(x,z));
   const pos=camera.position;
+  const exitOpen=packed.every(Boolean);
   function walkable(a,b){
     if(Math.abs(a)>6.63||b<-5.65||b>12.2)return false;
-    if(b>5.55&&Math.abs(a)>1&&b<6.45)return false;
-    if(b>6.45&&Math.abs(a)>5.5)return false;
-    if(!packed.every(Boolean)&&b>5.55)return false;
+    if(Math.abs(b-doorwayZ)<.24&&(!exitOpen||Math.abs(a)>doorwayHalfWidth-.16))return false;
     return !(a>-5&&a<-1.49&&b>-4.29&&b<-2.62);
   }
   const nx=pos.x+(x*Math.cos(yaw)-z*Math.sin(yaw))*speed;
@@ -499,7 +504,8 @@ function updateWalk(dt){
       tell(packed.every(Boolean)?'Säcken är full. Gå ut till släden!':items[i]+' ligger i säcken.');
     });
   }else if(packed.every(Boolean)&&Math.hypot(pos.x,pos.z-10.6)<2.9)interact('Sätt dig i släden',beginFlight);
-  door.rotation.y=packed.every(Boolean)?-1.6:0;
+  doors[0].rotation.y=exitOpen?-Math.PI/2:0;
+  doors[1].rotation.y=exitOpen?Math.PI/2:0;
 }
 function updateFly(dt){
   const turn=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0)+stick.x;
