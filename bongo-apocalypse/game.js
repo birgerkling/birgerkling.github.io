@@ -782,7 +782,10 @@ function createGame() {
   reloadBall.visible = false;
   const reloadMagazine = box(torso,0x44464b,0,0,0,0.12,0.25,0.14);
   reloadMagazine.visible = false;
+  const giftTravelSeconds = 0.25;
+  const giftScale = 4;
   const giftModel = new T.Group();
+  giftModel.scale.setScalar(giftScale);
   scene.add(giftModel);
   box(giftModel,0xbb343e,0,0,0,0.44,0.4,0.44);
   box(giftModel,0xffd770,0,0,0,0.105,0.415,0.445);
@@ -1656,10 +1659,10 @@ function createGame() {
 
   function explosiveGift() {
     rapidReady = enemyTime + abilityCooldown(22);
-    gift = { from: position.clone(), to: position.clone(), until: enemyTime + 0.5 };
+    gift = { from: position.clone(), to: position.clone(), until: enemyTime + giftTravelSeconds };
     gift.to.x = T.MathUtils.clamp(gift.to.x - Math.sin(yaw)*15,-mapEdge,mapEdge);
     gift.to.z = T.MathUtils.clamp(gift.to.z - Math.cos(yaw)*15,-mapEdge,mapEdge);
-    gift.to.y = 0.22;
+    gift.to.y = 0.22 * giftScale;
     gift.from.y += 1.4;
     giftModel.position.copy(gift.from);
     giftModel.visible = true;
@@ -1717,7 +1720,7 @@ function createGame() {
       deerLegs.forEach((leg,index) => { leg.rotation.x=Math.sin(enemyTime*30)*0.63*(index%2 ? 1 : -1); });
     }
     if (gift) {
-      const t=T.MathUtils.clamp(1-(gift.until-enemyTime)/0.5,0,1);
+      const t=T.MathUtils.clamp(1-(gift.until-enemyTime)/giftTravelSeconds,0,1);
       giftModel.position.lerpVectors(gift.from,gift.to,t);
       giftModel.position.y+=5*t*(1-t);
       giftModel.rotation.set(t*9,0,t*6);
