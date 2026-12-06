@@ -47,6 +47,8 @@ button { padding: 10px 15px; cursor: pointer; }
   .touch-device footer { margin-top: 6px; }
   .touch-device #touch button { min-height: clamp(48px, 17dvh, 66px); }
 }
+#advent-potion { margin-bottom: 6px; border-color: #84eaff; }
+#advent-potion:disabled { cursor: default; color: #a9edff; }
 .room-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .leave-game { border: 1px solid #83759c; border-radius: 6px; background: #242033; color: #fff; padding: 8px 12px; font: bold 14px monospace; text-decoration: none; }
 .leave-game:hover, .leave-game:focus-visible { border-color: #c7ff76; }
@@ -59,6 +61,7 @@ button { padding: 10px 15px; cursor: pointer; }
  </div>
  <footer>
     <div id="advent-jumps" hidden></div>
+    <button id="advent-potion" type="button" aria-keyshortcuts="P" hidden>⚡ Använd Speed Potion</button>
   <div class="keyboard-controls"><kbd>A</kbd> / <kbd>←</kbd> Vänster · <kbd>D</kbd> / <kbd>→</kbd> Höger · <kbd>Mellanslag</kbd> / <kbd>↑</kbd> Hoppa</div>
   <div id="touch">
    <div class="directions">
@@ -69,7 +72,7 @@ button { padding: 10px 15px; cursor: pointer; }
   </div>
  </footer>
 </main>
-<script src="./advent-wallet.js?v=8"></script>
+<script src="./advent-wallet.js?v=9"></script>
 <script src="./christmas-skins.js?v=1"></script>
 <script>burgerChristmasSkins.control("dude", "Santa DUDE", document.querySelector("header"));</script>
 
@@ -197,6 +200,29 @@ showAdventJumps();
 addEventListener('pageshow', showAdventJumps);
 addEventListener('storage', showAdventJumps);
 
+const potionButton = document.querySelector('#advent-potion');
+let speedPotionUntil = 0;
+let lastPotionSeconds = -1;
+function showSpeedPotion(now = performance.now()) {
+  const seconds = Math.max(0, Math.ceil((speedPotionUntil - now) / 1000));
+  if (seconds === lastPotionSeconds && seconds > 0) return;
+  lastPotionSeconds = seconds;
+  potionButton.hidden = !seconds && !globalThis.burgerAdvent.speedPotionRemaining();
+  potionButton.disabled = seconds > 0;
+  potionButton.textContent = seconds ? '⚡ Speed Potion: ' + seconds + ' s' : '⚡ Använd Speed Potion';
+}
+function useSpeedPotion() {
+  const now = performance.now();
+  if (won || respawnDelay || now < speedPotionUntil || !globalThis.burgerAdvent.spendSpeedPotion()) return;
+  speedPotionUntil = now + 8000;
+  showSpeedPotion(now);
+  potionButton.blur();
+}
+potionButton.addEventListener('click', useSpeedPotion);
+showSpeedPotion();
+addEventListener('pageshow', () => showSpeedPotion());
+addEventListener('storage', () => showSpeedPotion());
+
 function press(key) {
   if (key === 'Space' && !keys.has(key) && !dude.grounded &&
       !usedAirJump && !won && !respawnDelay && globalThis.burgerAdvent.spend()) {
@@ -220,6 +246,11 @@ function press(key) {
 }
 
 window.addEventListener('keydown', event => {
+  if (event.code === 'KeyP' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    useSpeedPotion();
+    return;
+  }
+  if (event.target === potionButton && event.code === 'Space') return;
   const key = controls.get(event.code);
   if (!key || (won && event.target === again)) return;
   event.preventDefault();
@@ -278,7 +309,8 @@ function update(dt) {
   }
   const direction = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
   if (direction) dude.facing = direction;
-  dude.x = Math.max(14, Math.min(946, dude.x + direction * 275 * dt));
+  const runSpeed = dude.grounded && performance.now() < speedPotionUntil ? 275 * 1.5 : 275;
+  dude.x = Math.max(14, Math.min(946, dude.x + direction * runSpeed * dt));
   if (room === 10) {
     updateStairs(dt);
     return;
@@ -634,6 +666,7 @@ function frame(now) {
     update(step);
     accumulated -= step;
   }
+  if (lastPotionSeconds > 0) showSpeedPotion(now);
   draw(now);
   requestAnimationFrame(frame);
 }

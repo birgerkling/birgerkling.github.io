@@ -41,7 +41,8 @@ function showReward(day) {
     2: ['50 Purple Shards','Snackdown','./snackdown/'],
     3: ['Santas Jacket (överkropp)','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=jacket-items'],
     4: ['Välj Hannie eller Jeff','Garden Defence','./garden-defence.html?gift=legendary'],
-    5: ['Santa · ny klass','Bongo Apocalypse','./bongo-apocalypse/?build=santa-class']
+    5: ['Santa · ny klass','Bongo Apocalypse','./bongo-apocalypse/?build=santa-class'],
+    7: ['Speed Potion','DOOR.EXE','./door.exe.html?gift=speed-potion']
   };
   const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','door.exe','./door.exe.html'];
   rewardTitle.textContent = title;
@@ -65,7 +66,7 @@ claimButton.addEventListener('click', () => {
   claimButton.hidden = true;
   defenderChoice.hidden = true;
   gameLink.hidden = false;
-  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Santas Jacket läggs i Items när det finns en ledig plats.' : selectedDay === 4 ? 'Hämtad! ' + (advent.defender() === 'jeff' ? 'Jeff' : 'Hannie') + ' läggs till när du öppnar Garden Defence.' : selectedDay === 5 ? 'Santa är upplåst! Spelbar 1–25 december varje år.' : 'Hämtad till door.exe!';
+  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Santas Jacket läggs i Items när det finns en ledig plats.' : selectedDay === 4 ? 'Hämtad! ' + (advent.defender() === 'jeff' ? 'Jeff' : 'Hannie') + ' läggs till när du öppnar Garden Defence.' : selectedDay === 5 ? 'Santa är upplåst! Spelbar 1–25 december varje år.' : selectedDay === 7 ? 'Hämtad! Aktivera din Speed Potion i DOOR.EXE när du vill springa 50 % snabbare i 8 sekunder.' : 'Hämtad till door.exe!';
   refresh('Lucka ' + selectedDay + ' öppnad. Belöningen är hämtad.');
   gameLink.focus();
 });
