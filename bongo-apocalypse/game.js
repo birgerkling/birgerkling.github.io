@@ -300,7 +300,11 @@ function createGame() {
   const abilityCooldown = base => base * (1 - bonus('ability'));
   const numberText = value => String(Math.round(value * 100) / 100);
   function showPlayerHealth() {
+    const ratio = playerHealth / maxPlayerHealth;
     playerHud.textContent = numberText(playerHealth) + ' / ' + numberText(maxPlayerHealth);
+    healthMeter.max = maxPlayerHealth;
+    healthMeter.value = playerHealth;
+    healthMeter.dataset.health = ratio > 0.75 ? 'green' : ratio > 0.5 ? 'yellow' : ratio > 0.25 ? 'orange' : 'red';
   }
   function showWeaponDamage() {
     weaponHud.textContent = kit.weapon.toUpperCase() + ' · ' + numberText(primaryDamage()) + ' skada';
@@ -930,7 +934,7 @@ function createGame() {
   let pending = [];
   let won = false;
   const regenDelay = 3;
-  const regenInterval = 5;
+  const regenInterval = 3;
   const maxBongos = 40;
   const enemyRadius = 0.49;
   const navSize = 251;
@@ -941,6 +945,7 @@ function createGame() {
   const queue = new Int32Array(walkable.length);
   const links = new Uint8Array(walkable.length);
   const playerHud = document.querySelector('#player-health');
+  const healthMeter = document.querySelector('#health-meter');
   const waveHud = document.querySelector('#bongo-wave');
   const waveMeter = document.querySelector('#wave-meter');
   const waveCount = document.querySelector('#wave-count');
