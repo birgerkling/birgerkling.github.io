@@ -781,9 +781,10 @@ const accountsKey = 'legend-of-bloo.accounts.v1';
 let games = {};
 let activeGame = '1';
 let lastAutoSave = 0;
+let adventSeedsReceived = false;
 
 function saveGame() {
-  games[activeGame] = {santaGiftReceived,templeKeyTier,starterSlingshotGranted,berryQuestStates:{...berryQuestStates},berryPeaKills,illustratedPrologueSeen,seeds,ovenUnlocked,muffinDefeated,pastaDefeated,owned:[...owned],equipped:{...equipped},potions:[...potions],
+  games[activeGame] = {santaGiftReceived,adventSeedsReceived,templeKeyTier,starterSlingshotGranted,berryQuestStates:{...berryQuestStates},berryPeaKills,illustratedPrologueSeen,seeds,ovenUnlocked,muffinDefeated,pastaDefeated,owned:[...owned],equipped:{...equipped},potions:[...potions],
     storedPotions:[...storedPotions],openedChests:[...openedChests],
     world:{area,bloo:{...bloo,guard:false,swing:0},onion:onion && {...onion},
       titan:titan && {...titan,balls:titan.balls.map(ball=>({...ball}))},
@@ -799,6 +800,7 @@ function saveGame() {
 function loadGame(id) {
   activeGame = id;
   const saved = games[id];
+  adventSeedsReceived = saved?.adventSeedsReceived === true;
   illustratedPrologueSeen = saved?.illustratedPrologueSeen === true;
   restoreProgress(saved);
   santaGiftReceived = saved?.santaGiftReceived === true || owned.includes("santaCoat");
@@ -834,6 +836,7 @@ function loadGame(id) {
   }
   clearInputs();
   grantAdventSanta();
+  grantAdventSeeds();
 }
 function renderAccounts(message) {
   accountsMessage.textContent = message;
@@ -957,12 +960,36 @@ function grantAdventSanta() {
   saveGame();
   return 'received';
 }
+function grantAdventSeeds() {
+  if (adventSeedsReceived || Object.values(games).some(game => game?.adventSeedsReceived)) return false;
+  try {
+    const advent = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
+    if (!Array.isArray(advent?.days) || !advent.days.includes(8)) return false;
+    const saved = JSON.parse(localStorage.getItem(accountsKey));
+    if (Object.values(saved?.games ?? {}).some(game => game?.adventSeedsReceived)) return false;
+  } catch { return false; }
+  const previous = games[activeGame];
+  seeds += 30;
+  adventSeedsReceived = true;
+  if (!saveGame()) {
+    seeds -= 30;
+    adventSeedsReceived = false;
+    if (previous === undefined) delete games[activeGame];
+    else games[activeGame] = previous;
+    return false;
+  }
+  showSeeds();
+  say('Julklapp: +30 Seeds!');
+  return true;
+}
 window.addEventListener('pageshow', () => {
+  grantAdventSeeds();
   if (inventory.open) renderInventory();
   else grantAdventSanta();
 });
 window.addEventListener('storage', event => {
   if (event.key !== 'burgerblox:advent:2026') return;
+  grantAdventSeeds();
   if (inventory.open) renderInventory();
   else grantAdventSanta();
 });
