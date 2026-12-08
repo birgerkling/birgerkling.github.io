@@ -876,7 +876,20 @@ function createGame() {
   const progressHud = document.querySelector('#progress-status');
   const buyButtons = [...document.querySelectorAll('[data-buy-class]')];
   function saveProgress() {
-    try { localStorage.setItem(progressKey, JSON.stringify(progress)); } catch {}
+    try {
+      // Preserve a gift already saved by another open Bongo tab.
+      if (!progress.adventSalami9) try {
+        const saved = JSON.parse(localStorage.getItem(progressKey));
+        if (saved?.adventSalami9 === true) {
+          progress.salami += 200;
+          progress.adventSalami9 = true;
+        }
+      } catch {} // Keep saving even if an old record cannot be parsed.
+      localStorage.setItem(progressKey, JSON.stringify(progress));
+    } catch {}
+    renderProgress();
+  }
+  function renderProgress() {
     salamiHud.textContent = progress.salami;
     progressHud.textContent = 'Bästa våg: ' + progress.bestWave + ' · Bongos: ' + progress.kills + ' · Matcher: ' + progress.matches;
     for (const button of buyButtons) {
@@ -907,10 +920,29 @@ function createGame() {
       if (calendar?.days?.includes(5)) { progress.santa = true; saveProgress(); }
     } catch {}
   }
+  function syncAdventSalami() {
+    if (progress.adventSalami9 === true) return false;
+    try {
+      const calendar = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
+      if (!Array.isArray(calendar?.days) || !calendar.days.includes(9)) return false;
+      const saved = JSON.parse(localStorage.getItem(progressKey));
+      if (saved?.adventSalami9 === true) {
+        Object.assign(progress, saved);
+        renderProgress();
+        return false;
+      }
+      const updated = {...progress, ...saved, salami: Math.round(((saved?.salami ?? progress.salami) + 200) * 100) / 100, adventSalami9:true};
+      localStorage.setItem(progressKey, JSON.stringify(updated));
+      Object.assign(progress, updated);
+    } catch { return false; }
+    renderProgress();
+    return true;
+  }
   function canPlayClass(id) {
     return id === 'soldier' || Boolean(progress[id]) && (id !== 'santa' || santaSeason());
   }
   function showSelection() {
+    syncAdventSalami();
     syncSantaGift();
     const santaOption = Array.from(classPicker.options ?? []).find(option => option.value === 'santa');
     if (santaOption) {
@@ -929,7 +961,10 @@ function createGame() {
   }
   classPicker.addEventListener('change', showSelection);
   window.addEventListener('pageshow', showSelection);
-  window.addEventListener('storage', event => { if (event.key === 'burgerblox:advent:2026') showSelection(); });
+  window.addEventListener('storage', event => {
+    if (event.key === 'burgerblox:advent:2026' || (event.key === progressKey && !progress.adventSalami9)) showSelection();
+  });
+  syncAdventSalami();
   saveProgress();
   let pending = [];
   let won = false;
