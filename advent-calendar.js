@@ -99,15 +99,14 @@ function refresh(result) {
   buttons.forEach((button, index) => {
     const number = index + 1;
     const claimed = advent.opened(number);
-    button.disabled = number === 6 ? !advent.christmasAvailable() : day !== number || claimed;
+    button.disabled = number === 6 ? !advent.christmasAvailable() : !advent.available(number) || claimed;
     button.classList.toggle('opened', claimed);
     button.setAttribute('aria-label', 'Lucka ' + number + (claimed ? ', öppnad' : ''));
   });
-  message.textContent = result || (opened ? 'Du har öppnat dagens lucka.' :
-    day ? 'Öppna lucka ' + day + ' för dagens belöning.' : 'Julkalendern är öppen 1–24 december 2026.');
+  message.textContent = result || (day ? 'Du kan öppna dagens lucka och tidigare luckor du har missat.' : 'Julkalendern är öppen 1–24 december 2026.');
 }
 refresh();
-addEventListener('pageshow', () => refresh());
+addEventListener('pageshow', () => { lastDay = -1; refresh(); });
 addEventListener('storage', () => { lastDay = -1; refresh(); });
 setInterval(refresh, 1000);
 

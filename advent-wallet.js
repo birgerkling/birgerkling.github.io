@@ -28,9 +28,10 @@ globalThis.burgerAdvent = (() => {
   function remaining(state = read()) {
     return Math.max(0, state.days.reduce((total, day) => total + reward(day), 0) - state.spent);
   }
+  const available = day => Number.isInteger(day) && day >= 1 && day <= today();
   function claim(day, defender) {
     const state = read();
-    if (day === 6 || day !== today() || day < 1 || state.days.includes(day)) return false;
+    if (day === 6 || !available(day) || state.days.includes(day)) return false;
     if (day === 4) {
       if (defender !== 'hannie' && defender !== 'jeff') return false;
       state.gardenDefender = defender;
@@ -61,6 +62,6 @@ globalThis.burgerAdvent = (() => {
     if (!state.days.includes(6)) state.days.push(6);
     return save(state);
   }
-  return { christmasAvailable, christmasCompleted, completeChristmas, today, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
+  return { christmasAvailable, christmasCompleted, completeChristmas, today, available, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
 })();
 
