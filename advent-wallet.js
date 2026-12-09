@@ -30,10 +30,24 @@ globalThis.burgerAdvent = (() => {
   }
   const available = day => Number.isInteger(day) && day >= 1 && day <= today();
   const eliteDefenders = ['bengan','ossy','skrutt','kattis','pelle','albus','hannie'];
-  const released = day => day <= 11 || [12,14,15,16,17,18,19,21,22,23].includes(day);
+  const challengeDays = [13,20];
+  const bongoClasses = ['boxer','janitor','tank','trapper','engineer'];
+  function availableClasses(){
+    try{
+      const progress=JSON.parse(localStorage.getItem('burgerblox:bongo-progress:v1'));
+      return bongoClasses.filter(id=>!progress?.[id]);
+    }catch{return [...bongoClasses];}
+  }
+  function completeChallenge(day){
+    if(!challengeDays.includes(day)||!available(day))return false;
+    const state=read();
+    if(state.days.includes(day))return true;
+    state.days.push(day);
+    return save(state);
+  }
   function claim(day, defender) {
     const state = read();
-    if (day === 6 || !available(day) || !released(day) || state.days.includes(day)) return false;
+    if (day === 6 || challengeDays.includes(day) || !available(day) || state.days.includes(day)) return false;
     if (day === 4) {
       if (defender !== 'hannie' && defender !== 'jeff') return false;
       state.gardenDefender = defender;
@@ -41,6 +55,11 @@ globalThis.burgerAdvent = (() => {
     if (day === 17) {
       if (!eliteDefenders.includes(defender)) return false;
       state.gardenElite = defender;
+    }
+    if(day===24){
+      const classes=availableClasses();
+      if(classes.length&&!classes.includes(defender))return false;
+      state.grandBongoClass=classes.length?defender:null;
     }
     state.days.push(day);
     return save(state);
@@ -84,6 +103,6 @@ globalThis.burgerAdvent = (() => {
     if (!state.days.includes(6)) state.days.push(6);
     return save(state);
   }
-  return { itemRemaining, spendItem, christmasAvailable, christmasCompleted, completeChristmas, today, available, released, eliteDefenders, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
+  return { itemRemaining, spendItem, christmasAvailable, christmasCompleted, completeChristmas, today, available, challengeDays, completeChallenge, availableClasses, eliteDefenders, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
 })();
 

@@ -962,6 +962,7 @@ function createGame() {
           progress.adventSalami9 = true;
         }
       } catch {} // Keep saving even if an old record cannot be parsed.
+      mergeJulfridBongo(JSON.parse(localStorage.getItem(progressKey)));
       localStorage.setItem(progressKey, JSON.stringify(progress));
     } catch {}
     renderProgress();
@@ -997,6 +998,38 @@ function createGame() {
       if (calendar?.days?.includes(5)) { progress.santa = true; saveProgress(); }
     } catch {}
   }
+  function mergeJulfridBongo(saved){
+    for(const [day,amount] of [[13,500],[20,1000],[24,0]]){
+      const receipt='julfridDay'+day;
+      if(!saved?.[receipt]||progress[receipt])continue;
+      progress[receipt]=saved[receipt];
+      progress.salami+=amount;
+      if(day===24&&classes[saved[receipt]])progress[saved[receipt]]=true;
+    }
+  }
+  function collectJulfridBongo(){
+    const grant=()=>{
+      const state=adventBongoState();
+      if(!state)return;
+      try{
+        const saved=JSON.parse(localStorage.getItem(progressKey));
+        mergeJulfridBongo(saved);
+        let changed=false;
+        for(const [day,amount] of [[13,500],[20,1000],[24,0]]){
+          const receipt='julfridDay'+day;
+          if(!state.days.includes(day)||progress[receipt])continue;
+          if(day===24&&classes[state.grandBongoClass])progress[state.grandBongoClass]=true;
+          progress[receipt]=day===24?(state.grandBongoClass||true):true;
+          progress.salami+=amount;
+          changed=true;
+        }
+        if(changed)saveProgress();
+        else renderProgress();
+      }catch{}
+    };
+    if(navigator.locks)navigator.locks.request(progressKey+':julfrid',grant).catch(()=>{});
+    else grant();
+  }
   function syncAdventSalami() {
     if (progress.adventSalami9 === true) return false;
     try {
@@ -1020,6 +1053,7 @@ function createGame() {
   }
   function showSelection() {
     syncAdventSalami();
+  collectJulfridBongo();
     syncSantaGift();
     const santaOption = Array.from(classPicker.options ?? []).find(option => option.value === 'santa');
     if (santaOption) {
@@ -1042,6 +1076,7 @@ function createGame() {
     if (event.key === 'burgerblox:advent:2026' || (event.key === progressKey && !progress.adventSalami9)) showSelection();
   });
   syncAdventSalami();
+  collectJulfridBongo();
   saveProgress();
   let pending = [];
   let won = false;

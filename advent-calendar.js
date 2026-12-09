@@ -18,19 +18,22 @@ const gameLink = document.querySelector('#advent-game');
 let selectedDay = 0;
 const defenderChoice = document.querySelector('#advent-defender-choice');
 const defenderSelect = document.querySelector('#advent-defender');
-defenderSelect.addEventListener('change', () => { claimButton.disabled = [4,17].includes(selectedDay) && !defenderSelect.value; });
+defenderSelect.addEventListener('change', () => { claimButton.disabled = !defenderChoice.hidden && !defenderSelect.value; });
 
 function showReward(day) {
   selectedDay = day;
   document.querySelector("#advent-jacket-art").hidden = day !== 3;
   document.querySelector("#advent-gem").hidden = day === 3;
   const later = document.querySelector('#advent-later');
-  later.hidden = day !== 6;
-  if (day === 6) {
-    rewardTitle.textContent = 'Operation Christmas';
-    rewardInfo.textContent = advent.christmasCompleted() ? 'Avklarad! Dina fem julskins är upplåsta.' : 'Leverera tre julklappar och lås upp fem exklusiva julskins.';
-    gameLink.href = './operation-christmas/';
-    gameLink.textContent = advent.christmasCompleted() ? 'Play Again' : 'Play Now';
+  const challenge = day===6 || advent.challengeDays.includes(day);
+  later.hidden = !challenge;
+  if (challenge) {
+    rewardTitle.textContent = day===6 ? 'Operation Christmas' : day===13 ? 'Operation Snowball' : 'Operation Sleigh Race';
+    const won=day===6?advent.christmasCompleted():advent.opened(day);
+    rewardInfo.textContent=won?'Avklarad! Alla fem belöningar är upplåsta.':day===6?'Leverera tre julklappar och lås upp fem exklusiva julskins.':
+      day===13?'Vinn snöbollskriget och få Salami, Cores, Ice Shield, Diamonds och dubbelhopp.':'Kom topp tre och få Salami, Purple Shards, Seeds, Diamonds och Wings.';
+    gameLink.href = day===6?'./operation-christmas/':'./advent-challenges/?mode='+(day===13?'snowball':'race');
+    gameLink.textContent = won ? 'Play Again' : 'Play Now';
     gameLink.hidden = false;
     defenderChoice.hidden = claimButton.hidden = true;
     rewardDialog.showModal();
@@ -56,7 +59,8 @@ function showReward(day) {
     16: ['300 Green Shards','Snackdown','./snackdown/?advent=16'],
     17: ['Välj en Elite-försvarare','Garden Defence','./garden-defence.html?advent=17'],
     22: ['500 Red Shards','Snackdown','./snackdown/?advent=22'],
-    23: ['100 Diamonds','Garden Defence','./garden-defence.html?advent=23']
+    23: ['100 Diamonds','Garden Defence','./garden-defence.html?advent=23'],
+    24: ['The Grand Christmas Gift','alla fem spelen','./#games']
   };
   const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','door.exe','./door.exe.html'];
   rewardTitle.textContent = title;
@@ -64,11 +68,16 @@ function showReward(day) {
   gameLink.href = link;
   gameLink.textContent = 'Öppna ' + game;
   gameLink.hidden = true;
-  const choosing = [4,17].includes(day);
+  const classes=day===24?advent.availableClasses():[];
+  if(day===24){
+    rewardInfo.textContent='En gratis Bongo-klass, 10 Legendary Cores, 500 Seeds, 300 Diamonds och 5 vardera av Wings, Reveals och dubbelhopp.';
+    gameLink.textContent='Till spelen';
+  }
+  const choosing = [4,17].includes(day)||classes.length>0;
   defenderChoice.hidden = !choosing;
   if (choosing) {
-    const options = day === 4 ? ['hannie','jeff'] : advent.eliteDefenders;
-    defenderSelect.replaceChildren(new Option('Välj en försvarare',''), ...options.map(id => new Option(id[0].toUpperCase()+id.slice(1),id)));
+    const options = day === 4 ? ['hannie','jeff'] : day===17?advent.eliteDefenders:classes;
+    defenderSelect.replaceChildren(new Option(day===24?'Välj din Bongo-klass':'Välj en försvarare',''), ...options.map(id => new Option(id[0].toUpperCase()+id.slice(1),id)));
   }
   claimButton.hidden = false;
   claimButton.disabled = choosing;
@@ -124,7 +133,7 @@ function refresh(result) {
   buttons.forEach((button, index) => {
     const number = index + 1;
     const claimed = advent.opened(number);
-    button.disabled = number === 6 ? !advent.christmasAvailable() : !advent.available(number) || !advent.released(number) || claimed;
+    button.disabled = number===6 ? !advent.christmasAvailable() : !advent.available(number) || (claimed && !advent.challengeDays.includes(number));
     button.classList.toggle('opened', claimed);
     button.setAttribute('aria-label', 'Lucka ' + number + (claimed ? ', öppnad' : ''));
   });

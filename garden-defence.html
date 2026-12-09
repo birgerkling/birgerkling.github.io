@@ -308,7 +308,7 @@ function collectionUI(){if(!lobbyProfile?.collection)return;for(const id of Obje
 initCollection();
 function saveProfile(){try{
   const disk=JSON.parse(localStorage.getItem(LOBBY_KEY));
-  for (const [day,amount] of [[11,50],[23,100],[17,0]]) {
+  for (const [day,amount] of [[11,50],[13,150],[20,200],[23,100],[24,300],[17,0]]) {
     const receipt='advent2026Day'+day;
     if(!disk?.[receipt]||lobbyProfile[receipt])continue;
     lobbyProfile[receipt]=disk[receipt];
@@ -631,7 +631,7 @@ function collectAdventGardenRewards(){
       if (!Array.isArray(calendar?.days)) return;
       const persisted = JSON.parse(localStorage.getItem(LOBBY_KEY));
       let changed = false;
-      for (const [day,amount] of [[11,50],[23,100],[17,0]]) {
+      for (const [day,amount] of [[11,50],[13,150],[20,200],[23,100],[24,300],[17,0]]) {
         const receipt = 'advent2026Day'+day;
         if (!calendar.days.includes(day) || lobbyProfile[receipt] || persisted?.[receipt]) continue;
         if (day===17) {

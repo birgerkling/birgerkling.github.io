@@ -174,6 +174,7 @@ Object.assign(armorSets,{
   berserker:{one:[20,20,0,0],colors:['#4c253c','#9e4c58','#e3a36e']}
 });
 const catalog = {
+  iceShield: {name:'Ice Shield',slot:'shield',block:.6,angle:55,detail:'60 % skydd · Fiender som träffar skölden saktas ner 30 % i 3 sekunder.'},
   candyCane: {name:'Candy Cane Sword',slot:'weapon',power:18,delay:.45,detail:'18 skada · Var tredje träff aktiverar Sugar Rush i 3 sekunder.'},
   santaCoat:{name:"Santas Jacket",slot:"upper",set:"santa",detail:"20 % skadereduktion, 10 % högre rörelsefart och 30 % långsammare fiender i 3 sekunder efter en träff."},
   tree: {"name":"Tree Sword","slot":"weapon","power":5},
@@ -553,6 +554,7 @@ function hurt(message,baseDamage = peaDamage,source = null,from = source,melee =
   const blocked = bloo.guard && (angle === 180 || distance > 0 &&
     (bloo.fx*dx+bloo.fy*dy)/distance >= Math.cos(angle*Math.PI/180)-1e-9);
   const damage = Math.max(0,baseDamage*(blocked ? 1-shield.block : 1)*(1-reduction/100));
+  if(blocked && equipped.shield==='iceShield' && source?.hp>0)chilledUntil.set(source,fightTime+3);
   if (blocked && equipped.shield === 'spiked' && source?.hp > 0) {
     const reflected = baseDamage*.3;
     if (source === onion) hitOnion(reflected,bloo.x,bloo.y,true);
@@ -899,6 +901,7 @@ function equipmentButton(id, onClick, action) {
   const button = document.createElement('button');
   button.textContent = item.name;
   if (id === 'santaCoat') button.prepend(jacketIcon());
+  else if (id === 'iceShield') button.style.borderColor='#88e7ff';
   else if (id === 'candyCane') button.classList.add('candy-cane-item');
   else markRarity(button,id);
   button.title = item.detail ?? '';
@@ -1006,14 +1009,22 @@ function collectJulfridBloo() {
     try {
       const calendar=JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
       const disk=JSON.parse(localStorage.getItem(accountsKey));
-      for(const [day,id] of [[12,'candyCane'],[18,'medKit']]){
-        if(!calendar?.days?.includes(day) || bagFull() || julfridItemsReceived.includes(day) ||
+      for(const [day,id] of [[12,'candyCane'],[13,'iceShield'],[18,'medKit'],[20,200],[24,500]]){
+        if(!calendar?.days?.includes(day) || (typeof id==='string' && bagFull()) || julfridItemsReceived.includes(day) ||
           Object.values(disk?.games??{}).some(g=>g.julfridItemsReceived?.includes(day)))continue;
-        const items=day===12?owned:storedPotions;
-        items.push(id);
+        const items=day===18?storedPotions:owned;
+        const currency=typeof id==='number';
+        if(currency)seeds+=id;
+        else items.push(id);
         julfridItemsReceived.push(day);
-        if(!saveGame()){items.pop();julfridItemsReceived.pop();continue;}
-        say('Julklapp: '+catalog[id].name+'!');
+        if(!saveGame()){
+          if(currency)seeds-=id;
+          else items.pop();
+          julfridItemsReceived.pop();
+          continue;
+        }
+        if(currency)showSeeds();
+        say('Julklapp: '+(currency?'+'+id+' Seeds':catalog[id].name)+'!');
         if(inventory.open)renderInventory();
       }
     }catch{}
@@ -2176,6 +2187,11 @@ function drawBloo() {
         ctx.strokeStyle = '#fae3a6';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0,0,17,0,Math.PI*2); ctx.stroke();
+      } else if (shield === 'iceShield') {
+        oval('#407d9c',13,0,6,11);
+        oval('#a9ebff',14,0,4,9);
+        box('#f2ffff',14,-6,2,12);
+        box('#77bddf',12,-1,6,2);
       } else if (shield === 'tower') {
         box('#d1d8ec',10,-13,7,26);
         box('#d9a24b',13,-11,3,22);
