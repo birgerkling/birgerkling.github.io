@@ -51,6 +51,8 @@ function showReward(day) {
     18: ['1 Medkit','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?advent=18'],
     15: ['Double Salami Booster','Bongo Apocalypse','./bongo-apocalypse/?advent=15'],
     21: ['Mega Upgrade Choice · tre val med åtta kort','Bongo Apocalypse','./bongo-apocalypse/?advent=21'],
+    14: ['2 Reveals','DOOR.EXE','./door.exe.html?advent=14'],
+    19: ['Wings · fri flygning i 30 sekunder','DOOR.EXE','./door.exe.html?advent=19'],
     16: ['300 Green Shards','Snackdown','./snackdown/?advent=16'],
     17: ['Välj en Elite-försvarare','Garden Defence','./garden-defence.html?advent=17'],
     22: ['500 Red Shards','Snackdown','./snackdown/?advent=22'],

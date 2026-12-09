@@ -4,7 +4,7 @@ globalThis.burgerAdvent = (() => {
   const date = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit'
   });
-  const reward = day => day === 1 ? 3 : 0;
+  const reward = day => day === 1 ? 3 : day === 13 || day === 24 ? 5 : 0;
   function today(now = new Date()) {
     const parts = Object.fromEntries(date.formatToParts(now).map(({ type, value }) => [type, Number(value)]));
     return parts.year === 2026 && parts.month === 12 && parts.day <= 24 ? parts.day : 0;
@@ -30,7 +30,7 @@ globalThis.burgerAdvent = (() => {
   }
   const available = day => Number.isInteger(day) && day >= 1 && day <= today();
   const eliteDefenders = ['bengan','ossy','skrutt','kattis','pelle','albus','hannie'];
-  const released = day => day <= 11 || [12,15,16,17,18,21,22,23].includes(day);
+  const released = day => day <= 11 || [12,14,15,16,17,18,19,21,22,23].includes(day);
   function claim(day, defender) {
     const state = read();
     if (day === 6 || !available(day) || !released(day) || state.days.includes(day)) return false;
@@ -58,6 +58,22 @@ globalThis.burgerAdvent = (() => {
     state.speedPotionSpent = true;
     return save(state);
   }
+  const doorItemFields = {reveal:'revealSpent',wings:'wingsSpent'};
+  function itemRemaining(id,state=read()){
+    if(!Object.hasOwn(doorItemFields,id))return 0;
+    const days=state.days;
+    const total=id==='reveal'
+      ? Number(days.includes(14))*2+Number(days.includes(24))*5
+      : Number(days.includes(19))+Number(days.includes(20))*3+Number(days.includes(24))*5;
+    return Math.max(0,total-(state[doorItemFields[id]]??0));
+  }
+  function spendItem(id){
+    const state=read();
+    if(!itemRemaining(id,state))return false;
+    const key=doorItemFields[id];
+    state[key]=(state[key]??0)+1;
+    return save(state);
+  }
   const christmasAvailable = () => today() >= 6;
   const christmasCompleted = () => read().operationChristmas === true;
   function completeChristmas() {
@@ -68,6 +84,6 @@ globalThis.burgerAdvent = (() => {
     if (!state.days.includes(6)) state.days.push(6);
     return save(state);
   }
-  return { christmasAvailable, christmasCompleted, completeChristmas, today, available, released, eliteDefenders, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
+  return { itemRemaining, spendItem, christmasAvailable, christmasCompleted, completeChristmas, today, available, released, eliteDefenders, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
 })();
 
