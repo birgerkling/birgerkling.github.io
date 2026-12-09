@@ -306,9 +306,19 @@ function buyDefender(id){if(lobbyProfile.scene==='battle'||!shopPrices[id]||!lob
 function mergeDefender(id){if(id==='jeff'||lobbyProfile.scene==='battle'||!lobbyProfile.collection[id]||lobbyProfile.collection[id].normal<3)return false;const c=lobbyProfile.collection[id];c.normal-=3;c.elite++;lobbyProfile.preferred[id]='elite';syncCollection();saveProfile();$('lobbyMessage').textContent='MERGE COMPLETE! ELITE '+id.toUpperCase()+' unlocked!';return true;}
 function collectionUI(){if(!lobbyProfile?.collection)return;for(const id of Object.keys(shopPrices)){const c=lobbyProfile.collection[id];$('variantStatus-'+id).textContent=useElite(id)?'★ ELITE · '+eliteDescriptions[id]:'NORMAL';const toggle=$('variant-'+id);toggle.hidden=!(c.normal>0&&c.elite>0)||lobbyProfile.scene!=='battle';toggle.textContent=useElite(id)?'Switch to NORMAL '+id.toUpperCase():'Switch to ELITE '+id.toUpperCase();toggle.onclick=()=>{lobbyProfile.preferred[id]=useElite(id)?'normal':'elite';saveProfile();ui();};}}
 initCollection();
-function saveProfile(){try{localStorage.setItem(LOBBY_KEY,JSON.stringify(lobbyProfile));}catch{}}
+function saveProfile(){try{
+  const disk=JSON.parse(localStorage.getItem(LOBBY_KEY));
+  for (const [day,amount] of [[11,50],[23,100],[17,0]]) {
+    const receipt='advent2026Day'+day;
+    if(!disk?.[receipt]||lobbyProfile[receipt])continue;
+    lobbyProfile[receipt]=disk[receipt];
+    if(day===17 && lobbyProfile.collection?.[disk[receipt]])lobbyProfile.collection[disk[receipt]].elite++;
+    else lobbyProfile.diamonds+=amount;
+  }
+  localStorage.setItem(LOBBY_KEY,JSON.stringify(lobbyProfile));
+}catch{}}
 function showScene(){const battle=!!defenderTrial||lobbyProfile.scene==='battle';$('battleMain').hidden=!battle;$('lobbyMain').hidden=battle;$('starterScreen').hidden=!!lobbyProfile.starter;$('lobbyRoom').hidden=!lobbyProfile.starter;$('stationPanel').hidden=true;$('diamondCount').textContent=lobbyProfile.diamonds+' DIAMONDS';ui();}
-function chooseStarter(id){if(lobbyProfile.starter)return;lobbyProfile.starter=id;lobbyProfile.collection={};for(const name of Object.keys(shopPrices))lobbyProfile.collection[name]={normal:name===id?1:0,elite:0};lobbyProfile.preferred={};syncCollection();lobbyProfile.scene='lobby';equipped=['corn'];claimAdventLegendary();saveProfile();showScene();$('lobbyMessage').textContent=id.toUpperCase()+' is your starter! Corn Rain is ready. Choose a mission.';}
+function chooseStarter(id){if(lobbyProfile.starter)return;lobbyProfile.starter=id;lobbyProfile.collection={};for(const name of Object.keys(shopPrices))lobbyProfile.collection[name]={normal:name===id?1:0,elite:0};lobbyProfile.preferred={};syncCollection();lobbyProfile.scene='lobby';equipped=['corn'];claimAdventLegendary();saveProfile();collectAdventGardenRewards();showScene();$('lobbyMessage').textContent=id.toUpperCase()+' is your starter! Corn Rain is ready. Choose a mission.';}
 $('chooseBengan').onclick=()=>chooseStarter('bengan');$('chooseOssy').onclick=()=>chooseStarter('ossy');
 function startMission(goal){if(!lobbyProfile.starter||!missionRewards[goal])return false;missionGoal=Number(goal);lobbyProfile.missionGoal=missionGoal;lobbyProfile.scene='battle';baseReset();equipped=lobbyProfile.loadout.filter(ownsAbility).slice(0,3);keys={};lobbyKeys={};saveProfile();showScene();saveMatch();$('hint').textContent='Clear wave '+missionGoal+' to earn '+missionRewards[goal]+' Diamonds. Place your starter and press E.';return true;}
 function finishMission(won){if(partyMatch){active=false;paused=true;if(partyMatch.host)partySend({op:'finish',won});return true;}if(lobbyProfile.scene!=='battle')return false;const reward=won?missionRewards[missionGoal]:0;if(won){lobbyProfile.diamonds+=reward;lobbyProfile.wins[missionGoal]=(lobbyProfile.wins[missionGoal]||0)+1;}lobbyProfile.scene='lobby';autoWave=false;active=false;paused=true;selected=null;editMode=null;movingDefender=null;queue=[];enemies=[];shots=[];lobbyHero={x:500,y:440};lobbyTarget=null;pendingStation=null;try{localStorage.removeItem(SAVE_KEY)}catch{}saveProfile();showScene();chickSpeech.until=0;chickSay(won?'win':'lose',{},100,7,0);$('lobbyMessage').textContent=$('chickComment').textContent+(won?' +'+reward+' DIAMONDS.':' No Diamonds earned.');return true;}
@@ -614,6 +624,39 @@ function claimAdventLegendary() {
   } catch { return false; }
 }
 claimAdventLegendary();
+function collectAdventGardenRewards(){
+  const apply = () => {
+    try {
+      const calendar = JSON.parse(localStorage.getItem('burgerblox:advent:2026'));
+      if (!Array.isArray(calendar?.days)) return;
+      const persisted = JSON.parse(localStorage.getItem(LOBBY_KEY));
+      let changed = false;
+      for (const [day,amount] of [[11,50],[23,100],[17,0]]) {
+        const receipt = 'advent2026Day'+day;
+        if (!calendar.days.includes(day) || lobbyProfile[receipt] || persisted?.[receipt]) continue;
+        if (day===17) {
+          const id=calendar.gardenElite;
+          if (!lobbyProfile.starter || !['bengan','ossy','skrutt','kattis','pelle','albus','hannie'].includes(id)) continue;
+          lobbyProfile.collection[id].elite++;
+        } else lobbyProfile.diamonds+=amount;
+        lobbyProfile[receipt]=day===17 ? calendar.gardenElite : true;
+        changed=true;
+      }
+      if (changed) {
+        syncCollection();
+        saveProfile();
+        $('diamondCount').textContent=lobbyProfile.diamonds+' DIAMONDS';
+      }
+    } catch {}
+  };
+  if(navigator.locks)navigator.locks.request(LOBBY_KEY+':advent',apply).catch(()=>{});
+  else apply();
+}
+collectAdventGardenRewards();
+addEventListener('pageshow',collectAdventGardenRewards);
+addEventListener('storage',event=>{
+  if(event.key==='burgerblox:advent:2026' && !document.hidden)collectAdventGardenRewards();
+});
 addEventListener('pageshow', () => { if (claimAdventLegendary() && lobbyProfile.scene !== 'battle') showScene(); });
 addEventListener('storage', event => {
   if (event.key === 'burgerblox:advent:2026' && claimAdventLegendary() && lobbyProfile.scene !== 'battle') showScene();

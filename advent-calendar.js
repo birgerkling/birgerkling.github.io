@@ -18,7 +18,7 @@ const gameLink = document.querySelector('#advent-game');
 let selectedDay = 0;
 const defenderChoice = document.querySelector('#advent-defender-choice');
 const defenderSelect = document.querySelector('#advent-defender');
-defenderSelect.addEventListener('change', () => { claimButton.disabled = selectedDay === 4 && !defenderSelect.value; });
+defenderSelect.addEventListener('change', () => { claimButton.disabled = [4,17].includes(selectedDay) && !defenderSelect.value; });
 
 function showReward(day) {
   selectedDay = day;
@@ -44,7 +44,13 @@ function showReward(day) {
     5: ['Santa · ny klass','Bongo Apocalypse','./bongo-apocalypse/?build=santa-class'],
     7: ['Speed Potion','DOOR.EXE','./door.exe.html?gift=speed-potion'],
     8: ['30 Seeds','The Legend of Bloo','./the-legend-of-bloo-key-art-dfcb411.html?build=advent-seeds'],
-    9: ['Den stora salamisäcken · 200 Salami','Bongo Apocalypse','./bongo-apocalypse/?build=advent-salami']
+    9: ['Den stora salamisäcken · 200 Salami','Bongo Apocalypse','./bongo-apocalypse/?build=advent-salami'],
+    10: ['Christmas Mystery Gift','Snackdown','./snackdown/?advent=10'],
+    11: ['50 Diamonds','Garden Defence','./garden-defence.html?advent=11'],
+    16: ['300 Green Shards','Snackdown','./snackdown/?advent=16'],
+    17: ['Välj en Elite-försvarare','Garden Defence','./garden-defence.html?advent=17'],
+    22: ['500 Red Shards','Snackdown','./snackdown/?advent=22'],
+    23: ['100 Diamonds','Garden Defence','./garden-defence.html?advent=23']
   };
   const [title, game, link] = gifts[day] ?? [advent.reward(day) + ' dubbelhopp','door.exe','./door.exe.html'];
   rewardTitle.textContent = title;
@@ -52,23 +58,36 @@ function showReward(day) {
   gameLink.href = link;
   gameLink.textContent = 'Öppna ' + game;
   gameLink.hidden = true;
-  defenderChoice.hidden = day !== 4;
-  defenderSelect.value = '';
+  const choosing = [4,17].includes(day);
+  defenderChoice.hidden = !choosing;
+  if (choosing) {
+    const options = day === 4 ? ['hannie','jeff'] : advent.eliteDefenders;
+    defenderSelect.replaceChildren(new Option('Välj en försvarare',''), ...options.map(id => new Option(id[0].toUpperCase()+id.slice(1),id)));
+  }
   claimButton.hidden = false;
-  claimButton.disabled = day === 4;
+  claimButton.disabled = choosing;
   rewardDialog.showModal();
 }
 document.querySelector('#advent-later').onclick = () => rewardDialog.close();
 rewardDialog.querySelector('.advent-close').addEventListener('click', () => rewardDialog.close());
-claimButton.addEventListener('click', () => {
-  if (!advent.claim(selectedDay, defenderSelect.value) && !advent.opened(selectedDay)) {
+claimButton.addEventListener('click', async () => {
+  const day=selectedDay, choice=defenderSelect.value;
+  claimButton.disabled=true;
+  const claim=()=>advent.claim(day,choice);
+  const claimed = navigator.locks ? await navigator.locks.request('burgerblox:advent:2026:claim',claim).catch(()=>false) : claim();
+  if (day!==selectedDay || !rewardDialog.open) {
+    lastDay=-1; refresh();
+    return;
+  }
+  if (!claimed && !advent.opened(day)) {
+    claimButton.disabled=false;
     rewardInfo.textContent = 'Belöningen kunde inte hämtas. Försök igen.';
     return;
   }
   claimButton.hidden = true;
   defenderChoice.hidden = true;
   gameLink.hidden = false;
-  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Santas Jacket läggs i Items när det finns en ledig plats.' : selectedDay === 4 ? 'Hämtad! ' + (advent.defender() === 'jeff' ? 'Jeff' : 'Hannie') + ' läggs till när du öppnar Garden Defence.' : selectedDay === 5 ? 'Santa är upplåst! Spelbar 1–25 december varje år.' : selectedDay === 7 ? 'Hämtad! Aktivera din Speed Potion i DOOR.EXE när du vill springa 50 % snabbare i 8 sekunder.' : selectedDay === 8 ? 'Hämtad! Dina 30 Seeds läggs till när du öppnar The Legend of Bloo.' : selectedDay === 9 ? 'Hämtad! Dina 200 Salami läggs till när du öppnar Bongo Apocalypse.' : 'Hämtad till door.exe!';
+  rewardInfo.textContent = selectedDay === 2 ? 'Hämtad! Dina shards läggs till när du öppnar Snackdown.' : selectedDay === 3 ? 'Hämtad! Santas Jacket läggs i Items när det finns en ledig plats.' : selectedDay === 4 ? 'Hämtad! ' + (advent.defender() === 'jeff' ? 'Jeff' : 'Hannie') + ' läggs till när du öppnar Garden Defence.' : selectedDay === 5 ? 'Santa är upplåst! Spelbar 1–25 december varje år.' : selectedDay === 7 ? 'Hämtad! Aktivera din Speed Potion i DOOR.EXE när du vill springa 50 % snabbare i 8 sekunder.' : selectedDay === 8 ? 'Hämtad! Dina 30 Seeds läggs till när du öppnar The Legend of Bloo.' : selectedDay === 9 ? 'Hämtad! Dina 200 Salami läggs till när du öppnar Bongo Apocalypse.' : selectedDay >= 10 ? 'Hämtad! Öppna spelet för att få belöningen.' : 'Hämtad till door.exe!';
   refresh('Lucka ' + selectedDay + ' öppnad. Belöningen är hämtad.');
   gameLink.focus();
 });
@@ -99,7 +118,7 @@ function refresh(result) {
   buttons.forEach((button, index) => {
     const number = index + 1;
     const claimed = advent.opened(number);
-    button.disabled = number === 6 ? !advent.christmasAvailable() : !advent.available(number) || claimed;
+    button.disabled = number === 6 ? !advent.christmasAvailable() : !advent.available(number) || !advent.released(number) || claimed;
     button.classList.toggle('opened', claimed);
     button.setAttribute('aria-label', 'Lucka ' + number + (claimed ? ', öppnad' : ''));
   });

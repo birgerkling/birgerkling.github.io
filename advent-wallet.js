@@ -4,7 +4,7 @@ globalThis.burgerAdvent = (() => {
   const date = new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit'
   });
-  const reward = day => day >= 2 && day <= 9 ? 0 : day === 1 ? 3 : 1;
+  const reward = day => day === 1 ? 3 : 0;
   function today(now = new Date()) {
     const parts = Object.fromEntries(date.formatToParts(now).map(({ type, value }) => [type, Number(value)]));
     return parts.year === 2026 && parts.month === 12 && parts.day <= 24 ? parts.day : 0;
@@ -29,12 +29,18 @@ globalThis.burgerAdvent = (() => {
     return Math.max(0, state.days.reduce((total, day) => total + reward(day), 0) - state.spent);
   }
   const available = day => Number.isInteger(day) && day >= 1 && day <= today();
+  const eliteDefenders = ['bengan','ossy','skrutt','kattis','pelle','albus','hannie'];
+  const released = day => day <= 11 || [16,17,22,23].includes(day);
   function claim(day, defender) {
     const state = read();
-    if (day === 6 || !available(day) || state.days.includes(day)) return false;
+    if (day === 6 || !available(day) || !released(day) || state.days.includes(day)) return false;
     if (day === 4) {
       if (defender !== 'hannie' && defender !== 'jeff') return false;
       state.gardenDefender = defender;
+    }
+    if (day === 17) {
+      if (!eliteDefenders.includes(defender)) return false;
+      state.gardenElite = defender;
     }
     state.days.push(day);
     return save(state);
@@ -62,6 +68,6 @@ globalThis.burgerAdvent = (() => {
     if (!state.days.includes(6)) state.days.push(6);
     return save(state);
   }
-  return { christmasAvailable, christmasCompleted, completeChristmas, today, available, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
+  return { christmasAvailable, christmasCompleted, completeChristmas, today, available, released, eliteDefenders, reward, remaining, claim, spend, speedPotionRemaining, spendSpeedPotion, defender: () => read().gardenDefender, opened: day => read().days.includes(day) };
 })();
 
