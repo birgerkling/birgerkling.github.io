@@ -19,14 +19,14 @@ globalThis.bongoUpgrades = (() => {
   function bonus(levels,id) {
     return (list.find(item => item.id === id)?.values[levels[id]-1] ?? 0)/100;
   }
-  function offer(levels,random=Math.random) {
+  function offer(levels,random=Math.random,count=3) {
     const groups = [[],[],[]];
     for (const item of list) {
       const current = levels[item.id];
       if (current < 3) groups[current].push({...item,level:current+1,value:item.values[current],rarity:rarities[current],roman:roman[current]});
     }
     const result = [];
-    while (result.length < 3) {
+    while (result.length < count) {
       const total = groups.reduce((sum,group,i) => sum + (group.length ? tickets[i] : 0),0);
       if (!total) break;
       let ticket = random()*total;

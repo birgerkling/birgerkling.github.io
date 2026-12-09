@@ -293,6 +293,15 @@ function createGame() {
   let upgradePointerLock = false;
   const upgradeMenu = document.querySelector('#upgrade-menu');
   const upgradeCards = ['one','two','three'].map(id => document.querySelector('#upgrade-' + id));
+  for(let i=3;i<8;i++){
+    const card=upgradeCards[2].cloneNode(true);
+    card.removeAttribute('id');
+    card.hidden=true;
+    upgradeCards[2].parentNode.append(card);
+    upgradeCards.push(card);
+  }
+  let megaOffer=false;
+  let selectingUpgrade=false;
   const bonus = id => upgrades.bonus(upgradeLevels,id);
   const primaryRange = () => (tank ? 2.5 : kit.range) * (1 + bonus('range'));
   const primaryRate = () => (tank ? 0.5 : kit.rate) * (1 + bonus('rate'));
@@ -351,9 +360,10 @@ function createGame() {
     } else queueWave(wave+1);
   }
   function offerWaveUpgrade() {
-    progress.salami = Math.round((progress.salami + (milestones[wave] ?? 0))*100)/100;
+    progress.salami = Math.round((progress.salami + (milestones[wave] ?? 0)*salamiMultiplier())*100)/100;
     saveProgress();
-    const choices = upgrades.offer(upgradeLevels);
+    megaOffer = remainingMegaChoices()>0;
+    const choices = upgrades.offer(upgradeLevels,Math.random,megaOffer?8:3);
     if (choices.length < 2) {
       if (choices.length === 1) installUpgrade(choices[0]);
       finishWave();
@@ -381,8 +391,29 @@ function createGame() {
     });
     upgradeCards[0].focus();
   }
-  function chooseUpgrade(index, controller = false) {
-    if (!upgradeChoices.length || !installUpgrade(upgradeChoices[index])) return;
+  async function chooseUpgrade(index, controller = false) {
+    const offer=upgradeChoices;
+    const choice=offer[index];
+    if (!choice || selectingUpgrade) return;
+    if(megaOffer){
+      selectingUpgrade=true;
+      const spent=await updateAdventBongo(state=>{
+        if(!state.days.includes(21)||(state.bongoMegaSpent??0)>=3)return false;
+        state.bongoMegaSpent=(state.bongoMegaSpent??0)+1;
+        return true;
+      },()=>upgradeChoices===offer);
+      selectingUpgrade=false;
+      if(upgradeChoices!==offer)return;
+      if(!spent){
+        megaOffer=false;
+        upgradeChoices=offer.slice(0,3);
+        upgradeCards.forEach((card,i)=>{card.hidden=i>=upgradeChoices.length;});
+        upgradeFocus=0;
+        upgradeCards[0].focus();
+        return;
+      }
+    }
+    if (!installUpgrade(choice)) return;
     upgradeChoices = [];
     upgradeMenu.hidden = true;
     finishWave();
@@ -873,6 +904,52 @@ function createGame() {
   const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, engineer:false };
   try { Object.assign(progress, JSON.parse(localStorage.getItem(progressKey))); } catch {}
   const salamiHud = document.querySelector('#salami-status');
+  const boosterButton=document.querySelector('#activate-salami-boost');
+  const boosterStatus=document.querySelector('#salami-boost-status');
+  const adventKey='burgerblox:advent:2026';
+  function adventBongoState(){
+    try{
+      const data=JSON.parse(localStorage.getItem(adventKey));
+      return Array.isArray(data?.days)?data:null;
+    }catch{return null;}
+  }
+  async function updateAdventBongo(change,isCurrent=()=>true){
+    const run=()=>{
+      const state=adventBongoState();
+      if(!isCurrent()||!state||!change(state))return false;
+      localStorage.setItem(adventKey,JSON.stringify(state));
+      return true;
+    };
+    try{return navigator.locks?await navigator.locks.request(adventKey+':claim',run):run();}
+    catch{return false;}
+  }
+  const remainingMegaChoices=()=>{
+    const state=adventBongoState();
+    return state?.days.includes(21)?Math.max(0,3-(state.bongoMegaSpent??0)):0;
+  };
+  const boostRemaining=()=>Math.max(0,(adventBongoState()?.bongoSalamiBoostUntil??0)-Date.now());
+  const salamiMultiplier=()=>boostRemaining()>0?2:1;
+  function boosterSeason(){
+    const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    return day>='2026-12-15'&&day<='2026-12-24';
+  }
+  function updateBooster(){
+    const state=adventBongoState();
+    boosterButton.hidden=!state?.days.includes(15)||Boolean(state.bongoSalamiBoostUntil)||!boosterSeason();
+    const seconds=Math.ceil(boostRemaining()/1000);
+    boosterStatus.hidden=!seconds;
+    boosterStatus.textContent=seconds?'· 2× '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'';
+  }
+  boosterButton.addEventListener('click',async()=>{
+    await updateAdventBongo(state=>{
+      if(!state.days.includes(15)||state.bongoSalamiBoostUntil||!boosterSeason())return false;
+      state.bongoSalamiBoostUntil=Date.now()+300000;
+      return true;
+    });
+    updateBooster();
+  });
+  setInterval(updateBooster,1000);
+  updateBooster();
   const progressHud = document.querySelector('#progress-status');
   const buyButtons = [...document.querySelectorAll('[data-buy-class]')];
   function saveProgress() {
@@ -1466,7 +1543,7 @@ function createGame() {
   function damageBongo(enemy, damage) {
     enemy.hp -= damage;
     if (enemy.hp > 0) return;
-    progress.salami = Math.round((progress.salami + enemy.type.salami * (1 + bonus('salami')))*100)/100;
+    progress.salami = Math.round((progress.salami + enemy.type.salami * (1 + bonus('salami')) * salamiMultiplier())*100)/100;
     progress.kills++;
     saveProgress();
     enemy.model.removeFromParent();

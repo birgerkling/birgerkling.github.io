@@ -30,7 +30,7 @@ globalThis.burgerAdvent = (() => {
   }
   const available = day => Number.isInteger(day) && day >= 1 && day <= today();
   const eliteDefenders = ['bengan','ossy','skrutt','kattis','pelle','albus','hannie'];
-  const released = day => day <= 11 || [16,17,22,23].includes(day);
+  const released = day => day <= 11 || [12,15,16,17,18,21,22,23].includes(day);
   function claim(day, defender) {
     const state = read();
     if (day === 6 || !available(day) || !released(day) || state.days.includes(day)) return false;
