@@ -678,7 +678,7 @@ function createGame() {
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
     trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
     builder:{label:'Builder',hp:100,speed:5,weapon:'UZI',damage:6,rate:4,capacity:20,reload:1.5,range:20,cost:500,abilities:['Wooden Barricades','Turret']},
-    engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3000, abilities:['Turret','Wall']}
+    engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3000, abilities:['Tesla Coil','Wall']}
   };
   let classId = 'soldier';
   let kit = classes.soldier;
@@ -1156,6 +1156,7 @@ function createGame() {
     const candidate = classes[id];
     builderDetails.hidden=id!=='builder';
     selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon +
+      (id==='engineer'?' · Tesla Coil: 10 skada/0,5 s · 16 s CD':'') +
       (!canPlayClass(id) ? id === 'santa' ? (progress.santa ? ' · Spelbar 1–25 december' : ' · Lucka 5') : ' · Låst' : '');
     if (!active && (!played || won || playerHealth === 0)) {
       showClassGear(id);
@@ -1632,7 +1633,7 @@ function createGame() {
     grenadeModel.visible = false;
     blast.visible = false;
     clearSoap();
-    for (const device of devices) device.mesh.removeFromParent();
+    for (const device of devices) removeDevice(device);
     devices.length = 0;
     for (const enemy of bongos) enemy.model.removeFromParent();
     bongos.length = 0;
@@ -1891,6 +1892,45 @@ function createGame() {
     createDevice({kind,hp,x,z,angle:yaw,next:enemyTime,baseY:groundAt(x,z)});
     return true;
   }
+  const teslaRing = new T.TorusGeometry(.31,.044,5,10);
+  const teslaGlow = new T.MeshBasicMaterial({color:0x8ce9ff});
+  const teslaLine = new T.LineBasicMaterial({color:0x99f3ff,transparent:true,opacity:.95});
+  function createTeslaMesh(withBeam=true){
+    const group=new T.Group();
+    box(group,0x3e5159,0,.13,0,.76,.26,.76);
+    box(group,0x526875,0,.53,0,.24,.84,.24);
+    for(let i=0;i<5;i++){
+      const ring=shape(group,teslaRing,0x84aab6,0,.38+i*.17,0,1,1,1);
+      ring.rotation.x=Math.PI/2;
+    }
+    const spark=shape(group,rock,0x8ce9ff,0,1.27,0,.21,.21,.21);
+    spark.material=teslaGlow;
+    if(withBeam){
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(27),3));
+      const beam=new T.Line(geometry,teslaLine);
+      beam.name='tesla-beam';beam.visible=false;beam.frustumCulled=false;group.add(beam);
+    }
+    return group;
+  }
+  function updateTeslaBeam(item){
+    const beam=item.mesh.getObjectByName('tesla-beam');
+    const target=item.beamTarget;
+    beam.visible=Boolean(target)&&enemyTime<(item.flashUntil??0);
+    if(!beam.visible)return;
+    const vertices=beam.geometry.attributes.position;
+    const dx=target[0]-item.x,dy=target[1]-(item.baseY??0)-1.27,dz=target[2]-item.z;
+    for(let i=0;i<9;i++){
+      const t=i/8,angle=i*2.42+enemyTime*95;
+      const shake=i===0||i===8?0:.21;
+      vertices.setXYZ(i,dx*t+Math.sin(angle)*shake,1.27+dy*t+Math.cos(angle*1.3)*shake,dz*t+Math.cos(angle)*shake);
+    }
+    vertices.needsUpdate=true;
+  }
+  function removeDevice(item){
+    item.mesh.getObjectByName('tesla-beam')?.geometry.dispose();
+    item.mesh.removeFromParent();
+  }
   function createDevice(data) {
     const {kind,x,z,angle}=data;
     const [, ,width,height,color]=deviceSpecs[kind];
@@ -1904,6 +1944,8 @@ function createGame() {
         const beam=box(mesh,0xbd8750,0,.76,side*.22,2.95,.12,.10);beam.rotation.z=side*.35;
       }
       mesh.rotation.y=angle;
+    }else if(kind==='turret'){
+      mesh=createTeslaMesh();scene.add(mesh);mesh.position.set(x,y,z);
     }else if(kind==='builderTurret'){
       mesh=new T.Group();scene.add(mesh);mesh.position.set(x,y,z);
       box(mesh,0x5b5146,0,.13,0,.75,.26,.75);
@@ -1925,14 +1967,16 @@ function createGame() {
   function updateDevices() {
     for (const item of [...devices]) {
       const builderTurret=item.kind==='builderTurret';
+      const tesla=item.kind==='turret';
+      if(tesla)updateTeslaBeam(item);
       const targets = bongos.filter(enemy => {
         const p=enemy.model.position, height=p.y-(item.baseY??0);
-        if(builderTurret)return Math.hypot(p.x-item.x,p.z-item.z,height)<=10;
+        if(builderTurret||tesla)return Math.hypot(p.x-item.x,p.z-item.z,height)<=10;
         return Math.abs(height)<.7 && Math.hypot(p.x-item.x,p.z-item.z)<=
-          (item.kind==='turret'?10:item.kind==='mine'?2.5:.95);
+          (item.kind==='mine'?2.5:.95);
       });
       if(builderTurret)item.mesh.getObjectByName('builder-turret-flash').visible=enemyTime<(item.flashUntil??0);
-      if ((item.kind === 'turret'||builderTurret) && item.hp > 0 && enemyTime >= item.next && targets.length) {
+      if ((tesla||builderTurret) && item.hp > 0 && enemyTime >= item.next && targets.length) {
         targets.sort((a,b) => a.model.position.distanceToSquared(item.mesh.position) - b.model.position.distanceToSquared(item.mesh.position));
         const enemy = targets.find(e => clearPath(item.x,item.z,e.model.position.x,e.model.position.z));
         if (enemy) {
@@ -1945,8 +1989,14 @@ function createGame() {
             item.flashUntil=enemyTime+.09;
             item.mesh.getObjectByName('builder-turret-flash').visible=true;
           }
-          damageBongo(enemy,builderTurret?4:5);
-          const interval=builderTurret?.5:1/3;
+          if(tesla){
+            const target=enemy.model.position;
+            item.beamTarget=[target.x,target.y+1.2,target.z];
+            item.flashUntil=enemyTime+.20;
+            updateTeslaBeam(item);
+          }
+          damageBongo(enemy,builderTurret?4:10);
+          const interval=.5;
           item.next += interval;
           if (item.next < enemyTime) item.next = enemyTime + interval;
         }
@@ -1962,7 +2012,7 @@ function createGame() {
         }
       }
       if (triggered || ((isBarrier(item) || item.kind === 'turret'||builderTurret) && item.hp <= 0)) {
-        item.mesh.removeFromParent();
+        removeDevice(item);
         if (isBarrier(item)) goalCell = -1;
         devices.splice(devices.indexOf(item),1);
       }
@@ -2307,7 +2357,7 @@ function createGame() {
         } else if (classId === 'builder' && enemyTime >= rapidReady && placeDevice('barricade')) {
           rapidReady=enemyTime+abilityCooldown(10);
         } else if (classId === 'engineer' && enemyTime >= rapidReady && placeDevice('turret')) {
-          rapidReady = enemyTime + abilityCooldown(20);
+          rapidReady = enemyTime + abilityCooldown(16);
         }
       }
       if (event.code === 'Digit2') {
@@ -2482,10 +2532,8 @@ function createGame() {
   pig.rotation.y = lobbyFacing;
   shadow.position.set(position.x, groundAt(position.x,position.z)+.103, position.z);
   let previous = performance.now();
-  const lobbyTurret = new T.Group();
+  const lobbyTurret = createTeslaMesh(false);
   scene.add(lobbyTurret);
-  box(lobbyTurret,0x557174,0,0.38,0,0.8,0.75,0.78);
-  box(lobbyTurret,0x303f40,0,0.78,-0.27,0.16,0.15,0.75);
   lobbyTurret.visible = false;
   function animateLobby(time) {
     resetBoxingPose();
