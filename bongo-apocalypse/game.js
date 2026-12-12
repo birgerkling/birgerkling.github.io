@@ -677,6 +677,7 @@ function createGame() {
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
     trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
+    builder:{label:'Builder',hp:100,speed:5,weapon:'UZI',damage:4,rate:3,capacity:15,reload:1.5,range:20,cost:500,abilities:['Wooden Barricades','Turret']},
     engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3000, abilities:['Turret','Wall']}
   };
   let classId = 'soldier';
@@ -731,7 +732,14 @@ function createGame() {
   box(rifle,0x444c4a,0,0.07,-0.69,0.17,0.17,0.72);
   box(rifle,0x242c2b,0,0.11,-1.12,0.08,0.08,0.25);
   box(rifle,0x4c5b40,0,-0.09,-0.64,0.13,0.24,0.16);
-  bow.visible = rifle.visible = false;
+  const uzi=new T.Group();
+  rightArm.add(uzi);
+  box(uzi,0x33343b,0,.08,-.63,.24,.22,.45);
+  box(uzi,0x22232a,0,.08,-.91,.12,.12,.18);
+  box(uzi,0x292a2d,0,-.12,-.55,.16,.29,.17);
+  box(uzi,0x45434a,0,.22,-.56,.08,.07,.24);
+  box(uzi,0xe4a42a,.126,.085,-.61,.02,.09,.16);
+  bow.visible = rifle.visible = uzi.visible = false;
   const outfits = {};
   const helmetDome = new T.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2);
   const helmetBrim = new T.CylinderGeometry(1, 1, 1, 10);
@@ -797,6 +805,36 @@ function createGame() {
     box(trapperGear,0xc39561,x,1.62,0.40,0.035,0.52,0.035).rotation.z = -0.30;
     box(trapperGear,0xd3c0aa,x+0.07,1.85,0.40,0.07,0.11,0.06);
   }
+
+  const builderGear=outfit('builder',0xb83b35,0x633f2a);
+  helmet(builderGear,0xffc12d,0xe8a01d);
+  box(builderGear,0x593c2f,0,2.185,-.18,.82,.10,.32);
+  for(const side of [-1,1]){
+    shape(builderGear,helmetBrim,0x3d3538,side*.19,2.19,-.47,.154,.08,.154).rotation.x=Math.PI/2;
+    shape(builderGear,helmetBrim,0x9bacc0,side*.19,2.19,-.517,.108,.03,.108).rotation.x=Math.PI/2;
+    box(builderGear,0x805131,side*.22,1.27,-.28,.13,.42,.10);
+    box(builderGear,0xf5b81c,side*.22,1.19,-.341,.15,.105,.034);
+    box(builderGear,0xb97831,side*.36,.87,-.22,.23,.28,.17);
+  }
+  box(builderGear,0x765037,0,1.11,-.29,.50,.38,.12);
+  box(builderGear,0x9b6a48,0,1.03,-.365,.28,.18,.035);
+  box(builderGear,0x56351e,0,.86,0,.82,.12,.56);
+  box(builderGear,0xd0bc9a,0,.86,-.30,.18,.16,.055);
+  box(builderGear,0x493729,0,.86,-.332,.10,.08,.016);
+  box(builderGear,0xa9a6a0,-.29,1.02,-.344,.075,.33,.06).rotation.z=-.32;
+  box(builderGear,0xa9a6a0,-.34,1.17,-.344,.14,.09,.065).rotation.z=-.32;
+  box(builderGear,0xbb7b29,.29,1.15,.34,.38,.49,.20);
+  const builderClothing=[];
+  for(const leg of legs){
+    const trousers=new T.Group();leg.add(trousers);builderClothing.push(trousers);
+    box(trousers,0x78503a,0,-.33,0,.25,.67,.25);
+    box(trousers,0x9b6b45,0,-.63,0,.27,.12,.27);
+  }
+  const leftSleeve=new T.Group(),rightSleeve=new T.Group();
+  leftArm.add(leftSleeve);rightArm.add(rightSleeve);builderClothing.push(leftSleeve,rightSleeve);
+  box(leftSleeve,0xb83b35,-.055,-.12,-.025,.21,.29,.22);
+  box(rightSleeve,0xb83b35,0,-.13,-.095,.23,.25,.27);
+  for(const group of builderClothing)group.visible=false;
 
   const engineerGear = outfit('engineer',0xd16f27,0x563d2e);
   helmet(engineerGear,0xe6a638,0xf5c54e);
@@ -896,6 +934,8 @@ function createGame() {
     axe.visible = id === 'tank';
     bow.visible = id === 'trapper';
     rifle.visible = id === 'engineer';
+    uzi.visible = id === 'builder';
+    for(const group of builderClothing)group.visible=id==='builder';
     glove.visible = offGlove.visible = id === 'boxer';
     broom.visible = id === 'janitor';
     launcher.visible = id === 'santa';
@@ -944,7 +984,7 @@ function createGame() {
   ];
   const milestones = {5:25,10:50,15:75,20:100,25:250};
   const progressKey = 'burgerblox:bongo-progress:v1';
-  const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, engineer:false };
+  const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, builder:false, engineer:false };
   try { Object.assign(progress, JSON.parse(localStorage.getItem(progressKey))); } catch {}
   const salamiHud = document.querySelector('#salami-status');
   const boosterButton=document.querySelector('#activate-salami-boost');
@@ -995,6 +1035,13 @@ function createGame() {
   updateBooster();
   const progressHud = document.querySelector('#progress-status');
   const buyButtons = [...document.querySelectorAll('[data-buy-class]')];
+  const builderSelect=document.querySelector('#builder-select');
+  const builderDetails=document.querySelector('#builder-details');
+  builderSelect.onclick=()=>{
+    if(!progress.builder||classPicker.disabled)return;
+    classPicker.value='builder';
+    showSelection();
+  };
   function saveProgress() {
     try {
       // Preserve a gift already saved by another open Bongo tab.
@@ -1013,6 +1060,7 @@ function createGame() {
   function renderProgress() {
     salamiHud.textContent = progress.salami;
     progressHud.textContent = 'Bästa våg: ' + progress.bestWave + ' · Bongos: ' + progress.kills + ' · Matcher: ' + progress.matches;
+    builderSelect.hidden=!progress.builder;
     for (const button of buyButtons) {
       const id = button.dataset.buyClass;
       button.hidden = Boolean(progress[id]);
@@ -1106,6 +1154,7 @@ function createGame() {
     if (classPicker.value === 'santa' && !progress.santa) classPicker.value = 'soldier';
     const id = classPicker.value;
     const candidate = classes[id];
+    builderDetails.hidden=id!=='builder';
     selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon +
       (!canPlayClass(id) ? id === 'santa' ? (progress.santa ? ' · Spelbar 1–25 december' : ' · Lucka 5') : ' · Låst' : '');
     if (!active && (!played || won || playerHealth === 0)) {
@@ -1167,13 +1216,14 @@ function createGame() {
     }
   }
   function nearbyObstacles(x,z) { return collisionGrid.get(collisionKey(x,z)) ?? []; }
+  const isBarrier=item=>item.kind==='wall'||item.kind==='barricade';
   function wallHit(wall,x,z,margin) {
     const dx = x-wall.x, dz = z-wall.z;
-    return Math.abs(dx*Math.cos(wall.angle)-dz*Math.sin(wall.angle)) <= 3+margin &&
+    return Math.abs(dx*Math.cos(wall.angle)-dz*Math.sin(wall.angle)) <= (wall.kind==='barricade'?1.5:3)+margin &&
       Math.abs(dx*Math.sin(wall.angle)+dz*Math.cos(wall.angle)) <= 0.28+margin;
   }
   function enemyBlocked(x, z, ignore = null) {
-    if (devices.some(item => item.kind === "wall" && item.hp > 0 && wallHit(item,x,z,enemyRadius))) return true;
+    if (devices.some(item => isBarrier(item) && item.hp > 0 && wallHit(item,x,z,enemyRadius))) return true;
     return nearbyObstacles(x,z).some(o => {
       if (o === ignore || o.bottom >= groundAt(x,z)+1.6 || o.step) return false;
       const dx = x - T.MathUtils.clamp(x, o.left, o.right);
@@ -1235,7 +1285,7 @@ function createGame() {
       queue[tail++] = cell;
       distances[cell] = 0;
     }
-    const hasWalls = devices.some(item => item.kind === 'wall' && item.hp > 0);
+    const hasWalls = devices.some(item => isBarrier(item) && item.hp > 0);
     while (head < tail) {
       const cell = queue[head++];
       const adjacent = neighbors(cell);
@@ -1440,12 +1490,12 @@ function createGame() {
         p.y = 0;
         enemy.stairs = null;
       }
-      const structure = devices.find(item => item.hp > 0 && Math.hypot(p.x - item.x, p.z - item.z) < 1.8 || item.kind === 'wall' && item.hp > 0 && wallHit(item,p.x,p.z,1.3));
+      const structure = devices.find(item => item.hp > 0 && Math.hypot(p.x - item.x, p.z - item.z) < 1.8 || isBarrier(item) && item.hp > 0 && wallHit(item,p.x,p.z,1.3));
       if (structure && enemyTime >= (enemy.structureAttack ?? 0)) {
         structure.hp -= enemy.type.bite;
         enemy.structureAttack = enemyTime + 1;
       }
-      if (structure?.kind === 'wall' && structure.hp > 0) continue;
+      if (structure && isBarrier(structure) && structure.hp > 0) continue;
       const gap = Math.hypot(position.x - p.x, position.z - p.z);
       const reach = 1.65 + (enemy.type.size - 1) * 0.65;
       const climbing = upstairs && p.y < 3.17;
@@ -1828,7 +1878,8 @@ function createGame() {
   }
 
   const deviceSpecs = {mine:[8,0,0.55,0.24,0x657735],trap:[4,0,0.85,0.16,0x8e6d35],
-    turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268]};
+    turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268],
+    barricade:[10,40,3,1.5,0x996131],builderTurret:[5,60,0.75,1,0x765536]};
   function placeDevice(kind) {
     const specs = deviceSpecs;
     const [max,hp] = specs[kind];
@@ -1836,30 +1887,68 @@ function createGame() {
     const z = position.z - 2.7 * Math.cos(yaw);
     if (!grounded || enemyBlocked(x,z) || devices.filter(item => item.kind === kind).length >= max ||
         devices.some(item => Math.hypot(item.x-x,item.z-z) < 1.1)) return false;
+    if(kind==='barricade'&&[-1.3,-.65,.65,1.3].some(offset=>enemyBlocked(x+offset*Math.cos(yaw),z-offset*Math.sin(yaw))))return false;
     createDevice({kind,hp,x,z,angle:yaw,next:enemyTime,baseY:groundAt(x,z)});
     return true;
   }
   function createDevice(data) {
     const {kind,x,z,angle}=data;
     const [, ,width,height,color]=deviceSpecs[kind];
-    const mesh = box(scene,color,x,(data.baseY??0)+height/2,z,width,height,kind === 'wall' ? 0.55 : width);
-    if (kind === 'wall') mesh.rotation.y = angle;
+    let mesh;
+    const y=data.baseY??0;
+    if(kind==='barricade'){
+      mesh=new T.Group();scene.add(mesh);mesh.position.set(x,y,z);
+      for(let i=0;i<5;i++)box(mesh,i%2?0xa36b37:0x93592f,(i-2)*.584,.75,0,.56,1.5,.34);
+      for(const side of [-1,1]){
+        box(mesh,0x654222,side*1.27,.75,0,.15,1.5,.52);
+        const beam=box(mesh,0xbd8750,0,.76,side*.22,2.95,.12,.10);beam.rotation.z=side*.35;
+      }
+      mesh.rotation.y=angle;
+    }else if(kind==='builderTurret'){
+      mesh=new T.Group();scene.add(mesh);mesh.position.set(x,y,z);
+      box(mesh,0x5b5146,0,.13,0,.75,.26,.75);
+      box(mesh,0xa47b42,0,.39,0,.29,.36,.29);
+      const head=new T.Group();head.name='builder-turret-head';head.position.y=.73;mesh.add(head);
+      box(head,0x65594a,0,0,0,.46,.34,.46);
+      box(head,0x30363b,0,.04,-.34,.15,.14,.54);
+      box(head,0xe0ad3e,0,.19,.04,.30,.08,.28);
+      const flash=box(head,0xffd97a,0,.04,-.64,.11,.11,.13);
+      flash.name='builder-turret-flash';flash.visible=false;
+    }else{
+      mesh=box(scene,color,x,y+height/2,z,width,height,kind==='wall'?.55:width);
+      if(kind==='wall')mesh.rotation.y=angle;
+    }
     devices.push({...data,mesh});
-    if (kind === 'wall') goalCell = -1;
+    if (kind === 'wall'||kind==='barricade') goalCell = -1;
   }
 
   function updateDevices() {
     for (const item of [...devices]) {
-      const targets = bongos.filter(enemy => Math.abs(enemy.model.position.y-(item.baseY??0)) < 0.7 &&
-        Math.hypot(enemy.model.position.x-item.x,enemy.model.position.z-item.z) <=
-          (item.kind === 'turret' ? 10 : item.kind === 'mine' ? 2.5 : 0.95));
-      if (item.kind === 'turret' && item.hp > 0 && enemyTime >= item.next && targets.length) {
+      const builderTurret=item.kind==='builderTurret';
+      const targets = bongos.filter(enemy => {
+        const p=enemy.model.position, height=p.y-(item.baseY??0);
+        if(builderTurret)return Math.hypot(p.x-item.x,p.z-item.z,height)<=10;
+        return Math.abs(height)<.7 && Math.hypot(p.x-item.x,p.z-item.z)<=
+          (item.kind==='turret'?10:item.kind==='mine'?2.5:.95);
+      });
+      if(builderTurret)item.mesh.getObjectByName('builder-turret-flash').visible=enemyTime<(item.flashUntil??0);
+      if ((item.kind === 'turret'||builderTurret) && item.hp > 0 && enemyTime >= item.next && targets.length) {
         targets.sort((a,b) => a.model.position.distanceToSquared(item.mesh.position) - b.model.position.distanceToSquared(item.mesh.position));
         const enemy = targets.find(e => clearPath(item.x,item.z,e.model.position.x,e.model.position.z));
         if (enemy) {
-          damageBongo(enemy,5);
-          item.next += 1 / 3;
-          if (item.next < enemyTime) item.next = enemyTime + 1 / 3;
+          if(builderTurret){
+            const target=enemy.model.position;
+            const head=item.mesh.getObjectByName('builder-turret-head');
+            head.rotation.order='YXZ';
+            head.rotation.y=Math.atan2(item.x-target.x,item.z-target.z);
+            head.rotation.x=Math.atan2(target.y+1.3-((item.baseY??0)+.73),Math.hypot(target.x-item.x,target.z-item.z));
+            item.flashUntil=enemyTime+.09;
+            item.mesh.getObjectByName('builder-turret-flash').visible=true;
+          }
+          damageBongo(enemy,builderTurret?3:5);
+          const interval=builderTurret?.5:1/3;
+          item.next += interval;
+          if (item.next < enemyTime) item.next = enemyTime + interval;
         }
       }
       const triggered = (item.kind === 'mine' || item.kind === 'trap') && targets.length > 0;
@@ -1872,9 +1961,9 @@ function createGame() {
           damageBongo(targets[0],20);
         }
       }
-      if (triggered || ((item.kind === 'wall' || item.kind === 'turret') && item.hp <= 0)) {
+      if (triggered || ((isBarrier(item) || item.kind === 'turret'||builderTurret) && item.hp <= 0)) {
         item.mesh.removeFromParent();
-        if (item.kind === 'wall') goalCell = -1;
+        if (isBarrier(item)) goalCell = -1;
         devices.splice(devices.indexOf(item),1);
       }
     }
@@ -2215,6 +2304,8 @@ function createGame() {
         else if (classId === 'santa' && enemyTime >= rapidReady) explosiveGift();
         else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
           rapidReady = enemyTime + abilityCooldown(5);
+        } else if (classId === 'builder' && enemyTime >= rapidReady && placeDevice('barricade')) {
+          rapidReady=enemyTime+abilityCooldown(10);
         } else if (classId === 'engineer' && enemyTime >= rapidReady && placeDevice('turret')) {
           rapidReady = enemyTime + abilityCooldown(20);
         }
@@ -2226,6 +2317,7 @@ function createGame() {
         else if (classId === 'janitor' && enemyTime >= grenadeReady) placeSoap();
         else if (classId === 'santa' && enemyTime >= grenadeReady) reindeerRush();
         else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + abilityCooldown(10);
+        else if (classId === 'builder' && enemyTime >= grenadeReady && placeDevice('builderTurret')) grenadeReady=enemyTime+abilityCooldown(20);
         else if (classId === 'engineer' && enemyTime >= grenadeReady && placeDevice('wall')) grenadeReady = enemyTime + abilityCooldown(10);
       }
     }
@@ -2243,7 +2335,7 @@ function createGame() {
   }
 
   function blocked(x, z) {
-    if (devices.some(item => item.kind === "wall" && item.hp > 0 && position.y < (item.baseY??0)+3 && position.y+2.3>(item.baseY??0) && wallHit(item,x,z,radius))) return true;
+    if (devices.some(item => isBarrier(item) && item.hp > 0 && position.y < (item.baseY??0)+(item.kind==='barricade'?1.5:3) && position.y+2.3>(item.baseY??0) && wallHit(item,x,z,radius))) return true;
     return nearbyObstacles(x,z).some(obstacle => position.y + 2.3 > obstacle.bottom &&
       position.y < obstacle.height - (obstacle.step && grounded ? 0.52 : 0.014) && overlaps(x,z,obstacle));
   }
@@ -2457,6 +2549,9 @@ function createGame() {
         pig.rotation.z = 0.09;
         broom.rotation.z = -0.12;
       }
+    } else if (id === 'builder') {
+      rightArm.rotation.x=demo?Math.sin(phase*8)*.22:-.4;
+      if(demo&&phase<1.3)flash.visible=(phase*3)%1<.15;
     } else if (id === 'engineer') {
       rightArm.rotation.x = demo ? Math.sin(phase * 8) * 0.35 : -0.75;
       if (demo && phase > 1.8 && phase < 2.3) legs[1].rotation.x = -0.8 * Math.sin((phase-1.8)*Math.PI*2);

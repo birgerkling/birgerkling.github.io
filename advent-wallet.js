@@ -31,7 +31,7 @@ globalThis.burgerAdvent = (() => {
   const available = day => Number.isInteger(day) && day >= 1 && day <= today();
   const eliteDefenders = ['bengan','ossy','skrutt','kattis','pelle','albus','hannie'];
   const challengeDays = [13,20];
-  const bongoClasses = ['boxer','janitor','tank','trapper','engineer'];
+  const bongoClasses = ['boxer','builder','janitor','tank','trapper','engineer'];
   function availableClasses(){
     try{
       const progress=JSON.parse(localStorage.getItem('burgerblox:bongo-progress:v1'));
