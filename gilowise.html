@@ -73,4 +73,5 @@ app.addEventListener('click',e=>{let b=e.target.closest('button');if(!b||b.disab
 function submitText(id,handler){const field=document.getElementById(id);if(!field||field.disabled)return;let value=field.value.trim();if(value)handler(value);else field.focus()}
 app.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;if(e.target.id==='typed'||e.target.id==='chatInput'){e.preventDefault();submitText(e.target.id,e.target.id==='typed'?check:chatSend)}});
 render();
-</script></body></html>
+</script><script src="./account-sync.js?v=1"></script>
+</body></html>

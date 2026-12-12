@@ -79,7 +79,11 @@
     h1:has(+ #christmas-music-toggle:not([hidden])) { margin-bottom: 14px; }
     #christmas-music-toggle { display: block; margin: 0 auto 20px; padding: 8px 14px; border: 1px solid #fff3cf80; border-radius: 999px; background: #26234d; color: #fff3cf; font: inherit; cursor: pointer; }
     #christmas-music-toggle[hidden] { display: none; }
-    </style>
+    #burger-account-actions{margin-top:10px}
+#burger-name [hidden]{display:none!important}
+#burger-name input#burger-pin-input{max-width:160px;letter-spacing:.16em}
+#burger-name button[value="register"]{background:#302849;color:#fff3cf}
+</style>
 </head>
 <body>
   <main>
@@ -87,11 +91,17 @@
     <button id="christmas-music-toggle" type="button" aria-pressed="false" hidden>🎵 Julmusik: av</button>
     <audio id="christmas-music-player" preload="none"></audio>
     <form id="burger-name">
-      <label for="burger-name-input">Ditt BurgerBlox-namn</label>
-      <div class="burger-name-row">
-        <input id="burger-name-input" name="name" type="text" maxlength="24" required placeholder="Skriv ditt namn">
-        <button type="submit">Spara</button>
+      <label for="burger-name-input">BurgerBlox-konto</label>
+      <div id="burger-account-fields" class="burger-name-row">
+        <input id="burger-name-input" name="name" type="text" maxlength="24" minlength="2" required placeholder="Account name" autocomplete="username">
+        <input id="burger-pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" minlength="4" pattern="[0-9]{4}" required placeholder="4-siffrig kod" autocomplete="current-password" aria-label="4-siffrig kod">
       </div>
+      <div id="burger-account-actions" class="burger-name-row">
+        <button type="submit" value="login">Logga in</button>
+        <button type="submit" value="register">Skapa konto</button>
+      </div>
+      <button type="button" id="burger-account-save" hidden>Spara i molnet</button>
+      <button type="button" id="burger-account-logout" hidden>Logga ut</button>
       <p id="burger-name-status" role="status" hidden></p>
     </form>
     <section id="advent" aria-labelledby="advent-title">
@@ -141,38 +151,7 @@
   </main>
 <script src="./advent-wallet.js?v=16"></script>
   <script src="./advent-calendar.js?v=19"></script>
-<script>
-(() => {
-  const key = 'burgerblox:display-name';
-  const form = document.querySelector('#burger-name');
-  const input = document.querySelector('#burger-name-input');
-  const status = document.querySelector('#burger-name-status');
-  function show(message) {
-    status.textContent = message;
-    status.hidden = false;
-  }
-  try {
-    input.value = localStorage.getItem(key) || '';
-    if (input.value) show('Sparat namn: ' + input.value);
-  } catch {}
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const name = input.value.trim();
-    if (!name) {
-      show('Skriv ett namn först.');
-      input.focus();
-      return;
-    }
-    try {
-      localStorage.setItem(key, name);
-      input.value = name;
-      show('Sparat namn: ' + name);
-    } catch {
-      show('Namnet kunde inte sparas i den här webbläsaren.');
-    }
-  });
-})();
-</script>
+<script src="./account-sync.js?v=1"></script>
   <script src="./christmas-music.js?v=1" defer></script>
 </body>
 </html>

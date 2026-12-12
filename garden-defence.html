@@ -663,4 +663,5 @@ addEventListener('storage', event => {
 });
 showScene();saveProfile();let lobbyLast=performance.now();function lobbyFrame(now){const dt=Math.min((now-lobbyLast)/1000,.05);lobbyLast=now;syncOnlineLobby(now);drawLobby(dt);requestAnimationFrame(lobbyFrame);}requestAnimationFrame(lobbyFrame);
 
-</script></html>
+</script><script src="./account-sync.js?v=1"></script>
+</html>
