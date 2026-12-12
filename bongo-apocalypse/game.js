@@ -20,16 +20,28 @@ try {
 
 function createGame() {
   const T = THREE;
+  let savedMap=null;
+  const roundStorageKey='burgerblox:bongo-round:v1';
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(roundStorageKey));
+    if(saved?.playerHealth>0)savedMap=saved.mapId??'city';
+  }catch{}
+  const selectedMap=new URLSearchParams(location.search).get('map');
+  let mapId=savedMap??selectedMap;
+  if(!mapId)try{mapId=localStorage.getItem('burgerblox:bongo-map');}catch{}
+  mapId=mapId==='woods'?'woods':'city';
+  const woodsSelected=mapId==='woods';
   const scene = new T.Scene();
   scene.background = new T.Color(0xd3a084);
-  scene.fog = new T.FogExp2(0xd3a084, 0.0065);
+  scene.fog = new T.FogExp2(woodsSelected?0xb4d9b4:0xd3a084, woodsSelected?.0042:.0065);
+  if(woodsSelected)scene.background.setHex(0x9ed0ef);
   const camera = new T.PerspectiveCamera(61, 1, 0.08, 540);
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
   document.body.prepend(renderer.domElement);
 
-  scene.add(new T.HemisphereLight(0xffe3bf, 0x57594e, 2.0));
+  scene.add(new T.HemisphereLight(woodsSelected?0xeaf7ff:0xffe3bf, woodsSelected?0x536947:0x57594e, 2.0));
   const sun = new T.DirectionalLight(0xffce9c, 2.25);
   sun.position.set(-58, 12, 19);
   scene.add(sun);
@@ -69,6 +81,9 @@ function createGame() {
     obstacles.push({ left: x - w / 2, right: x + w / 2, near: z - d / 2, far: z + d / 2, height, bottom, step });
   }
 
+  const rock = new T.DodecahedronGeometry(1, 0);
+  let woods=null;
+  if (!woodsSelected) {
   const dirt = [0x6d6750, 0x786c50, 0x777359];
   const walls = [0x6d6c62, 0x78705a, 0x8d6d59, 0x777a6f, 0x9f886b];
   const asphalt = 0x3d4140;
@@ -121,7 +136,6 @@ function createGame() {
     else segment(x-w/4,z,w/2,d,roof+0.18,roof);
   }
 
-  const rock = new T.DodecahedronGeometry(1, 0);
   const twig = new T.CylinderGeometry(0.055, 0.14, 1, 5);
   function tree(x, z) {
     const y = 1.2 + random() * 0.6;
@@ -186,8 +200,13 @@ function createGame() {
     shape(scene, grass, pick([0x827348, 0x9d894c, 0x6e7047]), x, height / 2, z, 0.14, height, 0.12).rotation.z = random() * 0.5 - 0.25;
   }
 
+  }else{
+    woods=globalThis.createGreatWoods({T,scene,material,shape,box,solid,random,pick,rock});
+  }
+  const groundAt=(x,z)=>woods?.ground(x,z)??0;
+  const spawn=woods?.spawn??{x:.7,z:0};
   const target = new T.Group();
-  target.position.set(-2.5, 0, -15);
+  target.position.set(woodsSelected?-12:-2.5, 0, woodsSelected?15:-15);
   scene.add(target);
   box(target, 0x615042, 0, 0.66, 0, 0.18, 1.32, 0.17);
   box(target, 0x615042, 0, 0.06, 0, 0.95, 0.12, 0.64);
@@ -335,7 +354,7 @@ function createGame() {
     const previousRegenInterval = upgrades.regeneration(upgradeLevels).interval;
     if (!upgrades.apply(upgradeLevels,choice)) return false;
     if (choice.id === 'regeneration') {
-      nextHeal -= previousRegenInterval - upgrades.regeneration(upgradeLevels).interval;
+      nextHeal -= (previousRegenInterval - upgrades.regeneration(upgradeLevels).interval)/(woods?.centerHeal(position)?2:1);
     }
     if (choice.id === 'health') {
       const increasedMax = kit.hp * (1 + bonus('health'));
@@ -434,6 +453,21 @@ function createGame() {
   upgradeCards.forEach((card,index) => card.addEventListener('click', () => chooseUpgrade(index)));
 
   const quitButton = document.querySelector('#quit-round');
+  const mapButton=document.querySelector('#map-button');
+  const mapDialog=document.querySelector('#map-dialog');
+  mapButton.textContent='Karta: '+(woodsSelected?'Great Woods':'Övergiven stad');
+  mapButton.onclick=()=>mapDialog.showModal();
+  document.querySelector('#map-close').onclick=()=>mapDialog.close();
+  for(const button of mapDialog.querySelectorAll('[data-map]')){
+    button.setAttribute('aria-pressed',String(button.dataset.map===mapId));
+    button.onclick=()=>{
+      if(played&&playerHealth>0&&!won)return;
+      const choice=button.dataset.map;
+      if(choice===mapId){mapDialog.close();return;}
+      try{localStorage.setItem('burgerblox:bongo-map',choice);sessionStorage.removeItem(roundStorageKey);}catch{}
+      const url=new URL(location.href);url.searchParams.set('map',choice);location.href=url.href;
+    };
+  }
   let dragLook = false;
   let dragging = false;
   let jumpRequested = false;
@@ -1141,7 +1175,7 @@ function createGame() {
   function enemyBlocked(x, z, ignore = null) {
     if (devices.some(item => item.kind === "wall" && item.hp > 0 && wallHit(item,x,z,enemyRadius))) return true;
     return nearbyObstacles(x,z).some(o => {
-      if (o === ignore || o.bottom >= 1.6 || o.step) return false;
+      if (o === ignore || o.bottom >= groundAt(x,z)+1.6 || o.step) return false;
       const dx = x - T.MathUtils.clamp(x, o.left, o.right);
       const dz = z - T.MathUtils.clamp(z, o.near, o.far);
       return dx * dx + dz * dz < enemyRadius * enemyRadius;
@@ -1237,6 +1271,7 @@ function createGame() {
   }
 
   function findBongoSpawn() {
+    const valid=[];
     const startAngle = spawnIndex * 2.399963;
     for (let attempt = 0; attempt < 72; attempt++) {
       const angle = startAngle + attempt * 2.399963;
@@ -1245,9 +1280,15 @@ function createGame() {
       const z = position.z + Math.sin(angle) * distance;
       if (Math.abs(x) > mapEdge - 1 || Math.abs(z) > mapEdge - 1 || enemyBlocked(x,z)) continue;
       if (bongos.some(enemy => Math.hypot(enemy.model.position.x-x,enemy.model.position.z-z) < 2)) continue;
-      if (nearestCell(x,z,true) >= 0) return {x,z};
+      const weight=woods?.weight(x,z)??1;
+      if(weight<=0||nearestCell(x,z,true)<0)continue;
+      if(!woods)return {x,z};
+      valid.push({x,z,weight});
+      if(valid.length>=16)break;
     }
-    return null;
+    if(!valid.length)return null;
+    let ticket=random()*valid.reduce((sum,item)=>sum+item.weight,0);
+    return valid.find(item=>(ticket-=item.weight)<0)??valid.at(-1);
   }
 
   function spawnBongo(typeIndex, {x,z}) {
@@ -1258,7 +1299,7 @@ function createGame() {
     model.name = 'Bongo';
     model.userData.type = type.name;
     model.scale.setScalar(type.size);
-    model.position.set(x, 0, z);
+    model.position.set(x, groundAt(x,z), z);
     scene.add(model);
     const center = new T.Group();
     model.add(center);
@@ -1355,15 +1396,17 @@ function createGame() {
       offerWaveUpgrade();
       return;
     }
-    const upstairs = position.y > 2.7 && position.y < 4.65 && stairways.find(s =>
+    const woodsPath=woods?.pathTo(position);
+    const woodsEntry=woodsPath?.path[0];
+    const upstairs = !woods && position.y > 2.7 && position.y < 4.65 && stairways.find(s =>
       Math.abs(position.x-s.x) < s.w/2 && Math.abs(position.z-s.z) < s.d/2);
-    const surface = !upstairs && nearbyObstacles(position.x,position.z).reduce((support,o) => {
+    const surface = !woodsPath && !upstairs && nearbyObstacles(position.x,position.z).reduce((support,o) => {
       if (o.height <= position.y + 0.03 && overlaps(position.x,position.z,o) &&
           (!support || o.height > support.height)) return o;
       return support;
     },null);
     const approaches = surfaceApproaches(surface);
-    updateRoutes(upstairs ? upstairs.stairX : position.x,upstairs ? upstairs.bottom : position.z,approaches);
+    updateRoutes(woodsEntry?.x??(upstairs ? upstairs.stairX : position.x),woodsEntry?.z??(upstairs ? upstairs.bottom : position.z),approaches);
     if (pending.length && enemyTime >= nextSpawn && bongos.length < (wave === 25 ? 51 : maxBongos)) {
       const spawn = findBongoSpawn();
       if (spawn) spawnBongo(pending.shift(),spawn);
@@ -1384,14 +1427,15 @@ function createGame() {
         }
         impulse.time -= dt;
         if (impulse.airborne) {
-          p.y = Math.max(0, p.y + impulse.vertical * dt);
+          p.y = Math.max(groundAt(p.x,p.z), p.y + impulse.vertical * dt);
           impulse.vertical -= 19 * dt;
-          if (p.y === 0 && impulse.vertical <= 0) enemy.impact = null;
+          if (p.y <= groundAt(p.x,p.z) && impulse.vertical <= 0) enemy.impact = null;
         } else if (impulse.time <= 0) {
           enemy.impact = null;
         }
         continue;
       }
+      if(woods?.follow(enemy,woodsPath,dt))continue;
       if (enemy.stairs && enemy.stairs !== upstairs) {
         p.y = 0;
         enemy.stairs = null;
@@ -1406,8 +1450,9 @@ function createGame() {
       const reach = 1.65 + (enemy.type.size - 1) * 0.65;
       const climbing = upstairs && p.y < 3.17;
       if (climbing && Math.abs(p.x-upstairs.stairX)<0.55 && Math.abs(p.z-upstairs.bottom)<0.65) enemy.stairs=upstairs;
-      let toX = climbing ? upstairs.stairX : position.x;
-      let toZ = climbing ? (enemy.stairs ? upstairs.top : upstairs.bottom) : position.z;
+      const approachingWoodsPath=woodsEntry && enemy.woodsPath!==woodsPath.index;
+      let toX = approachingWoodsPath ? woodsEntry.x : climbing ? upstairs.stairX : position.x;
+      let toZ = approachingWoodsPath ? woodsEntry.z : climbing ? (enemy.stairs ? upstairs.top : upstairs.bottom) : position.z;
       let surfaceTarget = null;
       if (surface) {
         let nearest = Infinity;
@@ -1422,7 +1467,7 @@ function createGame() {
       }
       const direct = approaches.length ? Boolean(surfaceTarget) : clearPath(p.x, p.z, toX, toZ, climbing ? 12 : 34);
       let flanking = false;
-      if (!surface && !climbing && gap < 31 && gap > reach - 0.5 && !enemy.routeRetry) {
+      if (!approachingWoodsPath && !surface && !climbing && gap < 31 && gap > reach - 0.5 && !enemy.routeRetry) {
         const ring = Math.max(reach - 0.33,Math.min(11,gap * 0.44));
         const flankX = position.x + Math.cos(enemy.flank) * ring;
         const flankZ = position.z + Math.sin(enemy.flank) * ring;
@@ -1445,7 +1490,7 @@ function createGame() {
       const dx = toX - p.x;
       const dz = toZ - p.z;
       const distance = Math.hypot(dx, dz);
-      const canAdvance = (climbing || surfaceTarget || !direct || gap > reach - 0.5) && distance > 0.035;
+      const canAdvance = (approachingWoodsPath || climbing || surfaceTarget || !direct || gap > reach - 0.5) && distance > 0.035;
       const forwardX = canAdvance ? dx / distance : 0;
       const forwardZ = canAdvance ? dz / distance : 0;
       const separation = enemy.routeRetry || enemy.stairs && climbing ? {x:0,z:0} : crowdOffset(enemy,forwardX,forwardZ);
@@ -1469,6 +1514,7 @@ function createGame() {
           const nextZ = p.z + forwardZ * Math.min(step,distance);
           if (!enemyBlocked(nextX,nextZ)) { p.x=nextX; p.z=nextZ; }
         }
+        if(woods&&enemy.woodsPathIndex==null)p.y=groundAt(p.x,p.z);
         const moved = Math.hypot(p.x-oldX,p.z-oldZ);
         enemy.stride += moved * 5.7;
         if (canAdvance) {
@@ -1494,7 +1540,7 @@ function createGame() {
         nextAttack = enemyTime + 0.85;
         if (enemyTime < dodgeUntil) continue;
         playerHealth = Math.max(0, playerHealth - (roar ? 30 : enemy.type.bite) * (1 - bonus('resist')));
-        nextHeal = enemyTime + regenDelay + upgrades.regeneration(upgradeLevels).interval;
+        nextHeal = enemyTime + regenDelay + healingInterval();
         showPlayerHealth();
         if (playerHealth === 0) {
           setPlaying(false);
@@ -1506,11 +1552,24 @@ function createGame() {
     }
   }
 
+  const healingInterval=()=>upgrades.regeneration(upgradeLevels).interval/(woods?.centerHeal(position)?2:1);
+  let healZone=false;
+  function updateHealZone(){
+    const within=Boolean(woods?.centerHeal(position));
+    if(within!==healZone&&Number.isFinite(nextHeal)){
+      const ordinary=upgrades.regeneration(upgradeLevels).interval;
+      const oldInterval=ordinary/(healZone?2:1);
+      const wait=Math.max(0,nextHeal-enemyTime);
+      const intervalPart=Math.min(wait,oldInterval);
+      nextHeal=enemyTime+(wait-intervalPart)+intervalPart*(healZone?2:.5);
+    }
+    healZone=within;
+  }
   function updateHealthRegen() {
     if (playerHealth === 0 || playerHealth >= maxPlayerHealth || enemyTime < nextHeal) return;
     const {amount,interval} = upgrades.regeneration(upgradeLevels);
     playerHealth = Math.min(maxPlayerHealth,playerHealth+amount);
-    nextHeal += interval;
+    nextHeal += interval / (woods?.centerHeal(position)?2:1);
     showPlayerHealth();
   }
 
@@ -1532,6 +1591,7 @@ function createGame() {
 
   function resetRound(restoredClass = null) {
     clearRoundScene();
+    woods?.reset();
     upgradeLevels = upgrades.create();
     upgradeChoices = [];
     upgradeMenu.hidden = true;
@@ -1570,10 +1630,11 @@ function createGame() {
     maxPlayerHealth = kit.hp;
     playerHealth = maxPlayerHealth;
     nextHeal = Infinity;
+    healZone=Boolean(woods?.centerHeal({x:spawn.x,z:spawn.z}));
     showPlayerHealth();
     health = 100;
     targetHud.textContent = '100 / 100';
-    position.set(0.7, 0, 0);
+    position.set(spawn.x, groundAt(spawn.x,spawn.z), spawn.z);
     pig.position.copy(position);
     velocity.set(0, 0);
     vertical = 0;
@@ -1775,13 +1836,13 @@ function createGame() {
     const z = position.z - 2.7 * Math.cos(yaw);
     if (!grounded || enemyBlocked(x,z) || devices.filter(item => item.kind === kind).length >= max ||
         devices.some(item => Math.hypot(item.x-x,item.z-z) < 1.1)) return false;
-    createDevice({kind,hp,x,z,angle:yaw,next:enemyTime});
+    createDevice({kind,hp,x,z,angle:yaw,next:enemyTime,baseY:groundAt(x,z)});
     return true;
   }
   function createDevice(data) {
     const {kind,x,z,angle}=data;
     const [, ,width,height,color]=deviceSpecs[kind];
-    const mesh = box(scene,color,x,height/2,z,width,height,kind === 'wall' ? 0.55 : width);
+    const mesh = box(scene,color,x,(data.baseY??0)+height/2,z,width,height,kind === 'wall' ? 0.55 : width);
     if (kind === 'wall') mesh.rotation.y = angle;
     devices.push({...data,mesh});
     if (kind === 'wall') goalCell = -1;
@@ -1789,7 +1850,7 @@ function createGame() {
 
   function updateDevices() {
     for (const item of [...devices]) {
-      const targets = bongos.filter(enemy => enemy.model.position.y < 0.7 &&
+      const targets = bongos.filter(enemy => Math.abs(enemy.model.position.y-(item.baseY??0)) < 0.7 &&
         Math.hypot(enemy.model.position.x-item.x,enemy.model.position.z-item.z) <=
           (item.kind === 'turret' ? 10 : item.kind === 'mine' ? 2.5 : 0.95));
       if (item.kind === 'turret' && item.hp > 0 && enemyTime >= item.next && targets.length) {
@@ -1821,7 +1882,7 @@ function createGame() {
 
   function showBlast(x, z, radius, color) {
     effectSound(68,0.27);
-    blast.position.set(x, 0.15, z);
+    blast.position.set(x, groundAt(x,z)+0.15, z);
     blast.material.color.setHex(color);
     blastSize = radius;
     blastUntil = enemyTime + 0.48;
@@ -1832,7 +1893,7 @@ function createGame() {
     gift = { from: position.clone(), to: position.clone(), until: enemyTime + giftTravelSeconds };
     gift.to.x = T.MathUtils.clamp(gift.to.x - Math.sin(yaw)*15,-mapEdge,mapEdge);
     gift.to.z = T.MathUtils.clamp(gift.to.z - Math.cos(yaw)*15,-mapEdge,mapEdge);
-    gift.to.y = 0.22 * giftScale;
+    gift.to.y = groundAt(gift.to.x,gift.to.z) + 0.22 * giftScale;
     gift.from.y += 1.4;
     giftModel.position.copy(gift.from);
     giftModel.visible = true;
@@ -1946,7 +2007,7 @@ function createGame() {
       const age = enemyTime - grenade.started;
       const t = Math.min(1, age / 1.5);
       grenadeModel.position.set(grenade.x + grenade.dx * t,
-        0.22 + grenade.height * (1 - t) + 22 * t * (1 - t), grenade.z + grenade.dz * t);
+        0.22 + T.MathUtils.lerp(grenade.height,groundAt(grenade.x+grenade.dx,grenade.z+grenade.dz),t) + 22 * t * (1 - t), grenade.z + grenade.dz * t);
       grenadeModel.rotation.x = t * 9;
       if (age >= 2) {
         const { x, z } = grenadeModel.position;
@@ -2022,7 +2083,7 @@ function createGame() {
     board.material.emissive.setHex(0x993e18);
     if (health === 0) targetHud.textContent += ' · Tavlan nere · R för ny tavla';
   }
-  const position = new T.Vector3(0.7, 0, 0);
+  const position = new T.Vector3(spawn.x, groundAt(spawn.x,spawn.z), spawn.z);
   const velocity = new T.Vector2();
   const pivot = new T.Vector3();
   const desired = new T.Vector3();
@@ -2037,6 +2098,7 @@ function createGame() {
     hud.hidden = !playing;
     quitButton.hidden = playing || !played;
     classPicker.disabled = playing || (played && playerHealth > 0 && !won);
+    mapButton.disabled=classPicker.disabled;
     keys.clear();
     dragging = false;
     fireHeld = false;
@@ -2061,7 +2123,7 @@ function createGame() {
     played = false;
     won = false;
     playerHealth = maxPlayerHealth;
-    position.set(0.7,0,0);
+    position.set(spawn.x,groundAt(spawn.x,spawn.z),spawn.z);
     pig.position.copy(position);
     velocity.set(0,0);
     for (const leg of legs) leg.rotation.x = 0;
@@ -2181,7 +2243,7 @@ function createGame() {
   }
 
   function blocked(x, z) {
-    if (position.y < 3 && devices.some(item => item.kind === "wall" && item.hp > 0 && wallHit(item,x,z,radius))) return true;
+    if (devices.some(item => item.kind === "wall" && item.hp > 0 && position.y < (item.baseY??0)+3 && position.y+2.3>(item.baseY??0) && wallHit(item,x,z,radius))) return true;
     return nearbyObstacles(x,z).some(obstacle => position.y + 2.3 > obstacle.bottom &&
       position.y < obstacle.height - (obstacle.step && grounded ? 0.52 : 0.014) && overlaps(x,z,obstacle));
   }
@@ -2209,7 +2271,7 @@ function createGame() {
       if (!blocked(position.x, z)) position.z = z;
     }
     vertical -= 14 * dt;
-    let floor = 0;
+    let floor = groundAt(position.x,position.z);
     for (const obstacle of nearbyObstacles(position.x,position.z)) {
       if (vertical > 0 && position.y + 2.3 <= obstacle.bottom && position.y + 2.3 + vertical * dt > obstacle.bottom && overlaps(position.x,position.z,obstacle)) vertical = 0;
       if (obstacle.height <= position.y + (obstacle.step && grounded ? 0.52 : 0.015) && overlaps(position.x, position.z, obstacle)) {
@@ -2244,7 +2306,7 @@ function createGame() {
     board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);
-    shadow.position.set(position.x, 0.103, position.z);
+    shadow.position.set(position.x, groundAt(position.x,position.z)+.103, position.z);
     shadow.rotation.z = -pig.rotation.y;
     shadow.material.opacity = 0.31 / (1 + position.y);
   }
@@ -2301,7 +2363,7 @@ function createGame() {
       const x = T.MathUtils.lerp(pivot.x, desired.x, t);
       const y = T.MathUtils.lerp(pivot.y, desired.y, t);
       const z = T.MathUtils.lerp(pivot.z, desired.z, t);
-      const hit = obstacles.some((o) => y > o.bottom - 0.16 && y < o.height + 0.16 &&
+      const hit = (woods?nearbyObstacles(x,z):obstacles).some((o) => y > o.bottom - 0.16 && y < o.height + 0.16 &&
         x > o.left - 0.15 && x < o.right + 0.15 && z > o.near - 0.15 && z < o.far + 0.15);
       if (hit) {
         cameraPoint.lerpVectors(pivot, desired, Math.max(0.09, (i - 2) / 30));
@@ -2326,7 +2388,7 @@ function createGame() {
   resize();
   pig.position.copy(position);
   pig.rotation.y = lobbyFacing;
-  shadow.position.set(position.x, 0.103, position.z);
+  shadow.position.set(position.x, groundAt(position.x,position.z)+.103, position.z);
   let previous = performance.now();
   const lobbyTurret = new T.Group();
   scene.add(lobbyTurret);
@@ -2403,7 +2465,7 @@ function createGame() {
   }
   globalThis.burgerChristmasSkins?.control('soldier','Gingerbread Soldier', document.getElementById('soldier-skins'), showSelection);
   // Keep a live match in this browser tab across document reloads.
-  const roundKey = 'burgerblox:bongo-round:v1';
+  const roundKey = roundStorageKey;
   let lastRoundSave = 0;
   function saveRound() {
     try {
@@ -2417,7 +2479,7 @@ function createGame() {
       }));
       const enemyIndices = set => [...set].map(enemy=>bongos.indexOf(enemy)).filter(index=>index>=0);
       const snapshot = {
-        classId,upgradeLevels,upgradeChoices,megaOffer,wave,waveTotal,waveClearedAt,pending,enemyTime,
+        mapId,woodsState:woods?.snapshot(),classId,upgradeLevels,upgradeChoices,megaOffer,wave,waveTotal,waveClearedAt,pending,enemyTime,
         maxPlayerHealth,playerHealth,nextHeal:Number.isFinite(nextHeal)?nextHeal:null,nextAttack,nextSpawn,spawnIndex,
         seed,position:position.toArray(),velocity:velocity.toArray(),yaw,slope,vertical,grounded,stride,
         rounds,reloadUntil,medkitFinish,rapidUntil,rapidReady,grenadeReady,medkitReady,quakeReady,
@@ -2438,6 +2500,7 @@ function createGame() {
       !Number.isInteger(data.wave) || data.wave<1 || data.wave>waves.length) return;
     try {
       resetRound(data.classId);
+      woods?.restore(data.woodsState);
       classPicker.value=data.classId;
       for (const id of Object.keys(upgradeLevels)) {
         const level=data.upgradeLevels?.[id];
@@ -2449,6 +2512,7 @@ function createGame() {
       nextHeal=data.nextHeal??Infinity;
       pending=[...data.pending];
       position.fromArray(data.position);
+      healZone=Boolean(woods?.centerHeal(position));
       velocity.fromArray(data.velocity);
       pig.position.copy(position);
       pig.rotation.y=yaw;
@@ -2510,6 +2574,25 @@ function createGame() {
   document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRound();});
   restoreRound();
 
+  const zoneHud=document.querySelector('#woods-zone');
+  function updateWoods(dt){
+    if(!woods)return;
+    function lavaDamage(amount){
+      if(playerHealth<=0)return;
+      playerHealth=Math.max(0,playerHealth-amount);
+      nextHeal=enemyTime+regenDelay+healingInterval();
+      showPlayerHealth();
+      if(playerHealth<=0){setPlaying(false);document.exitPointerLock?.();showError('Du dog av lavan.');}
+    }
+    const state=woods.update(enemyTime,dt,position,lavaDamage,damageBongo,bongos,()=>{
+      progress.salami=Math.round((progress.salami+salamiMultiplier())*100)/100;
+      saveProgress();
+    });
+    const nearVolcano=Math.hypot(position.x-woods.locations.volcano.x,position.z-woods.locations.volcano.z)<70;
+    zoneHud.textContent=state.warning?'⚠ VULKANUTBROTT OM '+Math.ceil(60-enemyTime%60)+' s':state.active?'🌋 Vulkanen har utbrott!':woods.centerHeal(position)?'💚 Center Tree · 2× regeneration':nearVolcano?'Mega Volcano':'Great Woods';
+
+  }
+  zoneHud.hidden=!woods;
   renderer.setAnimationLoop((now) => {
     const dt = T.MathUtils.clamp((now - previous) / 1000, 0.001, 0.035);
     previous = now;
@@ -2524,7 +2607,9 @@ function createGame() {
       yaw -= stickAxis(touchLook.x)*2.65*dt;
       slope = T.MathUtils.clamp(slope + stickAxis(touchLook.y)*1.6*dt,0.09,0.97);
       advance(dt);
+      updateHealZone();
       updateEnemies(dt);
+      if(active&&!upgradeChoices.length)updateWoods(dt);
       updateHealthRegen();
       if (active && !upgradeChoices.length) updateAbilities();
     }
@@ -2533,6 +2618,10 @@ function createGame() {
     else { pig.rotation.z = 0; broom.rotation.z = 0; lobbyTurret.visible = false; rightArm.rotation.y = rightArm.rotation.z = axe.rotation.z = bow.position.y = bow.rotation.x = 0; }
     animateReload();
     updateCamera();
+    if(woods&&active&&woods.eruption(enemyTime).warning&&Math.hypot(position.x-woods.locations.volcano.x,position.z-woods.locations.volcano.z)<70){
+      camera.position.x+=Math.sin(enemyTime*39)*.07;
+      camera.position.y+=Math.sin(enemyTime*52)*.06;
+    }
     renderer.render(scene, camera);
     if (played && now-lastRoundSave>=1000) {
       lastRoundSave=now;
