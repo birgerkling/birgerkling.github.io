@@ -677,7 +677,7 @@ function createGame() {
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
     trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
-    builder:{label:'Builder',hp:100,speed:5,weapon:'UZI',damage:4,rate:3,capacity:15,reload:1.5,range:20,cost:500,abilities:['Wooden Barricades','Turret']},
+    builder:{label:'Builder',hp:100,speed:5,weapon:'UZI',damage:6,rate:4,capacity:20,reload:1.5,range:20,cost:500,abilities:['Wooden Barricades','Turret']},
     engineer:{label:'Engineer', hp:120, speed:4, weapon:'Assault Rifle', damage:6, rate:6, capacity:30, reload:2, range:40, cost:3000, abilities:['Turret','Wall']}
   };
   let classId = 'soldier';
@@ -1879,7 +1879,7 @@ function createGame() {
 
   const deviceSpecs = {mine:[8,0,0.55,0.24,0x657735],trap:[4,0,0.85,0.16,0x8e6d35],
     turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268],
-    barricade:[10,40,3,1.5,0x996131],builderTurret:[5,60,0.75,1,0x765536]};
+    barricade:[10,50,3,1.5,0x996131],builderTurret:[5,80,0.75,1,0x765536]};
   function placeDevice(kind) {
     const specs = deviceSpecs;
     const [max,hp] = specs[kind];
@@ -1945,7 +1945,7 @@ function createGame() {
             item.flashUntil=enemyTime+.09;
             item.mesh.getObjectByName('builder-turret-flash').visible=true;
           }
-          damageBongo(enemy,builderTurret?3:5);
+          damageBongo(enemy,builderTurret?4:5);
           const interval=builderTurret?.5:1/3;
           item.next += interval;
           if (item.next < enemyTime) item.next = enemyTime + interval;
