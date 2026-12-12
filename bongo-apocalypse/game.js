@@ -205,20 +205,6 @@ function createGame() {
   }
   const groundAt=(x,z)=>woods?.ground(x,z)??0;
   const spawn=woods?.spawn??{x:.7,z:0};
-  const target = new T.Group();
-  target.position.set(woodsSelected?-12:-2.5, 0, woodsSelected?15:-15);
-  scene.add(target);
-  box(target, 0x615042, 0, 0.66, 0, 0.18, 1.32, 0.17);
-  box(target, 0x615042, 0, 0.06, 0, 0.95, 0.12, 0.64);
-  const board = box(target, 0xffc782, 0, 1.61, 0, 1.36, 1.35, 0.18);
-  board.material = material(0xffc782).clone();
-  const bullseye = new T.CircleGeometry(1, 18);
-  shape(target, bullseye, 0x71382c, 0, 1.61, 0.094, 0.49, 0.49, 1);
-  shape(target, bullseye, 0xf1b56a, 0, 1.61, 0.096, 0.31, 0.31, 1);
-  shape(target, bullseye, 0x71382c, 0, 1.61, 0.098, 0.14, 0.14, 1);
-  solid(target.position.x, target.position.z, 1.36, 0.45, 2.29);
-  const targetCollider = obstacles.at(-1);
-
   const pig = new T.Group();
   scene.add(pig);
   const torso = new T.Group();
@@ -959,11 +945,9 @@ function createGame() {
   blast.visible = false;
   scene.add(blast);
   const blastRadius = 5;
-  let health = 100;
-  const targetHud = document.querySelector('#target-health');
   const shotRay = new T.Raycaster();
   const impact = new T.Vector3();
-  const bounds = obstacles.filter(o => o !== targetCollider).map(o => new T.Box3(
+  const bounds = obstacles.map(o => new T.Box3(
     new T.Vector3(o.left, o.bottom, o.near), new T.Vector3(o.right, o.height, o.far)
   ));
 
@@ -1683,8 +1667,6 @@ function createGame() {
     nextHeal = Infinity;
     healZone=Boolean(woods?.centerHeal({x:spawn.x,z:spawn.z}));
     showPlayerHealth();
-    health = 100;
-    targetHud.textContent = '100 / 100';
     position.set(spawn.x, groundAt(spawn.x,spawn.z), spawn.z);
     pig.position.copy(position);
     velocity.set(0, 0);
@@ -2183,9 +2165,7 @@ function createGame() {
     const multiplier = primaryMultiplier();
     const damage = kit.damage * multiplier;
     shotRay.far = range + camera.position.distanceTo(position);
-    board.updateWorldMatrix(true, false);
-    const hit = shotRay.intersectObject(board)[0];
-    let distance = hit?.distance ?? Infinity;
+    let distance = Infinity;
     let struck = null;
     for (const enemy of bongos) {
       enemy.model.updateWorldMatrix(true, true);
@@ -2213,14 +2193,7 @@ function createGame() {
       } else return;
     } else if (distance === Infinity || shotRay.ray.at(distance, impact).distanceTo(position) > range || bounds.some(bound => shotRay.ray.intersectBox(bound, impact) &&
       impact.distanceTo(shotRay.ray.origin) < distance)) return;
-    if (struck) {
-      hitWithWeapon(struck,damage);
-      return;
-    }
-    health = Math.max(0, health - damage);
-    targetHud.textContent = health + ' / 100';
-    board.material.emissive.setHex(0x993e18);
-    if (health === 0) targetHud.textContent += ' · Tavlan nere · R för ny tavla';
+    if (struck) hitWithWeapon(struck,damage);
   }
   const position = new T.Vector3(spawn.x, groundAt(spawn.x,spawn.z), spawn.z);
   const velocity = new T.Vector2();
@@ -2337,8 +2310,6 @@ function createGame() {
       return;
     }
     if (active && event.code === 'KeyR') {
-      health = 100;
-      targetHud.textContent = '100 / 100';
       if (kit.capacity && rounds < kit.capacity && !reloadUntil) reloadUntil = enemyTime + kit.reload;
     }
     if (active && !event.repeat) {
@@ -2445,7 +2416,6 @@ function createGame() {
     }
     if (classId === 'boxer') animateBoxingStrike();
     else if (!tank && enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
-    board.material.emissive.multiplyScalar(Math.exp(-dt * 8));
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);
     shadow.position.set(position.x, groundAt(position.x,position.z)+.103, position.z);
@@ -2626,7 +2596,7 @@ function createGame() {
         maxPlayerHealth,playerHealth,nextHeal:Number.isFinite(nextHeal)?nextHeal:null,nextAttack,nextSpawn,spawnIndex,
         seed,position:position.toArray(),velocity:velocity.toArray(),yaw,slope,vertical,grounded,stride,
         rounds,reloadUntil,medkitFinish,rapidUntil,rapidReady,grenadeReady,medkitReady,quakeReady,
-        dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch,health,
+        dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch,
         enemies,devices:devices.map(({mesh,...data})=>data),
         soap:soap&&{position:soap.mesh.position.toArray(),expires:soap.expires,seen:enemyIndices(soap.seen)},
         grenade,gift,snowTrail,rush:rush&&{...rush,hit:enemyIndices(rush.hit)},
@@ -2651,7 +2621,7 @@ function createGame() {
       }
       ({wave,waveTotal,waveClearedAt,enemyTime,maxPlayerHealth,playerHealth,nextAttack,nextSpawn,
         yaw,slope,vertical,grounded,stride,rounds,reloadUntil,medkitFinish,rapidUntil,rapidReady,grenadeReady,
-        medkitReady,quakeReady,dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch,health}=data);
+        medkitReady,quakeReady,dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch}=data);
       nextHeal=data.nextHeal??Infinity;
       pending=[...data.pending];
       position.fromArray(data.position);
@@ -2695,7 +2665,6 @@ function createGame() {
         blast.material.color.setHex(data.blast.color);
       }
       waveHud.textContent=wave+' / 25';
-      targetHud.textContent=health+' / 100';
       updateWaveMeter();updateApocalypseTimer();showPlayerHealth();showWeaponDamage();
       played=true;dragLook=true;
       upgradeChoices=Array.isArray(data.upgradeChoices)?data.upgradeChoices:[];
