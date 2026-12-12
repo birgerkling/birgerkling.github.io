@@ -383,6 +383,9 @@ function createGame() {
     keys.clear();
     dragging = fireHeld = padAttack = false;
     for (const release of touchRelease) release();
+    showUpgradeCards(choices);
+  }
+  function showUpgradeCards(choices) {
     upgradeMenu.hidden = false;
     upgradeCards.forEach((card,index) => { card.hidden = index >= choices.length; });
     choices.forEach((choice,index) => {
@@ -1527,16 +1530,16 @@ function createGame() {
     pending.length = 0;
   }
 
-  function resetRound() {
+  function resetRound(restoredClass = null) {
     clearRoundScene();
     upgradeLevels = upgrades.create();
     upgradeChoices = [];
     upgradeMenu.hidden = true;
-    classId = canPlayClass(classPicker.value) ? classPicker.value : 'soldier';
+    classId = restoredClass ?? (canPlayClass(classPicker.value) ? classPicker.value : 'soldier');
     kit = classes[classId];
     tank = classId === 'tank';
     won = false;
-    progress.matches++;
+    if (!restoredClass) progress.matches++;
     classHud.textContent = kit.label.toUpperCase();
     showWeaponDamage();
     attackHud.textContent = classId === 'boxer' ? 'Slå' : tank || classId === 'janitor' ? 'Svinga' : 'Skjut';
@@ -1725,14 +1728,17 @@ function createGame() {
   function placeSoap() {
     if (!grounded) return;
     grenadeReady = enemyTime + abilityCooldown(18);
+    createSoap(position,enemyTime+6);
+  }
+  function createSoap(at,expires) {
     const mesh = new T.Mesh(new T.CircleGeometry(3,28),new T.MeshBasicMaterial({
       color:0x9bdde3,transparent:true,opacity:0.62,depthWrite:false,side:T.DoubleSide
     }));
-    mesh.position.copy(position);
+    mesh.position.copy(at);
     mesh.position.y += 0.12;
     mesh.rotation.x = -Math.PI/2;
     scene.add(mesh);
-    soap = {mesh,expires:enemyTime+6,seen:new Set()};
+    soap = {mesh,expires,seen:new Set()};
   }
 
   function clearSoap() {
@@ -1760,19 +1766,25 @@ function createGame() {
     }
   }
 
+  const deviceSpecs = {mine:[8,0,0.55,0.24,0x657735],trap:[4,0,0.85,0.16,0x8e6d35],
+    turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268]};
   function placeDevice(kind) {
-    const specs = {mine:[8,0,0.55,0.24,0x657735],trap:[4,0,0.85,0.16,0x8e6d35],
-      turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268]};
-    const [max,hp,width,height,color] = specs[kind];
+    const specs = deviceSpecs;
+    const [max,hp] = specs[kind];
     const x = position.x - 2.7 * Math.sin(yaw);
     const z = position.z - 2.7 * Math.cos(yaw);
     if (!grounded || enemyBlocked(x,z) || devices.filter(item => item.kind === kind).length >= max ||
         devices.some(item => Math.hypot(item.x-x,item.z-z) < 1.1)) return false;
-    const mesh = box(scene,color,x,height/2,z,width,height,kind === 'wall' ? 0.55 : width);
-    if (kind === 'wall') mesh.rotation.y = yaw;
-    devices.push({kind,hp,x,z,mesh,angle:yaw,next:enemyTime});
-    if (kind === 'wall') goalCell = -1;
+    createDevice({kind,hp,x,z,angle:yaw,next:enemyTime});
     return true;
+  }
+  function createDevice(data) {
+    const {kind,x,z,angle}=data;
+    const [, ,width,height,color]=deviceSpecs[kind];
+    const mesh = box(scene,color,x,height/2,z,width,height,kind === 'wall' ? 0.55 : width);
+    if (kind === 'wall') mesh.rotation.y = angle;
+    devices.push({...data,mesh});
+    if (kind === 'wall') goalCell = -1;
   }
 
   function updateDevices() {
@@ -2040,6 +2052,7 @@ function createGame() {
       showSelection();
       start.textContent = (playerHealth === 0 || won) ? 'Spela igen' : played ? 'Fortsätt' : 'Spela';
     }
+    saveRound();
   }
 
   function quitRound() {
@@ -2389,6 +2402,114 @@ function createGame() {
     }
   }
   globalThis.burgerChristmasSkins?.control('soldier','Gingerbread Soldier', document.getElementById('soldier-skins'), showSelection);
+  // Keep a live match in this browser tab across document reloads.
+  const roundKey = 'burgerblox:bongo-round:v1';
+  let lastRoundSave = 0;
+  function saveRound() {
+    try {
+      if (!played || won || playerHealth <= 0) {
+        sessionStorage.removeItem(roundKey);
+        return;
+      }
+      const enemies = bongos.map(({model,center,limbs,type,stairs,...data}) => ({
+        ...data,position:model.position.toArray(),rotation:model.rotation.toArray().slice(0,3),
+        stairsIndex:stairways.indexOf(stairs)
+      }));
+      const enemyIndices = set => [...set].map(enemy=>bongos.indexOf(enemy)).filter(index=>index>=0);
+      const snapshot = {
+        classId,upgradeLevels,upgradeChoices,megaOffer,wave,waveTotal,waveClearedAt,pending,enemyTime,
+        maxPlayerHealth,playerHealth,nextHeal:Number.isFinite(nextHeal)?nextHeal:null,nextAttack,nextSpawn,spawnIndex,
+        seed,position:position.toArray(),velocity:velocity.toArray(),yaw,slope,vertical,grounded,stride,
+        rounds,reloadUntil,medkitFinish,rapidUntil,rapidReady,grenadeReady,medkitReady,quakeReady,
+        dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch,health,
+        enemies,devices:devices.map(({mesh,...data})=>data),
+        soap:soap&&{position:soap.mesh.position.toArray(),expires:soap.expires,seen:enemyIndices(soap.seen)},
+        grenade,gift,snowTrail,rush:rush&&{...rush,hit:enemyIndices(rush.hit)},
+        blast:blastUntil>enemyTime?{until:blastUntil,size:blastSize,position:blast.position.toArray(),color:blast.material.color.getHex()}:null
+      };
+      sessionStorage.setItem(roundKey,JSON.stringify(snapshot));
+    } catch {}
+  }
+  function restoreRound() {
+    let data;
+    try { data=JSON.parse(sessionStorage.getItem(roundKey)); } catch { return; }
+    if (!data || !Object.hasOwn(classes,data.classId) || !Number.isFinite(data.playerHealth) ||
+      data.playerHealth<=0 || !Array.isArray(data.pending) || !Array.isArray(data.enemies) ||
+      !Number.isInteger(data.wave) || data.wave<1 || data.wave>waves.length) return;
+    try {
+      resetRound(data.classId);
+      classPicker.value=data.classId;
+      for (const id of Object.keys(upgradeLevels)) {
+        const level=data.upgradeLevels?.[id];
+        if (Number.isInteger(level)&&level>=0&&level<=3)upgradeLevels[id]=level;
+      }
+      ({wave,waveTotal,waveClearedAt,enemyTime,maxPlayerHealth,playerHealth,nextAttack,nextSpawn,
+        yaw,slope,vertical,grounded,stride,rounds,reloadUntil,medkitFinish,rapidUntil,rapidReady,grenadeReady,
+        medkitReady,quakeReady,dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch,health}=data);
+      nextHeal=data.nextHeal??Infinity;
+      pending=[...data.pending];
+      position.fromArray(data.position);
+      velocity.fromArray(data.velocity);
+      pig.position.copy(position);
+      pig.rotation.y=yaw;
+      for (const saved of data.enemies) {
+        const {position:point,rotation,stairsIndex,...properties}=saved;
+        spawnBongo(saved.typeIndex,{x:point[0],z:point[2]});
+        const enemy=bongos.at(-1);
+        Object.assign(enemy,properties);
+        enemy.model.position.fromArray(point);
+        enemy.model.rotation.set(...rotation);
+        enemy.stairs=stairways[stairsIndex]??null;
+      }
+      spawnIndex=data.spawnIndex;
+      seed=data.seed;
+      for (const item of data.devices) createDevice(item);
+      const enemySet=indices=>new Set(indices.map(index=>bongos[index]).filter(Boolean));
+      const vector=point=>new T.Vector3(point.x,point.y,point.z);
+      const trail=value=>value&&({...value,from:vector(value.from),to:vector(value.to)});
+      if(data.soap){
+        const at=new T.Vector3().fromArray(data.soap.position);
+        at.y-=.12;
+        createSoap(at,data.soap.expires);
+        soap.seen=enemySet(data.soap.seen);
+      }
+      grenade=data.grenade;
+      if(grenade){
+        grenadeModel.visible=true;
+        grenadeModel.material=christmasSkin()?invisibleGrenade:greenGrenade;
+        chocolate.visible=christmasSkin();
+      }
+      gift=trail(data.gift);giftModel.visible=Boolean(gift);
+      snowTrail=trail(data.snowTrail);snowball.visible=Boolean(snowTrail);
+      rush=data.rush&&{...data.rush,hit:enemySet(data.rush.hit)};
+      if(data.blast){
+        blastUntil=data.blast.until;blastSize=data.blast.size;
+        blast.position.fromArray(data.blast.position);
+        blast.material.color.setHex(data.blast.color);
+      }
+      waveHud.textContent=wave+' / 25';
+      targetHud.textContent=health+' / 100';
+      updateWaveMeter();updateApocalypseTimer();showPlayerHealth();showWeaponDamage();
+      played=true;dragLook=true;
+      upgradeChoices=Array.isArray(data.upgradeChoices)?data.upgradeChoices:[];
+      megaOffer=Boolean(data.megaOffer);
+      if(upgradeChoices.length){
+        setPlaying(true);
+        showUpgradeCards(upgradeChoices);
+      } else {
+        setPlaying(false);
+        showError('Din runda är sparad. Tryck Fortsätt för att spela vidare.');
+      }
+    } catch {
+      played=false;
+      clearRoundScene();
+      setPlaying(false);
+    }
+  }
+  window.addEventListener('pagehide',saveRound);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRound();});
+  restoreRound();
+
   renderer.setAnimationLoop((now) => {
     const dt = T.MathUtils.clamp((now - previous) / 1000, 0.001, 0.035);
     previous = now;
@@ -2413,6 +2534,10 @@ function createGame() {
     animateReload();
     updateCamera();
     renderer.render(scene, camera);
+    if (played && now-lastRoundSave>=1000) {
+      lastRoundSave=now;
+      saveRound();
+    }
   });
 }
 
