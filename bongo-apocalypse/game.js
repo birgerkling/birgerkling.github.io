@@ -332,7 +332,11 @@ function createGame() {
   }
   function installUpgrade(choice) {
     const previousCooldown = 1 - bonus('ability');
+    const previousRegenInterval = upgrades.regeneration(upgradeLevels).interval;
     if (!upgrades.apply(upgradeLevels,choice)) return false;
+    if (choice.id === 'regeneration') {
+      nextHeal -= previousRegenInterval - upgrades.regeneration(upgradeLevels).interval;
+    }
     if (choice.id === 'health') {
       const increasedMax = kit.hp * (1 + bonus('health'));
       playerHealth += increasedMax-maxPlayerHealth;
@@ -387,7 +391,9 @@ function createGame() {
       card.querySelector('.upgrade-icon').textContent = choice.icon;
       card.querySelector('.upgrade-name').textContent = choice.name + ' ' + choice.roman;
       card.querySelector('.upgrade-rarity').textContent = choice.rarity + ' ' + choice.roman;
-      card.querySelector('.upgrade-effect').textContent = choice.value + ' % ' + choice.effect;
+      card.querySelector('.upgrade-effect').textContent = choice.intervals
+        ? 'Läker ' + choice.value + ' HP var ' + choice.intervals[choice.level-1] + ' s'
+        : choice.value + ' % ' + choice.effect;
     });
     upgradeCards[0].focus();
   }
@@ -1081,7 +1087,6 @@ function createGame() {
   let pending = [];
   let won = false;
   const regenDelay = 3;
-  const regenInterval = 3;
   const maxBongos = 40;
   const enemyRadius = 0.49;
   const navSize = 251;
@@ -1486,7 +1491,7 @@ function createGame() {
         nextAttack = enemyTime + 0.85;
         if (enemyTime < dodgeUntil) continue;
         playerHealth = Math.max(0, playerHealth - (roar ? 30 : enemy.type.bite) * (1 - bonus('resist')));
-        nextHeal = enemyTime + regenDelay + regenInterval;
+        nextHeal = enemyTime + regenDelay + upgrades.regeneration(upgradeLevels).interval;
         showPlayerHealth();
         if (playerHealth === 0) {
           setPlaying(false);
@@ -1500,8 +1505,9 @@ function createGame() {
 
   function updateHealthRegen() {
     if (playerHealth === 0 || playerHealth >= maxPlayerHealth || enemyTime < nextHeal) return;
-    playerHealth = Math.min(maxPlayerHealth,playerHealth+1);
-    nextHeal += regenInterval;
+    const {amount,interval} = upgrades.regeneration(upgradeLevels);
+    playerHealth = Math.min(maxPlayerHealth,playerHealth+amount);
+    nextHeal += interval;
     showPlayerHealth();
   }
 

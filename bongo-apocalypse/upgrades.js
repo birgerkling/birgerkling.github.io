@@ -10,7 +10,8 @@ globalThis.bongoUpgrades = (() => {
     {id:'steal',icon:'🧛',name:'Life Steal',values:[5,10,20],effect:'av huvudvapnets utdelade skada återfås som HP'},
     {id:'range',icon:'🎯',name:'Range Boost',values:[20,45,75],effect:'räckvidd med huvudvapnet'},
     {id:'crit',icon:'🍀',name:'Critical Hit',values:[10,25,40],effect:'chans till dubbel skada med huvudvapnet'},
-    {id:'salami',icon:'🌭',name:'Salami Boost',values:[20,40,60],effect:'Salami per besegrad Bongo'}
+    {id:'salami',icon:'🌭',name:'Salami Boost',values:[20,40,60],effect:'Salami per besegrad Bongo'},
+    {id:'regeneration',icon:'💚',name:'Regeneration',values:[1,1,2],intervals:[2,1,1],effect:'HP-läkning'}
   ];
   const rarities = ['Common','Rare','Epic'];
   const roman = ['I','II','III'];
@@ -18,6 +19,11 @@ globalThis.bongoUpgrades = (() => {
   function create() { return Object.fromEntries(list.map(item => [item.id,0])); }
   function bonus(levels,id) {
     return (list.find(item => item.id === id)?.values[levels[id]-1] ?? 0)/100;
+  }
+  function regeneration(levels) {
+    const upgrade = list.find(item => item.id === 'regeneration');
+    const index = (levels.regeneration ?? 0) - 1;
+    return {amount:upgrade.values[index] ?? 1,interval:upgrade.intervals[index] ?? 3};
   }
   function offer(levels,random=Math.random,count=3) {
     const groups = [[],[],[]];
@@ -45,5 +51,5 @@ globalThis.bongoUpgrades = (() => {
     levels[choice.id] = choice.level;
     return true;
   }
-  return {create,bonus,offer,apply};
+  return {create,bonus,regeneration,offer,apply};
 })();
