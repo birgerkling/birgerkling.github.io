@@ -659,6 +659,7 @@ function createGame() {
   const classes = {
     soldier:{label:'Soldier', hp:100, speed:5, weapon:'Handgun', damage:10, rate:2, capacity:12, reload:1.5, range:25, abilities:['Rapid Fire','Grenade']},
     santa:{label:'Santa',hp:125,speed:3,weapon:'Snowball Launcher',damage:30,rate:1/0.75,capacity:4,reload:3,range:25,abilities:['Explosive Gift','Reindeer Rush']},
+    caveman:{label:'Caveman',hp:130,speed:6,weapon:'Slingshot',damage:18,rate:1.2,range:30,cost:1100,abilities:['Super Rock','Mammoth']},
     boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:20,rate:2,range:5,cost:300,abilities:['Uppercut','Dodge']},
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
@@ -911,7 +912,100 @@ function createGame() {
   let rush = null;
   let snowTrail = null;
 
+
+  // Caveman: shared low-poly meshes, single companion per round.
+  const hideGear=outfit('caveman',0xc68642,0x542e1b);
+  for(let i=0;i<9;i++) shape(hideGear,rock,0x522d22,Math.sin(i*2.4)*.31, .94+i*.048,-.24,.063,.045,.045);
+  for(let i=-3;i<=3;i++) shape(hideGear,rock,0x57321e,i*.113,2.06-Math.abs(i)*.041,.01,.17,.22,.35);
+  box(hideGear,0xffefd2,.26,2.22,0,.49,.068,.07).rotation.z=.34;
+  for(const side of [-1,1])shape(hideGear,rock,0xffefd2,.26+side*.22,2.22+side*.08,0,.08,.08,.08);
+  const sling=new T.Group(); rightArm.add(sling);sling.visible=false;
+  box(sling,0x724022,0,.08,-.55,.09,.38,.09);
+  for(const side of [-1,1]){
+    box(sling,0xa05d28,.105*side,.35,-.55,.08,.34,.08).rotation.z=-side*.64;
+    box(sling,0xffda73,.1*side,.48,-.41,.03,.03,.35).rotation.y=-side*.62;
+  }
+  shape(sling,rock,0x56514c,0,.48,-.27,.1,.1,.1);
+  const beast=new T.Group(),skull=new T.Group(),feet=[];
+  scene.add(beast);beast.visible=false;beast.add(skull);skull.position.set(0,1.76,-1.16);
+  shape(beast,rock,0x76432b,0,1.58,.2,1.26,1.22,1.75);
+  box(beast,0x572c1c,0,2.61,.12,1.38,.22,1.22);
+  box(beast,0xca7936,0,2.75,.12,1.18,.1,1.04);
+  shape(skull,rock,0x985732,0,.17,-.28,1.01,1.03,.86);
+  for(const side of [-1,1]){
+    shape(skull,rock,0x653724,side*.95,.18,-.12,.43,.75,.32);
+    shape(skull,rock,0x241815,side*.46,.3,-1,.1,.12,.1);
+    shape(skull,rock,0xffe6aa,side*.5,.34,-1.078,.033,.036,.035);
+    for(let i=0;i<6;i++){
+      const angle=i*.34-.42;
+      const tusk=box(skull,0xfff0c1,side*(.56+.06*i),-.5+.68*(1-Math.cos(angle)), -1.25-.68*Math.sin(angle),.21-i*.027,.21-i*.027,.32);
+      tusk.rotation.x=angle;tusk.rotation.y=-side*.22;
+    }
+    for(const z of [-.68,1]){
+      const foot=new T.Group();beast.add(foot);foot.position.set(.66*side,1.12,z);
+      box(foot,0x6d3924,0,-.52,0,.55,1.16,.64);box(foot,0x49332a,0,-1,0,.61,.23,.69);feet.push(foot)
+    }
+  }
+  for(let i=0;i<6;i++)shape(skull,rock,0x8c4b2d,0,.04-i*.24,-1.01-i*.061,.29-i*.016,.27,.25);
+  const pebble=shape(scene,rock,0x756f69,0,0,0,1,1,1);pebble.visible=false;
+  let mammoth=null,riding=false,charged=false,stoneFlight=null;
+  function caveMount(){
+    if(!mammoth){
+      if(enemyTime<grenadeReady)return;
+      mammoth={hp:200,ready:0,walk:0};beast.visible=true;beast.position.copy(position);beast.rotation.y=yaw;
+      for(let i=0;i<8;i++){const a=yaw+i*Math.PI/4,x=position.x-1.95*Math.sin(a),z=position.z-1.95*Math.cos(a);
+        if(Math.max(Math.abs(x),Math.abs(z))<mapEdge&&clearPath(position.x,position.z,x,z,3)){beast.position.set(x,groundAt(x,z),z);break}}
+      grenadeReady=enemyTime+abilityCooldown(22);return
+    }
+    if(riding){riding=false;return}
+    const p=beast.position;
+    if(position.distanceTo(p)<=2.5&&clearPath(position.x,position.z,p.x,p.z,3)){position.copy(p);riding=true;velocity.set(0,0);vertical=0}
+  }
+  function tuskSwing(){
+    if(!mammoth||mammoth.ready>enemyTime)return;
+    mammoth.ready=enemyTime+2;const p=beast.position;effectSound(88,.18);
+    for(const e of [...bongos]){
+      const q=e.model.position,dx=q.x-p.x,dz=q.z-p.z;
+      if(Math.hypot(dx,dz)<=3.4&&Math.abs(q.y-p.y)<2.5&&-Math.sin(beast.rotation.y)*dx-Math.cos(beast.rotation.y)*dz>=-.12&&clearPath(p.x,p.z,q.x,q.z,4))damageBongo(e,10)
+    }
+  }
+  function updateCave(dt){
+    if(stoneFlight){const t=Math.min(1,(enemyTime-stoneFlight.time)/.18);pebble.position.lerpVectors(stoneFlight.from,stoneFlight.to,t);pebble.rotation.x+=dt*14;if(t>=1){stoneFlight=null;pebble.visible=false}}
+    if(!mammoth)return;
+    const p=beast.position,old=p.clone();
+    if(riding){p.copy(position);beast.rotation.y=yaw}
+    else{
+      let target=null,dist=16;
+      for(const e of bongos){const q=e.model.position,d=p.distanceTo(q);if(d<dist&&clearPath(p.x,p.z,q.x,q.z,16)){target=q;dist=d}}
+      const q=target||position,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
+      if(d>.05)beast.rotation.y=Math.atan2(-dx,-dz);
+      if(target&&dist<=3.2)tuskSwing();
+      if(d>(target?2.45:2)){const x=p.x+dx/d*dt*2,z=p.z+dz/d*dt*2;
+        if(!enemyBlocked(x,p.z))p.x=x;if(!enemyBlocked(p.x,z))p.z=z;p.y=groundAt(p.x,p.z)}
+    }
+    mammoth.walk+=old.distanceTo(p)*3.3;
+    feet.forEach((f,i)=>f.rotation.x=Math.sin(mammoth.walk)*(i===0||i===3?.34:-.34));
+    const t=Math.max(0,(mammoth.ready-enemyTime-1.4)/.6);
+    skull.rotation.x=.54*Math.sin(t*Math.PI);skull.rotation.y=.6*Math.sin(t*2*Math.PI);
+  }
+  function fireStone(){
+    const big=charged;charged=false;const scale=big?.66:.125;pebble.scale.setScalar(scale);
+    const from=position.clone();from.y+=1.55;
+    let end=primaryRange()+camera.position.distanceTo(position);
+    for(const b of bounds)if(shotRay.ray.intersectBox(b,impact))end=Math.min(end,impact.distanceTo(camera.position));
+    const hits=[];
+    for(const e of bongos){
+      e.model.updateWorldMatrix(true,true);
+      const h=shotRay.intersectObject(e.model,true)[0];
+      if(h&&h.distance<end&&h.point.distanceTo(position)<=primaryRange())hits.push([h.distance,e])
+    }
+    hits.sort((a,b)=>a[0]-b[0]);const power=primaryMultiplier();
+    for(const [d,e] of hits){hitWithWeapon(e,(big?50:18)*power);if(!big){end=d;break}}
+    stoneFlight={time:enemyTime,from,to:shotRay.ray.at(end,new T.Vector3())};pebble.visible=true;pebble.position.copy(from)
+  }
+
   function showClassGear(id) {
+    sling.visible=id==='caveman';
     const ginger = id === 'soldier' && christmasSkin();
     for (const [key, group] of Object.entries(outfits)) group.visible = key === (ginger ? 'ginger' : id);
     handgun.visible = id === 'soldier' && !ginger;
@@ -1018,6 +1112,11 @@ function createGame() {
   setInterval(updateBooster,1000);
   updateBooster();
   const progressHud = document.querySelector('#progress-status');
+  if(!classPicker.querySelector('option[value="caveman"]')){
+    classPicker.add(new Option('Caveman · Slingshot','caveman'));
+    const caveBuy=document.createElement('button');caveBuy.type='button';caveBuy.dataset.buyClass='caveman';caveBuy.textContent='Caveman · 1 100 Salami';
+    document.querySelector('[data-buy-class="janitor"]').after(caveBuy);
+  }
   const buyButtons = [...document.querySelectorAll('[data-buy-class]')];
   const builderSelect=document.querySelector('#builder-select');
   const builderDetails=document.querySelector('#builder-details');
@@ -1139,7 +1238,7 @@ function createGame() {
     const id = classPicker.value;
     const candidate = classes[id];
     builderDetails.hidden=id!=='builder';
-    selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon +
+    selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon + (id==='caveman'?' · Fart 6 · 18 skada · 1,2/s · Super Rock 14 s · Mammoth 22 s':'') +
       (id==='engineer'?' · Tesla Coil: 10 skada/0,5 s · 16 s CD':'') +
       (!canPlayClass(id) ? id === 'santa' ? (progress.santa ? ' · Spelbar 1–25 december' : ' · Lucka 5') : ' · Låst' : '');
     if (!active && (!played || won || playerHealth === 0)) {
@@ -1475,6 +1574,13 @@ function createGame() {
         p.y = 0;
         enemy.stairs = null;
       }
+      if(mammoth&&p.distanceTo(beast.position)<2.05&&clearPath(p.x,p.z,beast.position.x,beast.position.z,3)){
+        if(enemyTime>=(enemy.structureAttack??0)){
+          mammoth.hp-=enemy.type.bite;enemy.structureAttack=enemyTime+1;
+          if(mammoth.hp<=0){mammoth=null;beast.visible=riding=false;showBlast(p.x,p.z,2,0xcc9966)}
+        }
+        continue;
+      }
       const structure = devices.find(item => item.hp > 0 && Math.hypot(p.x - item.x, p.z - item.z) < 1.8 || isBarrier(item) && item.hp > 0 && wallHit(item,p.x,p.z,1.3));
       if (structure && enemyTime >= (enemy.structureAttack ?? 0)) {
         structure.hp -= enemy.type.bite;
@@ -1609,6 +1715,7 @@ function createGame() {
   }
 
   function clearRoundScene() {
+    riding=charged=beast.visible=pebble.visible=false;mammoth=stoneFlight=null;
     gift = rush = snowTrail = null;
     giftModel.visible = snowball.visible = reloadBall.visible = false;
     reindeer.visible = false;
@@ -2124,6 +2231,14 @@ function createGame() {
     rapidHud.textContent = medkitFinish ? 'Läker…' : classId === 'soldier' && enemyTime < rapidUntil ? 'Aktiv' :
       enemyTime < firstReady ? Math.ceil(firstReady - enemyTime) + ' s' : 'Redo';
     grenadeHud.textContent = enemyTime < secondReady ? Math.ceil(secondReady - enemyTime) + ' s' : 'Redo';
+    if(classId==='caveman'){
+      if(charged)rapidHud.textContent='Laddad';
+      abilityTwo.textContent=riding?'Hoppa av':mammoth?'Rid':'Mammoth';
+      if(mammoth)grenadeHud.textContent=riding?'Redo':position.distanceTo(beast.position)<=2.5?'Redo':'Gå närmare';
+      ammoHud.textContent=mammoth?'Mammut · '+mammoth.hp+' HP':'';
+      attackHud.textContent=riding?'Betar':'Skjut';
+      weaponHud.textContent=riding?'BETAR · 10 skada':charged?'SUPER ROCK · 50 skada':'SLINGSHOT · '+numberText(primaryDamage())+' skada';
+    }
     if (grenade) {
       const age = enemyTime - grenade.started;
       const t = Math.min(1, age / 1.5);
@@ -2151,6 +2266,7 @@ function createGame() {
   }
 
   function shoot() {
+    if(active&&riding){tuskSwing();return}
     if (!active || performance.now() < shotUntil) return;
     if (reloadUntil) return;
     if (kit.capacity && !rounds) { reloadUntil = enemyTime + kit.reload; return; }
@@ -2165,6 +2281,7 @@ function createGame() {
     const multiplier = primaryMultiplier();
     const damage = kit.damage * multiplier;
     shotRay.far = range + camera.position.distanceTo(position);
+    if(classId==='caveman'){fireStone();return}
     let distance = Infinity;
     let struck = null;
     for (const enemy of bongos) {
@@ -2314,6 +2431,7 @@ function createGame() {
     }
     if (active && !event.repeat) {
       if (event.code === 'Digit1') {
+        if(classId==='caveman'&&!charged&&!riding&&enemyTime>=rapidReady){charged=true;rapidReady=enemyTime+abilityCooldown(14);return}
         if (tank && enemyTime >= medkitReady && playerHealth < maxPlayerHealth) {
           medkitFinish = enemyTime + 2;
           medkitReady = enemyTime + abilityCooldown(25);
@@ -2332,6 +2450,7 @@ function createGame() {
         }
       }
       if (event.code === 'Digit2') {
+        if(classId==='caveman'){caveMount();return}
         if (tank && grounded && enemyTime >= quakeReady) earthquake();
         else if (classId === 'soldier' && enemyTime >= grenadeReady) throwGrenade();
         else if (classId === 'boxer' && enemyTime >= grenadeReady) dodge();
@@ -2363,13 +2482,13 @@ function createGame() {
 
   function advance(dt) {
     const {side:sideways, forward} = movementInput();
-    const speed = (rush ? 0 : kit.speed) * (1 + bonus('speed')) * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
+    const speed = (rush ? 0 : riding?2:kit.speed) * (1 + bonus('speed')) * (medkitFinish ? 0.5 : 1) / Math.max(1, Math.hypot(sideways, forward));
     const vx = (sideways * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
     const vz = (-sideways * Math.sin(yaw) - forward * Math.cos(yaw)) * speed;
     const smoothing = 1 - Math.exp(-dt * 17);
     velocity.x = T.MathUtils.lerp(velocity.x, vx, smoothing);
     velocity.y = T.MathUtils.lerp(velocity.y, vz, smoothing);
-    if (jumpRequested && grounded) {
+    if (jumpRequested && grounded && !riding) {
       vertical = 6.15;
       grounded = false;
     }
@@ -2417,7 +2536,7 @@ function createGame() {
     if (classId === 'boxer') animateBoxingStrike();
     else if (!tank && enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
-    pig.position.copy(position);
+    pig.position.copy(position);if(riding)pig.position.y+=2.68;
     shadow.position.set(position.x, groundAt(position.x,position.z)+.103, position.z);
     shadow.rotation.z = -pig.rotation.y;
     shadow.material.opacity = 0.31 / (1 + position.y);
@@ -2454,7 +2573,7 @@ function createGame() {
 
   function updateCamera() {
     pivot.copy(position);
-    pivot.y += 1.62;
+    pivot.y += riding?3.5:1.62;
     if (!played || won || playerHealth === 0) {
       desired.set(position.x + lobbyCameraOffset.x, lobbyCameraOffset.y, position.z + lobbyCameraOffset.z);
       cameraPoint.copy(desired);
@@ -2462,7 +2581,7 @@ function createGame() {
       camera.lookAt(position.x - 2.3, 1.65, position.z - 3.3);
       return;
     }
-    const distance = 4.8;
+    const distance = riding?7:4.8;
     desired.set(
       pivot.x + Math.sin(yaw) * Math.cos(slope) * distance + Math.cos(yaw) * 1.05,
       pivot.y + 1.25,
@@ -2592,6 +2711,7 @@ function createGame() {
       }));
       const enemyIndices = set => [...set].map(enemy=>bongos.indexOf(enemy)).filter(index=>index>=0);
       const snapshot = {
+        cave:mammoth&&{...mammoth,pos:beast.position.toArray(),riding},charged,
         mapId,woodsState:woods?.snapshot(),classId,upgradeLevels,upgradeChoices,megaOffer,wave,waveTotal,waveClearedAt,pending,enemyTime,
         maxPlayerHealth,playerHealth,nextHeal:Number.isFinite(nextHeal)?nextHeal:null,nextAttack,nextSpawn,spawnIndex,
         seed,position:position.toArray(),velocity:velocity.toArray(),yaw,slope,vertical,grounded,stride,
@@ -2625,6 +2745,10 @@ function createGame() {
       nextHeal=data.nextHeal??Infinity;
       pending=[...data.pending];
       position.fromArray(data.position);
+      if(classId==='caveman'){
+        charged=!!data.charged;
+        if(data.cave?.hp>0){mammoth={hp:data.cave.hp,ready:data.cave.ready,walk:data.cave.walk};beast.position.fromArray(data.cave.pos);beast.visible=true;riding=!!data.cave.riding}
+      }
       healZone=Boolean(woods?.centerHeal(position));
       velocity.fromArray(data.velocity);
       pig.position.copy(position);
@@ -2719,6 +2843,7 @@ function createGame() {
       yaw -= stickAxis(touchLook.x)*2.65*dt;
       slope = T.MathUtils.clamp(slope + stickAxis(touchLook.y)*1.6*dt,0.09,0.97);
       advance(dt);
+      if(classId==='caveman')updateCave(dt);
       updateHealZone();
       updateEnemies(dt);
       if(active&&!upgradeChoices.length)updateWoods(dt);
