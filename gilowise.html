@@ -43,6 +43,21 @@ main:has(.rain){padding:0;max-width:660px}main:has(.rain)>header{display:none}.r
 #cheer4{position:absolute;top:6%;width:100%;text-align:center;font-weight:900}#basket4,.drop4{position:absolute;transform:translate(-50%,-50%);font-size:min(12cqw,14cqh);line-height:1}#basket4{left:50%;top:90%;font-size:min(16cqw,17cqh);z-index:1}#ready4{z-index:2}
 @media(max-width:460px){.world{height:3000px}.section-label{font-size:13px}.tile.cart{width:80px;height:68px}}
 @media(max-height:500px){#ready4{padding:8px;font-size:13px}#ready4 h2,#ready4 p{margin:0 0 4px}#ready4 button{padding:8px 16px}.rain{gap:3px;padding-top:2px}.rainhead button{padding:6px 12px}}
+
+.land6{background:linear-gradient(#98e4ff,#f3d9ff 60%,#ffbdda)}.land6 svg{display:block}.candyView .duo{width:62px;height:68px}.flavor{color:#765940;font-size:12px;line-height:1.35}
+.suit7 .pet{left:-7%;top:7%}.sample .suit7 .pet{left:-5%}.suit7.sa1 .pet{animation-name:hatNap}
+@keyframes hatNap{20%,85%{transform:translate(103%,-111%) rotate(9deg) scaleY(.88)}}
+.ga6 .gil{animation:twirl 2.85s linear;transform-origin:50% 88%}
+@keyframes twirl{0%{transform:rotateY(0deg)}10%{transform:rotateY(0deg) scaleY(.84) rotate(-8deg)}25%{transform:rotateY(360deg) scaleY(1.02)}42%{transform:rotateY(1440deg) scaleY(1.05)}70%{transform:rotateY(3600deg) scaleY(1.04)}87%{transform:rotateY(4320deg)}97%{transform:rotateY(4680deg) scaleY(.95)}100%{transform:rotateY(4680deg)}}
+.wind,.juggle{position:absolute;inset:0;pointer-events:none;opacity:0}.wind{animation:whirlFade 2.85s both}.wind u{position:absolute;left:2%;top:35%;width:96%;height:28%;border:3px solid #e1fbff;border-left-color:#58c6ef;border-right-color:transparent;border-radius:50%;transform:rotate(-12deg);animation:gust .33s ease-in-out 8 alternate}.wind u:nth-child(2){left:10%;width:80%;top:51%;animation-delay:.06s}.wind u:nth-child(3){left:21%;width:58%;top:67%;animation-delay:.12s}
+@keyframes gust{to{transform:translateX(5%) rotate(-5deg) scaleX(.9)}}@keyframes whirlFade{0%,10%,100%{opacity:0}28%,80%{opacity:.94}}
+.juggle{animation:nutFinish 4.1s both}.nutball{position:absolute;left:20%;top:65%;width:20%;aspect-ratio:1;animation:cascade 1.08s linear var(--wait) 3 both;filter:drop-shadow(0 0 1px white)}
+@keyframes cascade{0%{transform:translate(0.00%,0.00%) rotate(0deg)}2.5%{transform:translate(13.75%,-76.65%) rotate(18deg)}5%{transform:translate(27.50%,-151.42%) rotate(36deg)}7.5%{transform:translate(41.25%,-222.46%) rotate(54deg)}10%{transform:translate(55.00%,-288.01%) rotate(72deg)}12.5%{transform:translate(68.75%,-346.48%) rotate(90deg)}15%{transform:translate(82.50%,-396.42%) rotate(108deg)}17.5%{transform:translate(96.25%,-436.59%) rotate(126deg)}20%{transform:translate(110.00%,-466.02%) rotate(144deg)}22.5%{transform:translate(123.75%,-483.97%) rotate(162deg)}25%{transform:translate(137.50%,-490.00%) rotate(180deg)}27.5%{transform:translate(151.25%,-483.97%) rotate(198deg)}30%{transform:translate(165.00%,-466.02%) rotate(216deg)}32.5%{transform:translate(178.75%,-436.59%) rotate(234deg)}35%{transform:translate(192.50%,-396.42%) rotate(252deg)}37.5%{transform:translate(206.25%,-346.48%) rotate(270deg)}40%{transform:translate(220.00%,-288.01%) rotate(288deg)}42.5%{transform:translate(233.75%,-222.46%) rotate(306deg)}45%{transform:translate(247.50%,-151.42%) rotate(324deg)}47.5%{transform:translate(261.25%,-76.65%) rotate(342deg)}50%{transform:translate(275.00%,-0.00%) rotate(360deg)}52.5%{transform:translate(261.25%,-76.65%) rotate(378deg)}55%{transform:translate(247.50%,-151.42%) rotate(396deg)}57.5%{transform:translate(233.75%,-222.46%) rotate(414deg)}60%{transform:translate(220.00%,-288.01%) rotate(432deg)}62.5%{transform:translate(206.25%,-346.48%) rotate(450deg)}65%{transform:translate(192.50%,-396.42%) rotate(468deg)}67.5%{transform:translate(178.75%,-436.59%) rotate(486deg)}70%{transform:translate(165.00%,-466.02%) rotate(504deg)}72.5%{transform:translate(151.25%,-483.97%) rotate(522deg)}75%{transform:translate(137.50%,-490.00%) rotate(540deg)}77.5%{transform:translate(123.75%,-483.97%) rotate(558deg)}80%{transform:translate(110.00%,-466.02%) rotate(576deg)}82.5%{transform:translate(96.25%,-436.59%) rotate(594deg)}85%{transform:translate(82.50%,-396.42%) rotate(612deg)}87.5%{transform:translate(68.75%,-346.48%) rotate(630deg)}90%{transform:translate(55.00%,-288.01%) rotate(648deg)}92.5%{transform:translate(41.25%,-222.46%) rotate(666deg)}95%{transform:translate(27.50%,-151.42%) rotate(684deg)}97.5%{transform:translate(13.75%,-76.65%) rotate(702deg)}100%{transform:translate(0.00%,-0.00%) rotate(720deg)}}
+@keyframes nutFinish{0%,100%{opacity:0}4%,96%{opacity:1}}
+.sa6 .pawA,.sa6 .pawB{animation:toss .36s ease-in-out 10 alternate}.sa6 .pawB{animation-delay:.18s}@keyframes toss{to{transform:translateY(-8px)}}
+.sample:has(.sa6) .duo,.sample:has(.sa1) .duo{width:96px;height:104px;margin-bottom:8px}
+@media(max-width:620px){.sample:has(.sa6) .duo,.sample:has(.sa1) .duo{width:79px;height:86px}.ware{min-width:0}.tabs button{max-width:100%}.ware button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.wind,.juggle{display:none}}
 </style></head><body><div id="landscape"></div><main id="app"></main>
 <script>
 'use strict';
@@ -55,7 +70,7 @@ const fresh=()=>({version:VERSION,lang:'sv',sound:true,done:[],learned:[],best:{
 function load(){try{const p=JSON.parse(localStorage.getItem(KEY));return p&&typeof p==='object'?{...fresh(),...p,version:VERSION,done:Array.isArray(p.done)?p.done:[],learned:Array.isArray(p.learned)?p.learned:[],best:p.best||{},bu:Number.isSafeInteger(p.bu)&&p.bu>=0?p.bu:0,everDone:[...new Set([...(Array.isArray(p.everDone)?p.everDone:[]),...(Array.isArray(p.done)?p.done:[])])]}:fresh()}catch{return fresh()}}
 let save=load(), view='home', run=null, storageError=false;
 save.owned=Array.isArray(save.owned)?save.owned:[];
-save.outfit=Array.from({length:5},(_,i)=>{let v=save.outfit?.[i];return Number.isInteger(v)&&v>0&&v<=5&&save.owned.includes(i+'-'+v)?v:0});
+save.outfit=Array.from({length:5},(_,i)=>{let v=save.outfit?.[i];return Number.isInteger(v)&&v>0&&v<=(i<2?7:6)&&save.owned.includes(i+'-'+v)?v:0});
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch{storageError=true}}
 const L=(sv,en)=>save.lang==='en'?en:sv;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -296,11 +311,11 @@ function confetti(){let el=document.createElement('div');el.className='confetti'
 function finish(){let r=run;if(!r||r.finished)return;if(r.l===2&&(r.i===20?r.step!==12||!r.hp:r.matched.length!==groups[r.s].length))return;if(r.l===3&&r.chatStep!==(r.s===3?6:r.s===2?7:5))return;if(r.l!==2&&r.l!==3&&r.step!==r.qs.length)return;r.finished=true;let exam=r.l===5,needed=[8,9,12,12][r.s],passed=!exam||r.correct>=needed,wasDone=isDone(r.i);if(exam)save.best[ids[r.i]]=Math.max(save.best[ids[r.i]]||0,r.correct);if(passed){if(!wasDone)save.done.push(ids[r.i]);if(!save.everDone.includes(ids[r.i]))save.everDone.push(ids[r.i]);if(r.l===0)save.learned=[...new Set([...save.learned,...groups[r.s]])];if(r.i===19&&!save.learned.some(w=>norm(w)==='olo'))save.learned.push('Olo')}else if(!wasDone&&r.s!==3){save.done=save.done.filter(id=>id!==ids[r.i-1]&&id!==ids[r.i])}const rawBU=r.i===20?[0,10,15,20][r.hp]:r.l===2?10:exam?(passed?20:0):r.buEarned;const earnedBU=r.repeat?Math.floor(rawBU/2):rawBU;save.bu+=earnedBU;persist();view='result';let message=passed?(exam&&r.s===3?L('Du har klarat sektion 4 – Mat och dryck!','You completed section 4 – Food and Drinks!'):exam&&r.s===2?L('Matmarknaden är upplåst!','The food market is unlocked!'):exam&&r.s===1?L('Bergsområdet är upplåst!','The mountains are unlocked!'):exam&&!r.s?L('Stadsparken är upplåst!','City park unlocked!'):L('Lektionen är avklarad!','Lesson completed!')):L('Gör om lektion 5 och försök sedan med slutprovet igen.','Repeat lesson 5 and then try the final test again.');if(!passed&&r.s===3)message=L('Du behöver 12 rätt. Försök igen!','You need 12 correct answers. Try again!');if(!passed&&wasDone)message=L('Tidigare godkända framsteg finns kvar.','Your previously passed progress is preserved.');shell('<div class="panel result">'+mascot(save.outfit,passed)+'<h1>'+(passed?'PERFEKTITOS! 🎉':L('Försök igen!','Try again!'))+'</h1>'+(r.i===20?'<p>12/12 · '+hearts(r)+'</p>':'')+(r.i===23?'<p>'+Number((100*r.correct/16).toFixed(2))+'%</p>'+(!passed?'<button class="primary" data-lesson="23">'+L('Börja om','Try Again')+'</button>':''):'')+(exam?'<div class="score">'+r.correct+'/'+r.qs.length+'</div><p>'+ (passed?L('Godkänt','Passed'):L('Underkänt','Not passed'))+' · '+L('Bästa resultat','Best score')+': '+save.best[ids[r.i]]+'/'+r.qs.length+'</p>':'')+'<h2>'+message+'</h2><div class="bu-reward" role="status"><span class="bu-banana" aria-hidden="true">🍌</span><strong>+'+earnedBU+' BU</strong><span>'+L('Bongu intjänade','Bongu earned')+(r.repeat?' · '+L('Repetition: 50 %','Replay: 50%'):'')+'</span><small>'+L('Totalt','Total')+': '+save.bu+' BU</small></div>'+(exam?'<div class="review">'+r.history.map((a,i)=>'<div>'+ (a.ok?'✓':'✗')+' '+(i+1)+'. '+esc(a.q.detail||a.q.prompt)+'<br>'+L('Ditt svar: ','Your answer: ')+esc(a.input)+(a.ok?'':'<br>'+L('Rätt svar: ','Correct answer: ')+esc(a.q.answer))+'</div>').join('')+'</div>':'')+'<div class="actions"><button class="primary" data-go="map">'+L('Till lektionsvägen','Back to the path')+' →</button></div></div>','map');if(passed&&exam)confetti();sound(passed);window.scrollTo(0,0)}
 
 // Squishy and Gilbert share a stage, with independent costume and motion layers.
-function squirrel(k=0){
+function classicNut(k=0){
 const hat=['','<path fill="white" stroke="#bfa88d" d="M32 37V24C12 20 24 2 38 10Q50 -6 63 10C83 2 88 26 70 25V37Z"/><path stroke="#bfa88d" d="M34 28H69"/>','<path fill="#ffda16" d="M17 61Q25 23 54 3L65 8L84 64Z"/><path fill="#562b17" d="M52 6L53 0L66 3L65 10Z"/>','<path fill="#27233e" stroke="#ffc65b" stroke-width="3" d="M12 36L8 16L26 21Q49 -9 74 21L92 16L86 36Z"/><text x="50" y="29" text-anchor="middle" fill="white" font-size="18">☠</text>','<path fill="#282237" d="M18 34H83V29H71L66 9H35L30 29H18Z"/>',''][k];
 const extra=['','<path fill="white" d="M34 74H66L71 103H29Z"/><path stroke="#8c512c" stroke-width="4" d="M78 103L87 77"/><ellipse cx="88" cy="74" rx="6" ry="9" fill="#c38449"/>','','<path stroke="#241c29" stroke-width="4" d="M18 40L80 57"/><circle cx="65" cy="50" r="11" fill="#221a25"/><path stroke="#fdd27b" stroke-width="4" d="M50 80V103"/>','<path fill="white" d="M35 74H65L50 98Z"/><path fill="#ba3344" d="M46 76H54L52 82L55 91L50 98L45 91L48 82Z"/><rect x="69" y="82" width="30" height="22" rx="3" fill="#62311b"/><text x="70" y="92" font-size="13">🌰🌰</text>','<circle cx="50" cy="48" r="44" stroke="#fff" stroke-width="5" fill="#93ddff" fill-opacity=".16"/><path stroke="#468ce1" stroke-width="5" d="M29 88H71M41 100H59"/><path d="M17 40Q19 21 37 16" stroke="white" stroke-width="5" fill="none"/>'][k];
 return '<svg viewBox="-16 -6 123 119" aria-label="Squishy" role="img"><path fill="#a15229" d="M36 100L2 94L-13 68L-11 38L6 25L24 36L21 53L8 57L21 73Z"/><path fill="#d88139" d="M-11 38L6 25L24 36L6 42L-13 68Z"/>'+(k===5?'<rect x="10" y="66" width="32" height="37" rx="6" fill="#5084b5"/>':'')+'<path fill="'+['#b96430','#c37c3a','#ffda16','#982748','#232035','#eaefff'][k]+'" d="M22 104L24 72L50 61L76 72L80 104Z"/><path fill="#85421e" d="M16 45L15 12L37 25H64L85 12L84 45Z"/><path fill="#e69c6a" d="M20 20L33 29L22 35M80 20L67 29L78 35"/><path fill="#c76e30" d="M10 60L20 34L49 21L78 31L92 62L69 80H30Z"/><path fill="#e98c45" d="M20 34L49 21L78 31L50 55Z"/><path fill="#ffdb9d" d="M50 60L27 47L9 50L3 68L16 82L38 83L50 77L64 83L85 81L97 67L91 51L73 46Z"/><path fill="#efb16b" d="M3 68L27 77L38 83L16 82ZM97 67L75 76L64 83L85 81Z"/>'+[34,66].map(x=>'<ellipse class="nuteye" cx="'+x+'" cy="48" rx="9" ry="11" fill="#281927"/><circle class="nuteye" cx="'+(x-3)+'" cy="44" r="3.5" fill="white"/>').join('')+'<path fill="#462125" d="M44 57Q50 53 56 57L50 63Z"/><path d="M43 64Q46 69 50 63Q54 69 57 64" stroke="#683319" fill="none"/>'+hat+extra+'<g fill="#9b5025"><ellipse cx="30" cy="84" rx="8" ry="6"/><ellipse cx="69" cy="84" rx="8" ry="6"/><ellipse cx="29" cy="104" rx="12" ry="5"/><ellipse cx="70" cy="104" rx="12" ry="5"/></g><text x="34" y="78" font-size="17">🌰</text></svg>'}
-function gilSkin(k){
+function classicGil(k){
 let g=baseGilbert().replace('class="mascot"','class="horse"');
 const color=['','#78d447','#7650b8','#b86a36','#62b339','#c0395a'][k];
 if(k)g=g.replace(/#ffcb14|#ffcf16|#ffca14|#ffda12/g,color).replace(/#d99a0a|#e3a70c|#df9f0b|#dca408|#f5bc08/g,['','#397726','#4b2680','#7e411f','#357823','#86223f'][k]);
@@ -310,31 +325,83 @@ let trim=['','','<path d="M37 53L79 0L116 19L95 20L136 54Z" fill="#51318e" strok
 return g.replace('<g stroke-linejoin="round">','<g stroke-linejoin="round">'+robe).replace('</svg>',trim+'</svg>').replace('<ellipse cx="76"','<g class="wink"><ellipse cx="76"').replace('<ellipse cx="105" cy="111"','</g><ellipse cx="105" cy="111"').replace('<path d="M140 92','<g class="hoof"><path d="M140 92').replace('<path d="M48 55','</g><path d="M48 55');
 }
 function shower(symbol){return Array.from({length:12},(_,i)=>'<i style="--dx:'+((i*37)%140-70)+'px;--delay:'+i*.085+'s;--rise:'+(-35-i*17%55)+'px">'+(symbol||['🔸','🔹','✨','🎉'][i%4])+'</i>').join('')}
+
+// Nut Shop collection 2. Existing slots keep their original numbers.
+function gilSkin(k){
+ if(k<6)return classicGil(k);
+ let svg=classicGil(0);
+ if(k===6){
+ svg=svg.replace(/#ffda12|#ffcf16|#ffca14|#ffcb14/g,'#bacbd9').replace(/#dca408|#df9f0b|#e3a70c|#d99a0a|#f5bc08|#653518/g,'#43526b').replace('#975320','#44eaff').replace(/#291b11/g,'#132f52').replace(/fill="white"/g,'fill="#6ffaff"');
+ return svg.replace('<g class="wink">','<g class="wink"><rect x="64" y="71" width="56" height="24" rx="10" fill="#263951" stroke="#8fa9c8" stroke-width="3"/>').replace('</svg>',`<g stroke="#41526a" stroke-width="3" stroke-linejoin="round">
+ <path fill="#edf6ff" d="M56 59L88 26L114 31L113 48L85 42Z"/><path d="M75 46L90 33L105 35" fill="none" stroke="#14cce7"/>
+ <path fill="#8297ac" d="M40 107L63 128L112 134L103 159L83 176L56 154Z"/><path fill="#d9e8f4" d="M55 132L108 138L86 166L65 154Z"/>
+ <path d="M23 127L45 137M119 118L137 104M49 172L72 176M100 173L119 169" stroke-width="10"/>
+ <path d="M25 126L41 133M123 119L139 105M52 173L68 175M103 172L116 169" stroke="#72e6ff" stroke-width="4"/>
+ <circle cx="83" cy="147" r="10" fill="#203654"/><circle cx="83" cy="147" r="5" stroke="#8cffff" fill="#00d9ff"/>
+ <path d="M70 84H81M102 84H112" stroke="#57ebff" stroke-width="5" stroke-linecap="round" class="optic"/></g></svg>`);
+ }
+ return svg.replace('</svg>',`<g stroke-linejoin="round" stroke="#663219" stroke-width="3">
+ <path fill="#a45724" d="M47 111L63 122L70 169L46 160L38 128ZM112 122L126 109L125 156L99 170Z"/>
+ <path fill="#e34234" stroke="#a62324" d="M43 109Q68 135 118 125L90 144L79 139L69 156L62 136Z"/>
+ <path fill="#8b4721" d="M45 176L70 178L72 199H33Q29 188 45 185ZM100 178L123 175L126 185Q144 185 142 199H99Z"/>
+ <path d="M46 183L58 190L68 184M103 184L113 190L124 182" fill="none" stroke="#ffca65"/>
+ <path fill="#a95825" d="M52 39L58 9Q60 2 76 9L86 14L103 6Q114 3 117 15L123 40Z"/>
+ <path fill="#572e21" d="M54 26Q83 34 120 25L122 39L52 41Z"/>
+ <path fill="#c77737" d="M21 27Q84 48 146 25Q143 53 89 54Q31 54 21 27Z"/>
+ <path fill="#ffd953" stroke-width="1" d="M85 22L89 30L98 31L91 37L93 46L85 41L77 46L79 37L72 31L81 30Z"/>
+ <path fill="#ffd953" stroke-width="1" d="M112 135L115 141L122 142L117 147L118 154L112 150L106 154L107 147L102 142L109 141Z"/></g></svg>`);
+}
+function squirrel(k=0){
+ if(k<6)return classicNut(k);
+ const ninja=k===6;
+ let svg=classicNut(0).replace('#b96430',ninja?'#25263b':'#51af63');
+ const tail=ninja?'<path fill="#dc3a43" d="M16 33L-10 16L-5 34L-15 44L18 40Z"/>':'<path d="M65 93L78 65L86 79L94 69L97 84L105 80Q103 106 64 102Z" fill="#469958" stroke="#276943" stroke-width="3"/>';
+ const hood=ninja?`<path fill="#25263b" d="M9 55Q4 6 50 6Q95 6 91 56L80 54L75 35Q50 30 25 36L19 51Z"/>
+ <path d="M12 30Q46 17 89 30" stroke="#e64349" stroke-width="6" fill="none"/><path fill="#38394e" d="M15 68Q49 87 85 68L76 85Q50 95 24 85Z"/><path d="M31 91H70" stroke="#d63745" stroke-width="5"/>`:
+ `<path fill="#ffb745" d="M13 44L-2 34L15 25L10 9L32 15L45 -5L56 14L75 2L76 22Z"/>
+ <path fill="#5abe65" stroke="#287948" stroke-width="3" d="M8 55Q-1 7 47 7Q94 4 94 57L82 48L75 35H25L17 50Z"/>
+ <path fill="#fffae5" d="M25 33H38L32 43ZM61 33H74L68 43Z"/><circle cx="33" cy="21" r="4"/><circle cx="66" cy="21" r="4"/>
+ <ellipse cx="50" cy="92" rx="15" ry="12" fill="#ffea93"/><path stroke="#d9b752" d="M37 90H63M39 96H61"/>`;
+ return svg.replace('<path fill="#a15229"',tail+'<path fill="#a15229"').replace('<g fill="#9b5025">',hood+'<g fill="'+(ninja?'#9b5025':'#429853')+'">')
+}
+function candy(){
+ return `<div class="land land6" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 400 400" preserveAspectRatio="none">
+ <path fill="#fff1fd" d="M-5 89Q4 52 33 65Q49 21 81 62Q113 49 121 89ZM259 53Q270 26 295 36Q325 -8 350 32Q381 23 405 53Z"/>
+ <path d="M-30 320L67 123Q81 96 96 123L181 319M205 330L300 156Q319 121 336 156L440 330" fill="#8c503f"/>
+ <path fill="#fcb4d5" d="M45 168L67 123Q81 96 96 123L118 173Q101 156 97 184Q88 198 79 168Q67 144 45 168M276 199L300 156Q319 121 336 156L360 199Q339 185 330 208Q318 220 310 196Q295 176 276 199"/>
+ <ellipse cx="90" cy="370" rx="238" ry="137" fill="#c19cf1"/><ellipse cx="344" cy="381" rx="214" ry="136" fill="#ffb7cb"/><path fill="#94e9cc" d="M0 315Q100 278 210 322T400 305V400H0Z"/>
+ `+[32,88,316,374].map((x,i)=>'<g transform="translate('+x+' '+(i%2?318:268)+') rotate('+(i%2?10:-10)+')"><path d="M0 82V0" stroke="white" stroke-width="10"/><path d="M0 82V0" stroke="#ec527b" stroke-width="10" stroke-dasharray="8 8"/><circle r="30" fill="'+['#ff7799','#f8c554','#9471dd','#fa6da3'][i]+'" stroke="#fff9ee" stroke-width="4"/><path d="M0 0C18 0 4 -19 -10 -10C-31 6 -1 34 19 13Q30 1 19 -18" stroke="white" stroke-width="6" fill="none"/></g>').join('')+'<text x="12" y="389" font-size="21">🍬　🍭　🍫　　　🍬　🍭　🍬</text></svg></div>'
+}
+
+function juggling(){
+ return '<span class="juggle" aria-hidden="true">'+[0,1,2].map((n)=>'<span class="nutball" style="--wait:'+n*.36+'s"><svg viewBox="0 0 24 26"><path d="M2 12Q2 4 12 4T22 12Q22 22 12 25Q2 22 2 12Z" fill="#bf6629" stroke="#512a17" stroke-width="2"/><path d="M2 10Q1 3 12 4Q23 3 22 10Z" fill="#72401c" stroke="#50271c" stroke-width="2"/><path d="M7 14L9 19" stroke="#ffcd75" stroke-width="3" stroke-linecap="round"/></svg></span>').join('')+'</span>'
+}
+app.addEventListener('animationend',e=>{if(e.animationName==='nutFinish'||e.animationName==='whirlFade')e.target.remove()});
 function mascot(outfit=save.outfit,play=false){
 let [g,s,a,b]=outfit;
-return '<span class="mascot duo '+(play?'ga'+a+' sa'+b:'')+'"><span class="gil">'+gilSkin(g)+(play&&a===4?shower('🍌'):'')+'</span><span class="pet">'+squirrel(s)+(play&&b===1?'<b>Zzz</b>':play&&b>=4?shower(b===4?'🌰':''):'')+'</span></span>'}
+return '<span class="mascot duo suit'+g+' '+(play?'ga'+a+' sa'+b:'')+'"><span class="gil">'+gilSkin(g)+(play&&a===4?shower('🍌'):'')+'</span>'+(play&&a===6?'<span class="wind"><u></u><u></u><u></u></span>':'')+'<span class="pet">'+(play&&b===6?squirrel(s).replace(/<text x="34"[^>]*>🌰<\/text>/,'').replace('<ellipse cx="30" cy="84"','<ellipse class="pawA" cx="30" cy="84"').replace('<ellipse cx="69" cy="84"','<ellipse class="pawB" cx="69" cy="84"')+juggling():squirrel(s))+(play&&b===1?'<b>Zzz</b>':play&&(b===4||b===5)?shower(b===4?'🌰':''):'')+'</span></span>'}
 
 const shelves=[['Gilbert-skins','Gilbert skins'],['Squishy-skins','Squishy skins'],['Gilbert-animationer','Gilbert animations'],['Squishy-animationer','Squishy animations'],['Bakgrundsstilar','Background styles']];
 const goods=[
-[['Grön banan','Green Banana',40],['Trollkarl Gilbert','Wizard Gilbert',80],['Ekorre Gilbert','Squirrel Gilbert',100],['Gurk Gilbert','Cucumber Gilbert',120],['Kung Gilbert','King Gilbert',150]],
-[['Kock Squishy','Chef Squishy',70],['Banan Squishy','Banana Squishy',100],['Pirat Squishy','Pirate Squishy',120],['Affärsman Squishy','Business Squishy',140],['Astronaut Squishy','Astronaut Squishy',180]],
-[['Tummen upp','Thumbs Up',30],['Banandans','Banana Dance',60],['Hästgalopp','Gallop',90],['Magi','Magic',120],['Moonwalk','Moonwalk',150]],
-[['Tupplur','Nap',40],['Dans','Dance',60],['Bakåtvolt','Backflip',80],['Nötregn','Nut Rain',100],['Superfirande','Super Celebration',150]],
-[['Sakura','Sakura',60],['Öken','Desert',80],['Vinter','Winter',100],['Tropisk','Tropical',120],['Rymden','Space',200]]];
+[['Grön banan','Green Banana',40],['Trollkarl Gilbert','Wizard Gilbert',80],['Ekorre Gilbert','Squirrel Gilbert',100],['Gurk Gilbert','Cucumber Gilbert',120],['Kung Gilbert','King Gilbert',150],['Robot','Robot',180,'Metallisk banandräkt med blå ljus.','Metal banana suit with blue lights.'],['Cowboy','Cowboy',130,'Hatt, boots och röd scarf.','A hat, boots and red scarf.']],
+[['Kock Squishy','Chef Squishy',70],['Banan Squishy','Banana Squishy',100],['Pirat Squishy','Pirate Squishy',120],['Affärsman Squishy','Business Squishy',140],['Astronaut Squishy','Astronaut Squishy',180],['Ninja','Ninja',100,'Mörk huva och rött pannband.','Dark hood and red headband.'],['Dinosaurie','Dinosaur',170,'Grön dräkt med taggar och svans.','Green suit with spikes and a tail.']],
+[['Tummen upp','Thumbs Up',30],['Banandans','Banana Dance',60],['Hästgalopp','Gallop',90],['Magi','Magic',120],['Moonwalk','Moonwalk',150],['Tornadosnurr','Tornado Spin',130,'Gilbert blir en banantornado!','Gilbert becomes a banana tornado!']],
+[['Tupplur','Nap',40],['Dans','Dance',60],['Bakåtvolt','Backflip',80],['Nötregn','Nut Rain',100],['Superfirande','Super Celebration',150],['Nötjonglering','Nut Juggling',90,'Tre nötter, två små tassar.','Three nuts, two tiny paws.']],
+[['Sakura','Sakura',60],['Öken','Desert',80],['Vinter','Winter',100],['Tropisk','Tropical',120],['Rymden','Space',200],['Godislandet','Candy Land',140,'Klubbor och chokladberg i pastell.','Lollipops and chocolate mountains.']]];
 let shelf=0,pending=null;
-function backdrop(k){
+function backdrop(k){if(k===6)return candy();
 if(!k)return '';
 const motifs=['',['🌸','🌳','🌸'],['🌵','☀️','🌵'],['🌲','🧊','⛄'],['🌴','🍌','🌴'],['🪐','🌌','🌕']][k];
 let trees=[0,1,2,3,4,5].map(i=>'<span style="left:'+([1,10,19,75,84,93][i])+'%;bottom:'+(i%2*4+3)+'%">'+(k===1?'<b>🌳</b><em>🌸</em>':k===4&&i%2?'<b>🌴</b><em>🍌</em>':motifs[i%3])+'</span>').join('');
 return '<div aria-hidden="true" class="land land'+k+'">'+trees+Array.from({length:24},(_,i)=>'<i style="left:'+i*41%100+'%;top:'+i*19%95+'%;animation-delay:-'+i*.73+'s">'+['','🌸','','❄','','✦'][k]+'</i>').join('')+'</div>'}
 function paint(){let layer=document.getElementById('landscape');if(layer){layer.innerHTML=backdrop(save.outfit[4]);document.body.classList.toggle('themed',!!save.outfit[4])}}
 function outfitFor(i){let a=save.outfit.slice();a[shelf]=i;return a}
-function sample(i){let a=outfitFor(i);return '<div class="sample">'+backdrop(a[4])+(shelf===1?'<div class="solo">'+squirrel(i)+'</div>':mascot(a,shelf===2||shelf===3))+'</div>'}
+function sample(i){let a=outfitFor(i);return '<div class="sample '+(shelf===4&&i===6?'candyView':'')+'">'+backdrop(a[4])+(shelf===1?'<div class="solo">'+squirrel(i)+'</div>':mascot(a,shelf===2||shelf===3))+'</div>'}
 function shop(note=''){
 const rows=[['Standard','Default',0],...goods[shelf]];
 shell('<section class="shop"><div class="counter">'+squirrel(save.outfit[1])+'<div><h1>🌰 '+L('Squishys nötbutik','Squishy’s Nut Shop')+'</h1>'+L('Jag tar bananer. Nötterna behåller jag!','I take bananas. The nuts are mine!')+'</div></div><div class="tabs">'+shelves.map((t,j)=>'<button data-tab="'+j+'" aria-pressed="'+(shelf===j)+'">'+loc(t)+'</button>').join('')+'</div><div role="status">'+esc(note)+'</div><div class="shelf">'+rows.map((p,i)=>{
 let owned=!i||save.owned.includes(shelf+'-'+i),on=save.outfit[shelf]===i;
-return '<article class="ware">'+sample(i)+'<strong>'+loc(p)+'</strong><small>'+(i?'🍌 '+p[2]+' BU':L('Gratis','Free'))+' · '+(owned?L('Ägd','Owned'):L('Ej ägd','Not owned'))+'</small>'+(i&&(shelf===2||shelf===3)?'<button class="chip" data-replay="'+i+'">▶ '+L('Visa igen','Replay')+'</button>':'')+'<button class="'+(owned?'primary':'secondary')+'" data-product="'+i+'" '+(on?'disabled':'')+'>'+(on?L('✓ Utrustad','✓ Equipped'):owned?L('Utrusta','Equip'):L('Köp','Buy'))+'</button></article>'
+return '<article class="ware">'+sample(i)+'<strong>'+loc(p)+'</strong>'+(p[3]?'<small class="flavor">'+L(p[3],p[4])+'</small>':'')+'<small>'+(i?'🍌 '+p[2]+' BU':L('Gratis','Free'))+' · '+(owned?L('Ägd','Owned'):L('Ej ägd','Not owned'))+'</small>'+(i&&(shelf===2||shelf===3)?'<button class="chip" data-replay="'+i+'">▶ '+L('Visa igen','Replay')+'</button>':'')+'<button class="'+(owned?'primary':'secondary')+'" data-product="'+i+'" '+(on?'disabled':'')+'>'+(on?L('✓ Utrustad','✓ Equipped'):owned?L('Utrusta','Equip'):L('Köp','Buy'))+'</button></article>'
 }).join('')+'</div><dialog id="order"></dialog></section>')}
 function purchase(i,confirm=false){
 const id=shelf+'-'+i,p=goods[shelf][i-1],owned=i===0||save.owned.includes(id);
