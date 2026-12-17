@@ -2840,8 +2840,8 @@ function createGame() {
       camera.updateProjectionMatrix();
     }
     if (active && !upgradeChoices.length) {
-      yaw -= stickAxis(touchLook.x)*2.65*dt;
-      slope = T.MathUtils.clamp(slope + stickAxis(touchLook.y)*1.6*dt,0.09,0.97);
+      yaw -= stickAxis(touchLook.x)*1.06*dt;
+      slope = T.MathUtils.clamp(slope + stickAxis(touchLook.y)*0.64*dt,0.09,0.97);
       advance(dt);
       if(classId==='caveman')updateCave(dt);
       updateHealZone();
