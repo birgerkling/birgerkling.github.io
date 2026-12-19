@@ -212,9 +212,9 @@ function foodMatch(value,answer){
  if(pair)forms.push(...forms.map(f=>f.replace(pair[0],pair[2]+' olo '+pair[1])));
  return forms.some(f=>matches(value,f))
 }
-const menuTalk=['Gilo! Uab balu vabu nami? Pablo olo pribolò?','Balu mifo itipi?','Balu vabu nami skoba?','Balu mifo syt?','Balu vabu sipplu uf?','Uab balu mifo nami?'];
+const menuTalk=['Gilo! Uab balu vabu nami? Pablo olo pribolò?','Balu mifo itipi?','Balu mifo skoba?','Balu mifo syt?','Balu vabu sipplu uf?','Uab balu mifo nami?'];
 function foodTalk(input){
- let r=run,n=r.chatStep;if(r.finished||n>=6)return;
+ let r=run,n=r.foodTopic??0;if(r.finished||r.chatStep>=6)return;
  let words=norm(input.replace(/[“”"()…]/g,' ')).split(' ').map(w=>{
  if(known.has(w))return w;
  const choices=[...foods.map(norm),'bali','balu','hap','nopo','nami','sipplu','mifo','vabu','olo','jile','uab','gilo','ribu'].filter(v=>matchWord(w,v));
@@ -226,9 +226,9 @@ function foodTalk(input){
  if(question&&words.at(-1)==='olo')words.pop();
  let yn=['hap','nopo'].includes(words[0])?words.shift():'';
  let eats=['pablo','pribolò','skoba','syt'],drinks=['uf','itipi'],pool=n===1||n===4?drinks:eats;
- const focus=['','itipi','skoba','syt','uf',''][n],verb=['vabu nami','mifo','vabu nami','mifo','vabu sipplu','mifo'][n];
+ const focus=['','itipi','skoba','syt','uf',''][n],verb=['vabu nami','mifo','mifo','mifo','vabu sipplu','mifo'][n];
  let raw=words.join(' ').replace(/\b(vabu|mifo) tar (nami|sipplu)\b/g,'$1 $2'),items=words.filter(x=>pool.includes(x)),list=items.join(' olo ');
- let prefixes=[verb,verb.replace(/ (nami|sipplu)/,''),...(n===5?['mifo nami']:n===1||n===3?['mifo '+(n===1?'sipplu':'nami')]:[])];
+ let prefixes=[verb,verb.replace(/ (nami|sipplu)/,''),...(n===5?['mifo nami']:n===1||n===2||n===3?['mifo '+(n===1?'sipplu':'nami')]:[])];
  const negative=raw.split(' ').includes('jile'),other=negative?['jile ']:[''];
  const proper=items.length&&new Set(items).size===items.length&&(raw===list||prefixes.some(v=>['','bali '].some(sub=>raw===sub+other[0]+v+' '+list)));
  let ok=focus?(!raw?!!yn:proper&&(negative?items.includes(focus)&&yn!=='hap':yn==='nopo'?!items.includes(focus):items.includes(focus))):proper&&!negative&&yn!=='nopo';
@@ -242,7 +242,12 @@ function foodTalk(input){
  }
  if(!ok){r.feedback=L('Försök igen. ','Try again. ')+foodHint(n);sound(false);render();return}
  r.feedback='';r.messages.push({who:'me',text:input});r.buEarned+=question||items.length>1||yn&&raw?2:1;r.chatStep++;
- r.messages.push({who:'Gilbert',text:reply+(n===5?'Lif tavi!':menuTalk[n+1])});sound();render();if(n===5)setTimeout(()=>{if(run===r)finish()},800)
+ const seen=r.foodSeen??=new Set();seen.add(n);
+ const options=[1,2,3,4,5].filter(k=>!seen.has(k)).map(k=>'food'+k);
+ if(options.length)r.foodTopic=Number(predictTurn(input,options).slice(4));
+ if(!reply&&items.length&&!negative&&yn!=='nopo')reply='Bali mifo '+items[0]+'! ';if(yn==='nopo'&&focus&&!reply)reply='Bali mifo '+focus+'! ';
+ r.hint=r.chatStep===6?'':foodHint(r.foodTopic);
+ r.messages.push({who:'Gilbert',text:reply+(r.chatStep===6?'Lif tavi!':menuTalk[r.foodTopic])});sound();render();if(r.chatStep===6)setTimeout(()=>{if(run===r)finish()},800)
 }
 function foodHint(n){return n===0?L('Vad vill du äta?','What would you like to eat?'):n===5?L('Vad gillar du att äta?','What do you like to eat?'):n>=6?'':L('Svara ja eller nej, eller med en hel mening.','Answer yes or no, or use a full sentence.')}
 
@@ -299,8 +304,8 @@ function memory(head){let r=run;shell('<div class="panel">'+head+progress(r.matc
 function flip(i){let r=run;if(r.busy||r.flips.includes(i)||r.matched.includes(r.cards[i].id))return;r.flips.push(i);if(r.flips.length===2){let [a,b]=r.flips.map(j=>r.cards[j]);if(a.id===b.id&&a.side!==b.side){r.matched.push(a.id);r.flips=[];sound();if(r.matched.length===groups[r.s].length){render();setTimeout(()=>{if(run===r)finish()},600);return}}else{r.busy=true;sound(false);setTimeout(()=>{if(run!==r)return;r.flips=[];r.busy=false;render()},750)}}render()}
 function tokensMatch(a,b){return a.length===b.length&&a.every((v,i)=>matchWord(v,b[i]))}
 function chatMeaning(input){let tokens=norm(input).split(' ').filter(Boolean), out={};let patterns=[['gilo','hello'],['lif avol','morning'],['lif tavi','day'],['lif lumo','evening'],['bali sef lif','feel'],['balu sef lif','askFeel'],['uab flabo balu','askName'],['uab balu flabo','askName'],['balu flabo gilbert','askGilbert'],['flabo balu gilbert','askGilbert'],['hap','yes'],['nopo','no']].map(([p,k])=>[p.split(' '),k]).sort((a,b)=>b[0].length-a[0].length);while(tokens.length){if(tokens.length>=3&&matchWord(tokens[0],'bali')&&matchWord(tokens[1],'flabo')&&/^[\p{L}][\p{L}'’-]*$/u.test(tokens[2])){out.name=tokens[2];tokens.splice(0,3);continue}let p=patterns.find(([p])=>tokensMatch(tokens.slice(0,p.length),p));if(!p)return null;out[p[1]]=true;tokens.splice(0,p[0].length)}return out}
-function chat(head){let r=run;shell('<div class="panel">'+head+progress(r.chatStep,r.s===3?6:r.s===2?7:5)+'<p class="small" style="margin-top:12px">'+L('Skriv på gilbertiska.','Write in Gilbertian.')+'</p><div class="chat">'+r.messages.map(m=>m.who==='Gilbert'?'<div class="chatrow">'+mascot()+'<div class="bubble"><div class="who">Uncle Gilbert</div>'+esc(m.text)+'</div></div>':'<div class="bubble me"><div class="who">'+L('Du','You')+'</div>'+esc(m.text)+'</div>').join('')+'</div>'+(r.feedback?'<p class="feedback">'+esc(r.feedback)+'</p>':'')+'<div id="chatForm" class="actions"><input class="field" id="chatInput" autocomplete="off" spellcheck="false" placeholder="'+L('Skriv till Gilbert…','Write to Gilbert…')+'"><button type="button" data-send-chat class="primary">'+L('Skicka','Send')+' →</button></div><p class="small" style="margin:14px 0 0">'+chatHint(r)+'</p></div>','map');let c=$('.chat');if(c)c.scrollTop=c.scrollHeight}
-function chatHint(r){if(r.s===3)return foodHint(r.chatStep);if(r.s===2){let p=r.verbPrompt;return p.type==='action'?L('Berätta vad du gör. Du får gärna ställa en motfråga.','Say what you are doing. You may ask a follow-up question.'):p.type==='likeOpen'?L('Berätta vad du gillar att göra.','Say what you like to do.'):p.type==='wantOpen'?L('Berätta vad du vill göra.','Say what you want to do.'):L('Svara på frågan, gärna med en utvecklad mening.','Answer the question, ideally with a fuller sentence.');}let h=r.s?[P('Svara hur du mår.','Say how you feel.'),P('Presentera dig med ett eget namn.','Introduce yourself using a name.'),P('Fråga vad Gilbert heter.','Ask what Gilbert is called.'),P('Fråga om Gilbert mår bra.','Ask if Gilbert feels good.'),P('Svara ja eller nej på frågan.','Answer yes or no to the question.')]:[P('Hälsa på Gilbert.','Greet Gilbert.'),P('Säg vad du heter.','Say your name.'),P('Fråga vad Gilbert heter.','Ask what Gilbert is called.'),P('Svara ja eller nej.','Answer yes or no.'),P('Hälsa en gång till.','Greet once more.')];let t=h[r.chatStep];return t?loc(t):''}
+function chat(head){let r=run;shell('<div class="panel">'+head+progress(r.chatStep,r.s===3?6:r.s===2?7:5)+'<p class="small" style="margin-top:12px">'+L('Skriv på gilbertiska.','Write in Gilbertian.')+'</p><div class="chat">'+r.messages.map(m=>m.who!=='me'?'<div class="chatrow">'+mascot()+'<div class="bubble"><div class="who">'+(m.who==='Squishy'?'🐿️ Squishy':'Uncle Gilbert')+'</div>'+esc(m.text)+'</div></div>':'<div class="bubble me"><div class="who">'+L('Du','You')+'</div>'+esc(m.text)+'</div>').join('')+'</div>'+(r.feedback?'<p class="feedback">'+esc(r.feedback)+'</p>':'')+'<div id="chatForm" class="actions"><input class="field" id="chatInput" autocomplete="off" spellcheck="false" placeholder="'+L('Skriv till Gilbert…','Write to Gilbert…')+'"><button type="button" data-send-chat class="primary">'+L('Skicka','Send')+' →</button></div><p class="small" style="margin:14px 0 0">'+chatHint(r)+'</p></div>','map');let c=$('.chat');if(c)c.scrollTop=c.scrollHeight}
+function chatHint(r){if(r.hint)return r.hint;if(r.s===3)return foodHint(r.chatStep);if(r.s===2){let p=r.verbPrompt;return p.type==='action'?L('Berätta vad du gör. Du får gärna ställa en motfråga.','Say what you are doing. You may ask a follow-up question.'):p.type==='likeOpen'?L('Berätta vad du gillar att göra.','Say what you like to do.'):p.type==='wantOpen'?L('Berätta vad du vill göra.','Say what you want to do.'):L('Svara på frågan, gärna med en utvecklad mening.','Answer the question, ideally with a fuller sentence.');}let h=r.s?[P('Svara hur du mår.','Say how you feel.'),P('Presentera dig med ett eget namn.','Introduce yourself using a name.'),P('Fråga vad Gilbert heter.','Ask what Gilbert is called.'),P('Fråga om Gilbert mår bra.','Ask if Gilbert feels good.'),P('Svara ja eller nej på frågan.','Answer yes or no to the question.')]:[P('Hälsa på Gilbert.','Greet Gilbert.'),P('Säg vad du heter.','Say your name.'),P('Fråga vad Gilbert heter.','Ask what Gilbert is called.'),P('Svara ja eller nej.','Answer yes or no.'),P('Hälsa en gång till.','Greet once more.')];let t=h[r.chatStep];return t?loc(t):''}
 
 const verbActs=['nami','zumo','vipo','sipplu','feki'];
 function verbParse(input){
@@ -329,7 +334,11 @@ function verbChatSend(input){
  if(statements.some(x=>!relevant.includes(x))){r.feedback=L('Håll dig till ämnet och svara på Gilberts fråga.','Stay on topic and answer Gilbert’s question.');sound(false);render();return}
  let n=r.chatStep, activity=main?.activity||p.activity||'nami', nextActs=['vipo','nami','zumo','sipplu'];
  let next=[{type:'like',activity},{type:'want',activity:no?nextActs.find(a=>a!==activity):activity},{type:'likeOpen',activity:null},{type:'wantOpen',activity:null},{type:'action',activity:null},{type:'like',activity},{type:'action',activity:null}][n];
- let unique=new Set(parsed.map(x=>x.type+':'+(x.activity||'')));
+ const seen=r.seenVerb??=new Set();seen.add(p.type+':'+p.activity);
+for(const st of statements)seen.add(st.type+':'+st.activity);
+let options=[next,{type:'like',activity},{type:'want',activity},{type:'likeOpen',activity:null},{type:'wantOpen',activity:null},...nextActs.flatMap(activity=>[{type:'like',activity},{type:'want',activity}])].filter(o=>!seen.has(o.type+':'+o.activity)&&!asks.some(a=>a.type==='ask'+o.type&&a.activity===o.activity)&&!(no&&o.activity===p.activity));
+if(options.length){const preferred=predictTurn(input,options.slice(0,4).map(o=>o.type));next=options.find(o=>o.type===preferred)}
+let unique=new Set(parsed.map(x=>x.type+':'+(x.activity||'')));
  let developed=asks.length>0||unique.size>=2;
  if(!r.buSteps.has(n)){r.buSteps.add(n);r.buEarned+=developed?2:1}
  let reply=asks.map(a=>{if(a.type==='askAction')return 'Bali '+activity+'.';if(a.type==='askLike')return 'Bali mifo '+activity+'.';if(a.type==='askWant')return 'Bali vabu '+activity+'.';if(a.type==='askActionYes')return 'Hap! Bali '+a.activity+'.';return 'Hap! Bali '+(a.type==='asklike'?'mifo':'vabu')+' '+a.activity+'.'}).join(' ');
@@ -337,7 +346,53 @@ function verbChatSend(input){
  r.messages.push({who:'Gilbert',text:(reply?reply+' ':'')+(r.chatStep===7?'Lif tavi!':verbPromptText(next))});sound();render();if(r.chatStep===7)setTimeout(()=>{if(run===r)finish()},700)
 }
 
-function chatSend(input){let r=run;if(r?.s===3)return foodTalk(input);if(r?.s===2)return verbChatSend(input);if(!r||r.finished||r.chatStep>=5)return;let m=chatMeaning(input),n=r.chatStep;let valid=m&&(r.s?[m.feel||m.no,m.name,m.askName||m.askGilbert,m.askFeel,m.yes||m.no][n]:[m.hello,m.name,m.askName||m.askGilbert,m.yes||m.no,m.hello][n]);if(m){const allowed=(r.s?[['hello','morning','day','evening','yes','no','feel','askFeel'],['hello','name','askName','askGilbert'],['askName','askGilbert','hello'],['askFeel','hello'],['yes','no','feel']]:[['hello'],['hello','name','askName','askGilbert'],['askName','askGilbert','hello'],['yes','no','name'],['hello']])[n];if(Object.keys(m).some(k=>k!=='askGilbert'&&!allowed.includes(k))||(m.yes&&m.no))valid=false;}if(!valid&&m?.askGilbert&&Object.keys(m).every(k=>['askGilbert','hello'].includes(k))){r.feedback='';const previous=r.messages.filter(x=>x.who==='Gilbert').at(-1)?.text||'Gilo!';r.messages.push({who:'me',text:input},{who:'Gilbert',text:'Hap! Bali flabo Gilbert. '+previous});sound();render();return}if(!valid){r.feedback=L('Gilbert förstod inte riktigt. Svara på frågan med orden du har lärt dig.','Gilbert did not quite understand. Answer the question with the words you learned.');sound(false);render();return}r.feedback='';r.messages.push({who:'me',text:input});if(m.name)r.playerName=m.name.charAt(0).toUpperCase()+m.name.slice(1);let reply=r.s?[m.no?'Nopo? Uab flabo balu?':(m.askFeel?'Bali sef lif! ':'Hap! ')+'Uab flabo balu?', 'Gilo, '+(r.playerName||'')+'!','Bali flabo Gilbert.','Bali sef lif! Balu sef lif?','Lif tavi!']:['Uab flabo balu?','Gilo, '+(r.playerName||'')+'!','Bali flabo Gilbert. Balu flabo '+(r.playerName||'Alex')+'?',m.yes?'Hap! Gilo!':'Nopo? Gilo!','Gilo!'];r.messages.push({who:'Gilbert',text:(m.askGilbert?'Hap! Bali flabo Gilbert. ':'')+reply[n].replace(m.askGilbert?/^Bali flabo Gilbert\.\s*/:/^$/,'')});const developed=Object.keys(m).length>=2; if(!r.buSteps.has(n)){r.buSteps.add(n);r.buEarned+=developed?2:1;}r.chatStep++;sound();if(r.chatStep===5){render();setTimeout(()=>{if(run===r)finish()},700)}else render()}
+
+// Local nearest-neighbor dialogue policy. Labels choose a follow-up, never grade a player.
+const dialogueExamples=[
+ ['gilo','name'],['gilo bali flabo person','ask'],['bali flabo person','ask'],['uab flabo balu','check'],['balu flabo gilbert','check'],['hap','feel'],['nopo','name'],['bali sef lif','name'],['balu sef lif','name'],
+ ['bali vipo','like'],['bali nami','like'],['bali zumo','like'],['bali sipplu','like'],['bali mifo vipo','want'],['bali mifo nami','want'],['bali vabu zumo','likeOpen'],['bali vabu nami','likeOpen'],['nopo','wantOpen'],['hap bali mifo vipo','want'],['bali vipo balu mifo vipo','want'],
+ ['bali nami pablo','food3'],['bali vabu nami pribolò','food2'],['bali vabu nami skoba','food1'],['bali mifo itipi','food4'],['bali sipplu uf','food1'],['nopo','food5'],['bali mifo syt','food2']
+];
+function predictTurn(input,choices){
+ const features=t=>{let words=norm(t).split(' ');return new Set([...words,...words.slice(1).map((w,i)=>words[i]+' '+w)])};
+ let x=features(input),scores=new Map();
+ for(let [example,label] of dialogueExamples){if(!choices.includes(label))continue;
+ let y=features(example),sim=[...x].filter(v=>y.has(v)).length/Math.sqrt(x.size*y.size);
+ scores.set(label,Math.max(scores.get(label)||0,sim))}
+ return choices.slice().sort((a,b)=>(scores.get(b)||0)-(scores.get(a)||0))[0]
+}
+function socialTurn(input){
+ const r=run;if(r.finished||r.chatStep>=5)return;
+ let m=chatMeaning(input),task=r.topic|| (r.s?'feel':'hello'),name=r.playerName;
+ if(!m&&task==='name'&&/^[\p{L}’'-]{2,28}$/u.test(input)&&!known.has(norm(input)))m={name:input};
+ let greeting=m&&(m.hello||m.morning||m.day||m.evening),ask=m&&(m.askName||m.askGilbert);
+ const hints={hello:L('Hälsa på Gilbert.','Greet Gilbert.'),name:L('Berätta vad du heter.','Say your name.'),ask:L('Fråga vad Gilbert heter.','Ask Gilbert his name.'),check:L('Stämmer namnet? Svara ja eller nej.','Is the name right? Say yes or no.'),feel:L('Berätta om du mår bra.','Say whether you feel good.'),askFeel:L('Fråga om Gilbert mår bra.','Ask if Gilbert feels good.'),guest:L('Hälsa på Squishy och fråga vad han heter.','Greet Squishy and ask his name.'),quiz:L('Heter Gilbert Squishy? Svara ja eller nej.','Is Gilbert called Squishy? Say yes or no.'),bye:L('Hälsa på Squishy.','Greet Squishy.'),evening:L('Önska Gilbert god kväll.','Wish Gilbert a good evening.')};
+ const valid=m&&!(m.yes&&m.no)&&!(m.no&&m.feel)&&!(!r.s&&(m.morning||m.day||m.evening||m.feel||m.askFeel))&&({hello:greeting,name:m.name,ask,check:m.yes||m.no||m.name,feel:m.feel||m.yes||m.no,askFeel:m.askFeel,guest:m.askName,quiz:m.no,bye:greeting,evening:m.evening})[task];
+ if(!valid){
+ if(m&&ask&&!m.name&&!m.yes&&!m.no&&task!=='guest'){r.messages.push({who:'me',text:input},{who:'Gilbert',text:'Bali flabo Gilbert.'});r.feedback=hints[task];render();return}
+ r.feedback=hints[task];sound(false);render();return}
+ if(m.name)name=m.name[0].toUpperCase()+m.name.slice(1);r.playerName=name;
+ const done=r.discussed??=new Set();done.add(task);if(m.name)done.add('name');if(ask)done.add('ask');if(m.askFeel)done.add('askFeel');if(m.feel)done.add('feel');
+ let lines=[];
+ if(ask)lines.push(task==='guest'?'Bali flabo Squishy!':(m.askGilbert?'Hap! ':'')+'Bali flabo Gilbert.');
+ if(m.askFeel)lines.push('Bali sef lif!');
+ if(m.name)lines.push('Gilo, '+name+'!');
+ if(task==='quiz')lines.push('Nopo! Bali flabo Gilbert!');
+ if(task==='check'&&m.no&&!m.name){r.playerName='';done.delete('name')}
+ let choices=(r.s?['name','ask','askFeel','check','evening','guest','quiz','bye']:['name','ask','check','guest','quiz','bye']).filter(k=>!done.has(k));
+ let next=!r.playerName?'name':predictTurn(input,choices.slice(0,2));
+ if(task==='guest'&&!done.has('quiz'))next='quiz';if(next==='check'&&m.name&&!done.has('guest'))next='guest';
+ let prompts={name:'Uab flabo balu?',ask:'Gilo!',check:'Balu flabo '+name+'?',askFeel:'Gilo, '+name+'!',guest:'Gilo!',quiz:'Bali flabo Squishy?',bye:'Gilo!',evening:'Lif lumo!'};
+ r.chatStep++;r.buEarned+=Object.keys(m).length>1?2:1;r.feedback='';
+ r.messages.push({who:'me',text:input});
+ if(lines.length)r.messages.push({who:task==='guest'?'Squishy':'Gilbert',text:lines.join(' ')});
+ r.topic=next;r.hint=hints[next];
+ if(r.chatStep<5)r.messages.push({who:next==='guest'||next==='bye'?'Squishy':'Gilbert',text:prompts[next]});
+ else if(!lines.length)r.messages.push({who:'Gilbert',text:(r.s?(m.evening?'Lif lumo':'Lif tavi'):'Gilo')+(name?', '+name:'')+'!'});
+ sound();render();if(r.chatStep===5)setTimeout(()=>{if(run===r)finish()},1200)
+}
+
+function chatSend(input){if(!run||run.finished)return;if(run.s===3)return foodTalk(input);if(run.s===2)return verbChatSend(input);socialTurn(input)}
 function confetti(){let el=document.createElement('div');el.className='confetti';el.innerHTML=Array.from({length:65},(_,i)=>'<i style="left:'+Math.random()*100+'%;background:'+['#ffd54e','#8e58e3','#53c783','#f6a1c9'][i%4]+';animation-delay:'+Math.random()*.6+'s;--dx:'+(Math.random()*180-90)+'px"></i>').join('');document.body.append(el);setTimeout(()=>el.remove(),3100)}
 function finish(){let r=run;if(!r||r.finished)return;if(r.l===2&&(r.i===20?r.step!==12||!r.hp:r.matched.length!==groups[r.s].length))return;if(r.l===3&&r.chatStep!==(r.s===3?6:r.s===2?7:5))return;if(r.l!==2&&r.l!==3&&r.step!==r.qs.length)return;r.finished=true;let exam=r.l===5,needed=[8,9,12,12][r.s],passed=!exam||r.correct>=needed,wasDone=isDone(r.i);if(exam)save.best[ids[r.i]]=Math.max(save.best[ids[r.i]]||0,r.correct);if(passed){if(!wasDone)save.done.push(ids[r.i]);if(!save.everDone.includes(ids[r.i]))save.everDone.push(ids[r.i]);if(r.l===0)save.learned=[...new Set([...save.learned,...groups[r.s]])];if(r.i===19&&!save.learned.some(w=>norm(w)==='olo'))save.learned.push('Olo')}else if(!wasDone&&r.s!==3){save.done=save.done.filter(id=>id!==ids[r.i-1]&&id!==ids[r.i])}const rawBU=r.i===20?[0,10,15,20][r.hp]:r.l===2?10:exam?(passed?20:0):r.buEarned;const earnedBU=r.repeat?Math.floor(rawBU/2):rawBU;save.bu+=earnedBU;persist();view='result';let message=passed?(exam&&r.s===3?L('Du har klarat sektion 4 – Mat och dryck!','You completed section 4 – Food and Drinks!'):exam&&r.s===2?L('Matmarknaden är upplåst!','The food market is unlocked!'):exam&&r.s===1?L('Bergsområdet är upplåst!','The mountains are unlocked!'):exam&&!r.s?L('Stadsparken är upplåst!','City park unlocked!'):L('Lektionen är avklarad!','Lesson completed!')):L('Gör om lektion 5 och försök sedan med slutprovet igen.','Repeat lesson 5 and then try the final test again.');if(!passed&&r.s===3)message=L('Du behöver 12 rätt. Försök igen!','You need 12 correct answers. Try again!');if(!passed&&wasDone)message=L('Tidigare godkända framsteg finns kvar.','Your previously passed progress is preserved.');shell('<div class="panel result '+(r.i===20?'rain-end':'')+'">'+mascot(save.outfit,passed)+'<h1>'+(passed?'PERFEKTITOS! 🎉':L('Försök igen!','Try again!'))+'</h1>'+(r.i===20?'<p>12/12 · '+hearts(r)+'</p>':'')+(r.i===23?'<p>'+Number((100*r.correct/16).toFixed(2))+'%</p>'+(!passed?'<button class="primary" data-lesson="23">'+L('Börja om','Try Again')+'</button>':''):'')+(exam?'<div class="score">'+r.correct+'/'+r.qs.length+'</div><p>'+ (passed?L('Godkänt','Passed'):L('Underkänt','Not passed'))+' · '+L('Bästa resultat','Best score')+': '+save.best[ids[r.i]]+'/'+r.qs.length+'</p>':'')+'<h2>'+message+'</h2><div class="bu-reward" role="status"><span class="bu-banana" aria-hidden="true">🍌</span><strong>+'+earnedBU+' BU</strong><span>'+L('Bongu intjänade','Bongu earned')+(r.repeat?' · '+L('Repetition: 50 %','Replay: 50%'):'')+'</span><small>'+L('Totalt','Total')+': '+save.bu+' BU</small></div>'+(exam?'<div class="review">'+r.history.map((a,i)=>'<div>'+ (a.ok?'✓':'✗')+' '+(i+1)+'. '+esc(a.q.detail||a.q.prompt)+'<br>'+L('Ditt svar: ','Your answer: ')+esc(a.input)+(a.ok?'':'<br>'+L('Rätt svar: ','Correct answer: ')+esc(a.q.answer))+'</div>').join('')+'</div>':'')+'<div class="actions"><button class="primary" data-go="map">'+(r.s===3?L('Tillbaka till vägen','Back to Path'):L('Till lektionsvägen','Back to the path'))+' →</button></div></div>','map');if(passed&&exam)confetti();sound(passed);window.scrollTo(0,0)}
 
