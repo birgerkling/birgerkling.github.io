@@ -45,11 +45,12 @@ aside button,select{width:auto;max-width:100%;margin-bottom:8px}
 #country-info{position:fixed;z-index:7;right:1rem;top:4.5rem;width:min(27rem,calc(100vw - 2rem));max-height:calc(100dvh - 5.5rem);overflow:auto;padding:1rem;background:#182325;color:#f7ecd5;border:1px solid #87936d;border-radius:.5rem;box-shadow:0 12px 35px #071013dd}
 #close-country-info{float:right}#info-relations{list-style:none;padding:0;margin:0}#info-relations li{display:grid;grid-template-columns:1rem 1fr auto;align-items:center;gap:.45rem;padding:.32rem 0;border-top:1px solid #344348}.info-color{display:inline-block;width:.8rem;height:.8rem;border:1px solid #b1bdbb;border-radius:3px}.info-allied{color:#9edaa8}.info-war{color:#ff9a87}.info-neutral{color:#bdc6c8}
 .battle-pulse,.battle-pulse:hover{fill:#ff682f;stroke:#ffb36b;stroke-width:1.4;pointer-events:none;animation:battle-fade .65s ease-out both}@keyframes battle-fade{from{opacity:.55}to{opacity:0}}
+.header-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;align-self:flex-start}.leave-game{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid #a87a70;border-radius:6px;color:#ffe1a0;text-decoration:none;font-weight:700;background:#38171d}.leave-game:hover,.leave-game:focus-visible{background:#622832}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1>Age of Vulete</h1><p>Joko · 2040</p></div><button id="restart" hidden>Ny match</button></header>
+<header><div><h1>Age of Vulete</h1><p>Joko · 2040</p></div><div class="header-actions"><button id="restart" hidden>Ny match</button><a class="leave-game" href="/">Leave</a></div></header>
 <div class="layout">
 <div class="map" id="map-viewport"><svg id="map" viewBox="99 335 590 340" aria-label="Spelkarta över Joko"></svg></div>
 <aside>
