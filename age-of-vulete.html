@@ -15,7 +15,8 @@ header p{margin:5px 0;color:#adcad1}
 .map{height:calc(100dvh - 106px);min-height:440px;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse,#254b59,#162f3d);border:1px solid #52636a;border-radius:12px}
 .map svg{display:block;width:125%;height:auto}
 path{stroke:#17252a;stroke-width:.7;stroke-linejoin:round;cursor:pointer}
-path:hover,path:focus-visible,path.selected{stroke:#ffedab;stroke-width:1.9;outline:none}
+@media(hover:hover){path[role=button]:hover:not(.selected){stroke:#e5cc95;stroke-width:1.05}}
+path:focus-visible,path.selected{stroke:#ffedab;stroke-width:1.9;outline:none}
 text{pointer-events:none;fill:white;text-anchor:middle;paint-order:stroke;stroke:#182824;stroke-width:3px;font-weight:700}
 .soldier{pointer-events:none}.soldier use{transition:transform 240ms ease-out}.moving{opacity:.9}.march-route{pointer-events:none}.march-route>path,.march-route>path:hover{fill:none;stroke:#ffe1a0;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #18242e);pointer-events:none}.count{fill:#fff0aa;font-size:7px;stroke-width:1.8px;dominant-baseline:central}.orders{font-size:5.5px;opacity:.72;stroke-width:1.75px;fill:#fff0c8;dominant-baseline:central}.province-badge,.province-badge path{pointer-events:none}.province-badge path{stroke:#192530;stroke-width:.7;stroke-linejoin:round;opacity:.58}.province-badge .capital{fill:#ffd668}.province-badge .city{fill:#e2eef1}.country-label{font-size:9px}.country-outline,.country-outline:hover{fill:none;stroke:#17252a;stroke-width:1.3;pointer-events:none}
 aside{max-height:calc(100dvh - 106px);overflow:auto;background:#1b2b32;border:1px solid #52636a;border-radius:12px;padding:18px}
@@ -47,6 +48,19 @@ aside button,select{width:auto;max-width:100%;margin-bottom:8px}
 .battle-pulse,.battle-pulse:hover{fill:#ff682f;stroke:#ffb36b;stroke-width:1.4;pointer-events:none;animation:battle-fade .65s ease-out both}@keyframes battle-fade{from{opacity:.55}to{opacity:0}}
 .header-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;align-self:flex-start}.leave-game{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid #a87a70;border-radius:6px;color:#ffe1a0;text-decoration:none;font-weight:700;background:#38171d}.leave-game:hover,.leave-game:focus-visible{background:#622832}
 .header-actions{padding-right:104px}.leave-game{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:20;background:#f4d18a;color:#271318;box-shadow:0 3px 12px #160407a0}.leave-game:hover,.leave-game:focus-visible{background:#ffe5a7}
+#war-warning{background:#591a21;border:1px solid #fe766d;border-left:5px solid #ff5148;color:#fff4ea;padding:12px;border-radius:6px;margin:10px 0}
+#war-warning strong{color:#ffb7ab;display:block;margin-bottom:4px}
+#war-lines{pointer-events:none;fill:none;stroke:#ff302d;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 0 1.5px #ff241a);animation:front 1.6s ease-in-out infinite alternate}
+@keyframes front{from{opacity:.62}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#war-lines{animation:none}}
+.war-name{font-size:7px;stroke-width:2px;fill:#fff4de}
+#split-dialog{max-width:90vw;background:#192932;color:#fff3dc;border:1px solid #c0a266;border-radius:12px}
+#split-dialog::backdrop{background:#08111699}
+#map path[role=button]{touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+@media(max-width:720px),(pointer:coarse){
+ #recruit{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));z-index:5;min-height:48px;margin:0;box-shadow:0 3px 14px #0009;border:2px solid #fff0bc;touch-action:manipulation}
+ aside:has(#recruit:not([hidden])){padding-bottom:85px}
+}
 </style>
 </head>
 <body>
@@ -59,7 +73,14 @@ aside button,select{width:auto;max-width:100%;margin-bottom:8px}
 <select id="country" aria-label="Välj ditt land"></select>
 <p id="stats"></p><p id="income"></p><p id="province-info"></p>
 <p id="hint">Välj ett land på kartan eller i listan.</p>
-<button id="start" disabled>Starta match</button>
+<div id="war-warning" role="alert" hidden><strong>⚠ WARNING – AT WAR</strong><span id="war-enemies"></span></div>
+<button id="start" disabled>Start Game</button>
+<dialog id="split-dialog">
+  <form method="dialog"><h2>Split army</h2>
+    <label>Soldiers to send <select id="split-size"></select></label>
+    <button value="send">Select destination</button> <button value="cancel">Cancel</button>
+  </form>
+</dialog>
 <button id="recruit" hidden>Rekrytera 100 soldater (E)</button>
 <p id="event" role="status"></p>
 <button id="open-country-info" hidden>Country Information</button>
@@ -120,7 +141,7 @@ const startingArmies={
   Gesland:[300,0,500,300,0,300,0,100,400,100,100],
   Moloke:[300,0,0,300,100,400,0,100,0,300,200],
   Halge:[200,0,200,400,700],
-  Fytop:[600,0,400,400,0,200,400,400,0,0,300,600,300,100,200],
+  Fytop:[600,0,400,400,0,300,600,400,0,0,400,600,300,200,200],
   Vipiros:[300,400,200,500,0,300,300,0,600,0],
   Nyke:[300],
   Amnepe:[200,300],
@@ -211,7 +232,7 @@ function divide(points,count,seed) {
   ];
 }
 
-function sharesBorder(first,second) {
+function sharesBorder(first,second,segments) {
   return first.some(([x,y],index)=>{
     const [endX,endY]=first[(index+1)%first.length];
     const dx=endX-x, dy=endY-y;
@@ -223,7 +244,12 @@ function sharesBorder(first,second) {
         Math.abs(dx*(d-y)-dy*(c-x))>epsilon*length) return false;
       const start=((a-x)*dx+(b-y)*dy)/length;
       const end=((c-x)*dx+(d-y)*dy)/length;
-      return Math.min(length,Math.max(start,end))-Math.max(0,Math.min(start,end))>epsilon;
+      const low=Math.max(0,Math.min(start,end)), high=Math.min(length,Math.max(start,end));
+      if(high-low<=epsilon) return false;
+      if(!segments) return true;
+      const point=t=>[x+t*dx/length,y+t*dy/length].join(" ");
+      segments.push("M"+point(low)+"L"+point(high));
+      return false;
     });
   });
 }
@@ -345,7 +371,34 @@ tiles.forEach((tile,i)=>{
   shape.setAttribute("d",tile.outline);
   shape.setAttribute("role","button");
   shape.setAttribute("tabindex","0");
-  shape.addEventListener("click",event=>{event.stopPropagation();choose(i);});
+  let holdTimer;
+  const cancelHold=()=>clearTimeout(holdTimer);
+  let touch=false;
+  shape.addEventListener("pointerdown",event=>{
+    touch=event.pointerType==="touch";
+    if(capitalTap?.i!==i) cancelTap();
+    heldTile=-1;
+    if(event.button!==0 || result || !canCommand(i) || garrison(i,player)<2*squadSize) return;
+    holdTimer=setTimeout(()=>{
+      if(result || !canCommand(i) || garrison(i,player)<2*squadSize) return;
+      heldTile=i;
+      selected=i;
+      splitAmount=squadSize;
+      const options=byId("split-size");
+      options.replaceChildren();
+      for(let n=squadSize;n<garrison(i,player);n+=squadSize) options.add(new Option(n,n));
+      render();
+      byId("split-dialog").returnValue="";
+      byId("split-dialog").showModal();
+    },500);
+  });
+  for(const name of ["pointerup","pointerleave","pointercancel"]) shape.addEventListener(name,cancelHold);
+  shape.addEventListener("contextmenu",event=>{if(canCommand(i)) event.preventDefault();});
+  shape.addEventListener("click",event=>{
+    event.stopPropagation();
+    if(heldTile!==i || event.detail===0) tapProvince(i,touch || event.pointerType==="touch");
+    heldTile=-1;
+  });
   shape.addEventListener("pointerenter",()=>{hoveredProvince=i;});
   shape.addEventListener("pointerleave",()=>{if(hoveredProvince===i) hoveredProvince=-1;});
   shape.addEventListener("keydown",event=>{
@@ -354,6 +407,15 @@ tiles.forEach((tile,i)=>{
   svg.append(shape);
   tile.shape=shape;
 });
+const warLines=svgElement("path");
+warLines.id="war-lines";
+warLines.setAttribute("aria-hidden","true");
+const edges=[];
+tiles.forEach((tile,i)=>tile.neighbors.filter(j=>j>i).forEach(j=>{
+  const parts=[];
+  sharesBorder(tile.points,tiles[j].points,parts);
+  if(parts.length) edges.push({i,j,path:parts.join("")});
+}));
 const groundSymbols=svgElement("g");
 groundSymbols.setAttribute("class","ground-symbols");
 svg.append(groundSymbols);
@@ -365,6 +427,7 @@ countryList.forEach((land,index)=>{
   svg.append(outline);
   land.title=mapLabel(...land.label,land.name,"country-label");
 });
+svg.append(warLines);
 const soldierModel=svgElement("g");
 soldierModel.setAttribute("id","soldier-model");
 soldierModel.innerHTML=`
@@ -448,7 +511,49 @@ function movingSoldier(from,to,owner) {
   return route;
 }
 
+let capitalTap=null;
+function cancelTap(){
+  clearTimeout(capitalTap?.timer);
+  capitalTap=null;
+}
+function tapProvince(i,touch){
+  const tile=board[i];
+  if(touch && !result && tile?.type==="capital" && tile.owner!==player){
+    if(capitalTap?.i===i && capitalTap.owner===tile.owner){
+      cancelTap();
+      selected=-1;
+      splitAmount=squadSize;
+      render();
+      openDiplomacy(tile.owner);
+      return;
+    }
+    cancelTap();
+    const source=selected;
+    const pending=capitalTap={i,owner:tile.owner};
+    pending.timer=setTimeout(()=>{
+      if(capitalTap!==pending) return;
+      cancelTap();
+      if(source>=0 && source===selected && board[i]?.owner===pending.owner) choose(i);
+    },330);
+    return;
+  }
+  cancelTap();
+  choose(i);
+}
+let splitAmount=squadSize, heldTile=-1;
+byId("split-dialog").addEventListener("close",()=>{
+  if(byId("split-dialog").returnValue==="send" && canCommand(selected)) {
+    splitAmount=Number(byId("split-size").value);
+    announce("Choose a destination for "+splitAmount+" soldiers.");
+  } else {
+    selected=-1;
+    splitAmount=squadSize;
+  }
+  render();
+});
 mapViewport.addEventListener("click",()=>{
+  cancelTap();
+  splitAmount=squadSize;
   if(selected<0) return;
   selected=-1;
   if(player<0) byId("country").selectedIndex=-1;
@@ -797,6 +902,7 @@ function answerOffer(offer,accepted,now=Date.now(),province) {
     const request={peace:"fredserbjudandet",alliance:"alliansförfrågan",call:"krigsförfrågan"}[kind];
     notify(landName(to)+(accepted?" accepterade ":" nekade ")+request+".");
   }
+  updateWarMap();
   renderDiplomacy();
   renderCountryInformation();
 }
@@ -808,6 +914,64 @@ const aiDiplomacy={
   Midono:[25,65,40,75,75],Valkono:[75,60,50,55,40],Apru:[55,70,45,50,60],
   Tripli:[30,40,70,70,70],Yjel:[10,60,80,65,65]
 };
+function strategySnapshot() {
+  const totals=militaryTotals();
+  const states=countryList.map((land,id)=>({
+    id,army:totals[id],neighbors:new Set(),allies:new Set(),enemies:new Set(),
+    reserves:0,exposed:false,front:new Map(),provinceCount:0
+  }));
+  board.forEach((province,i)=>{
+    const state=states[province.owner];
+    state.provinceCount++;
+    if(provinceType(i).recruitable) state.reserves+=Math.max(0,armyLimit-province.soldiers-reservedSoldiers(i,state.id));
+    const seen=new Set();
+    for(const j of tiles[i].neighbors) {
+      const other=board[j].owner;
+      if(other===state.id || seen.has(other)) continue;
+      seen.add(other);
+      state.neighbors.add(other);
+      state.front.set(other,(state.front.get(other)??0)+province.soldiers);
+      if(province.type!=="rural" && !province.soldiers && board[j].soldiers && relation(state.id,other).alliedAt===null) state.exposed=true;
+    }
+  });
+  for(const state of states) {
+    const land=countryList[state.id];
+    state.reserves=Math.min(state.reserves,squadSize*Math.floor(Math.min(land.gold/1000,land.manpower/100)));
+    for(const other of states) {
+      if(!other.provinceCount || state===other) continue;
+      const pair=relation(state.id,other.id);
+      if(pair.war) state.enemies.add(other.id);
+      if(pair.alliedAt!==null) state.allies.add(other.id);
+    }
+  }
+  return states;
+}
+function campaignValue(states,id,other) {
+  const own=states[id], target=states[other], pair=relation(id,other);
+  if(!own.neighbors.has(other) || own.enemies.size || own.exposed || pair.war ||
+    pair.alliedAt!==null || pair.truce>Date.now() || pair.calls.size) return 0;
+  function power(side,opponent) {
+    let strength=side.army+side.reserves+(side.front.get(opponent.id)??0);
+    for(const ally of side.allies) {
+      if(!opponent.allies.has(ally) && states[ally].neighbors.has(opponent.id)) strength+=states[ally].army;
+    }
+    return strength/(1+side.enemies.size);
+  }
+  const [aggression,defense]=aiDiplomacy[landName(id)];
+  const risk=power(own,target)*(100+aggression)/(Math.max(squadSize,power(target,own))*(100+defense));
+  return risk>=1?risk:0;
+}
+function allianceValue(states,id,other) {
+  const own=states[id], friend=states[other], pair=relation(id,other);
+  if(pair.war || pair.alliedAt!==null || pair.plans.size || pair.calls.size || !friend.army) return 0;
+  const sharedEnemy=[...own.enemies].some(enemy=>friend.enemies.has(enemy));
+  const commonBorder=[...own.neighbors].some(neighbor=>friend.neighbors.has(neighbor));
+  const useful=sharedEnemy || own.neighbors.has(other) || commonBorder;
+  if(!useful || [...own.enemies].some(enemy=>friend.allies.has(enemy)) ||
+    [...friend.enemies].some(enemy=>own.allies.has(enemy))) return 0;
+  const support=friend.army/Math.max(squadSize,own.army+friend.army);
+  return (support+Number(sharedEnemy)+Number(commonBorder))/(1+own.allies.size);
+}
 function advanceDiplomacy(now) {
   offers=offers.filter(offer=>{
     const {from,to,kind,enemy}=offer;
@@ -828,12 +992,13 @@ function advanceDiplomacy(now) {
       war(owner,owner===a?b:a,now);
     }
   });
+  const states=strategySnapshot();
   for(const offer of [...offers]) {
     if(offer.to===player) continue;
     const profile=aiDiplomacy[landName(offer.to)];
     if(!profile) continue;
     const [aggression,defense,,,diplomacyScore]=profile;
-    const decision={peace:defense>=aggression,alliance:Math.random()<diplomaticChance(diplomacyScore>=aggression?diplomacyScore/100:0,relation(offer.from,offer.to)),call:aggression>=defense,
+    const decision={peace:defense>=aggression,alliance:Math.random()<diplomaticChance(diplomacyScore/100*Math.min(1,allianceValue(states,offer.to,offer.from)),relation(offer.from,offer.to)),call:aggression>=defense,
       resource:relation(offer.from,offer.to).alliedAt!==null && diplomacyScore>=profile[2]}[offer.kind];
     answerOffer(offer,decision,now);
   }
@@ -845,33 +1010,45 @@ function advanceDiplomacy(now) {
     const [aggression,defense,economy,,diplomacyScore]=profile;
     const partner=countryList.findIndex((_,other)=>other!==id && live(other) && relation(id,other).alliedAt!==null);
     if(partner>=0 && diplomacyScore>=economy) offerAiSupport(id,partner);
-    const neighbors=new Set();
-    board.forEach((province,i)=>{
-      if(province.owner===id) tiles[i].neighbors.forEach(j=>{if(board[j].owner!==id) neighbors.add(board[j].owner);});
-    });
-    diplomacy.forEach((pair,key)=>{
-      if(!pair.plans.has(id)) return;
-      const other=key.split(":").map(Number).find(member=>member!==id);
-      if(!live(other) || !neighbors.has(other)) cancelJustification(id,other);
-    });
-    if(neighbors.size===0) continue;
-    const target=[...neighbors].find(other=>!relation(id,other).war);
-    const enemy=[...neighbors].find(other=>relation(id,other).war);
-    if(enemy!==undefined) {
-      if(defense>aggression && board.filter(p=>p.owner===id).length<land.tiles.length) submitOffer("peace",id,enemy);
+    const own=states[id];
+    let preparing=false;
+    for(const other of states) {
+      if(other.id===id) continue;
+      const pair=relation(id,other.id);
+      if(!pair.plans.has(id)) continue;
+      if(!campaignValue(states,id,other.id)) cancelJustification(id,other.id);
       else {
-        const ally=countryList.findIndex((_,other)=>other!==id && other!==enemy && live(other) && relation(id,other).alliedAt!==null && !relation(other,enemy).war);
-        if(ally>=0) submitOffer("call",id,ally,enemy);
+        preparing=true;
+        if(pair.plans.get(id)<=now && pair.lock<=now) war(id,other.id,now);
       }
-    } else if(target!==undefined) {
-      const pair=relation(id,target);
-      if(pair.plans.has(id)) {
-        if(pair.plans.get(id)<=now && pair.truce<=now) war(id,target,now);
-      } else if(aggression>defense && aggression>diplomacyScore && Math.random()<diplomaticChance(aggression/100,pair,true)) justify(id,target,now);
-      else if(diplomacyScore>=aggression && Math.random()<diplomaticChance(diplomacyScore/100,pair)) submitOffer("alliance",id,target);
+    }
+    if(preparing) continue;
+    for(const enemy of own.enemies) {
+      if(defense>aggression && own.provinceCount<land.tiles.length) submitOffer("peace",id,enemy);
+      else {
+        const ally=[...own.allies].find(other=>!relation(other,enemy).war && relation(other,enemy).truce<=now);
+        if(ally!==undefined) submitOffer("call",id,ally,enemy);
+      }
+    }
+    const candidates=[...own.neighbors].map(other=>({
+      other,value:campaignValue(states,id,other)
+    })).filter(entry=>entry.value>0).sort((a,b)=>b.value-a.value);
+    const rival=candidates[0]?.other;
+    if(rival!==undefined && Math.random()<diplomaticChance(aggression/100,relation(id,rival),true)) {
+      justify(id,rival,now);
+      continue;
+    }
+    const partners=states.filter(other=>other.id!==id && other.id!==rival && other.provinceCount &&
+      (relation(id,other.id).requested.get(id)??0)<=now && !outstanding("alliance",id,other.id))
+      .map(other=>({id:other.id,value:allianceValue(states,id,other.id)}))
+      .filter(entry=>entry.value>0).sort((a,b)=>b.value-a.value);
+    const best=partners[0];
+    if(best && Math.random()<diplomaticChance(diplomacyScore/100*Math.min(1,best.value),relation(id,best.id))) {
+      submitOffer("alliance",id,best.id);
     }
   }
 }
+
 function renderDiplomacy(now=Date.now()) {
   if(byId("diplomacy").hidden || diplomaticTarget<0) return;
   const target=diplomaticTarget;
@@ -900,7 +1077,7 @@ function renderDiplomacy(now=Date.now()) {
     control.className=color;
     control.disabled=Boolean(reason);
     control.title=reason;
-    control.onclick=()=>{invoke();renderDiplomacy();};
+    control.onclick=()=>{invoke();updateWarMap();renderDiplomacy();};
     if(reason) control.textContent+=" · "+reason;
     actions.append(control);
   }
@@ -1082,17 +1259,18 @@ function choose(index) {
   if(player<0) {
     selected=index;
     byId("country").value=tile.country;
-  } else if(selected===index) {
+  } else if(selected>=0) {
+    const source=selected;
     selected=-1;
-  } else if(canCommand(index)) {
-    if(canCommand(selected) && tiles[selected].neighbors.includes(index) && garrison(selected,player)>=squadSize) {
-      march(selected,index,squadSize,player);
+    if(source!==index && canCommand(source) && tiles[source].neighbors.includes(index)) {
+      if(march(source,index,splitAmount,player)) announce("Marching to "+tile.name+".");
     }
+    splitAmount=squadSize;
+  } else if(canCommand(index)) {
     selected=index;
-  } else if(canCommand(selected) && tiles[selected].neighbors.includes(index)) {
-    if(march(selected,index,squadSize,player)) announce("Soldater på väg mot "+tile.name+".");
+    splitAmount=squadSize;
   } else {
-    announce("Välj en egen trupp som gränsar till målet.");
+    announce("Select your own troops first.");
   }
   render();
 }
@@ -1105,7 +1283,7 @@ function march(from,to,amount,owner=board[from]?.owner) {
     if(owner===player) announce("Kräver krig eller öppen militär passage. Håll pekaren över landet och tryck Q.");
     return false;
   }
-  if(!relation(owner,target.owner).war && garrison(to,owner)+reservedSoldiers(to,owner)+amount>armyLimit) {
+  if((owner===target.owner || !relation(owner,target.owner).war) && garrison(to,owner)+reservedSoldiers(to,owner)+amount>armyLimit) {
     if(owner===player) announce("Det finns inte plats för truppen på målrutan.");
     return false;
   }
@@ -1140,11 +1318,14 @@ function start() {
   }));
   resetDiplomacy();
   initializeRelations(Date.now());
+  selected=-1;
   timer=setInterval(tick,1000);
   render();
 }
 
 function reset() {
+  cancelTap();
+  recentRoutes.clear();
   clearInterval(timer);
   resetDiplomacy();
   armies.forEach(army=>army.marker.remove());
@@ -1155,60 +1336,112 @@ function reset() {
   aiTurn=0;
   result="";
   byId("country").selectedIndex=-1;
+  splitAmount=squadSize;
+  initializeRelations(0);
   announce("");
   render();
 }
 
-function sendWarOrders(owner) {
-  const profile=aiDiplomacy[landName(owner)];
-  const [aggression,defense,economy]=profile;
-  const enemy=index=>relation(owner,board[index].owner).war;
-  const friendly=index=>board[index].owner===owner || militaryPassage(owner,board[index].owner);
-  const own=board.map((_,index)=>index).filter(index=>friendly(index));
-  const fronts=own.filter(index=>tiles[index].neighbors.some(enemy));
+function dangerAt(i,owner) {
+  const assault=armies.reduce((sum,army)=>sum+(army.to===i && army.owner!==owner && relation(owner,army.owner).war?army.amount:0),0);
+  const neighbor=Math.max(0,...tiles[i].neighbors.map(j=>
+    board[j].owner!==owner && relation(owner,board[j].owner).war?board[j].soldiers:0));
+  return {assault,neighbor};
+}
+const importance={capital:3,city:2,rural:1};
+function defensePriority(i) {
+  const tile=board[i];
+  const {assault,neighbor}=dangerAt(i,tile.owner);
+  return (assault?10:0)+(neighbor?5:0)+importance[tile.type];
+}
+const recentRoutes=new Map();
+function sendWarOrders(owner,defenseOnly=false) {
+  const [aggression,defense,economy]=aiDiplomacy[landName(owner)];
+  const friendly=i=>board[i].owner===owner || militaryPassage(owner,board[i].owner);
+  const enemy=i=>board[i].owner!==owner && relation(owner,board[i].owner).war;
+  const sources=tiles.map((_,i)=>i).filter(friendly);
+  const fronts=sources.filter(i=>tiles[i].neighbors.some(enemy));
   if(!fronts.length) return;
-  const distance=new Map(fronts.map(index=>[index,0]));
-  for(const [index,steps] of distance) {
-    for(const next of tiles[index].neighbors) {
-      if(friendly(next) && !distance.has(next)) distance.set(next,steps+1);
+  const orders=new Set();
+  const movable=new Map();
+  const needs=[];
+  for(const i of sources) {
+    const tile=board[i], count=garrison(i,owner);
+    const {assault,neighbor}=dangerAt(i,owner);
+    const value=tile.owner===owner?importance[tile.type]:1;
+    const reserve=value>1?squadSize:0;
+    const decisive=tile.owner===owner && tile.type==="capital" && aggression>defense &&
+      tiles[i].neighbors.some(j=>enemy(j) && board[j].type==="capital" && count>=board[j].soldiers+2*squadSize);
+    const guard=Math.max(reserve,assault,decisive?0:Math.ceil(neighbor*defense/100/squadSize)*squadSize);
+    const spare=Math.max(0,count-guard);
+    movable.set(i,spare);
+    const missing=guard-count-reservedSoldiers(i,owner);
+    if(missing>0 && (assault || neighbor || value===3)) needs.push({i,missing,value,assault});
+  }
+  // Breadth-first routes always decrease the remaining distance to a valid goal.
+  function routes(goals) {
+    const next=new Map(goals.map(i=>[i,i]));
+    for(const [i] of next) for(const j of tiles[i].neighbors) {
+      if(friendly(j) && !next.has(j)) next.set(j,i);
+    }
+    return next;
+  }
+  function dispatch(from,to,amount,urgent=false) {
+    if(!urgent && (recentRoutes.get(owner+":"+to+":"+from)??0)>aiTurn) return false;
+    if(orders.has(from) || from===to || to===undefined || amount<squadSize) return false;
+    if(armies.some(army=>army.from===to && army.to===from)) return false;
+    if(!march(from,to,amount,owner)) return false;
+    recentRoutes.set(owner+":"+from+":"+to,aiTurn+12);
+    orders.add(from);
+    return true;
+  }
+  needs.sort((a,b)=>Number(!!b.assault)-Number(!!a.assault) || b.value-a.value || b.missing-a.missing);
+  for(const need of needs) {
+    if(defenseOnly && !need.assault) continue;
+    for(const [from,next] of routes([need.i])) {
+      if(need.missing<=0) break;
+      const amount=Math.min(movable.get(from),need.missing,armyLimit-garrison(next,owner)-reservedSoldiers(next,owner));
+      if(dispatch(from,next,amount,need.assault>0)) need.missing-=amount;
     }
   }
-  const sources=own.filter(index=>garrison(index,owner)>=squadSize && distance.has(index))
-    .sort((a,b)=>distance.get(a)-distance.get(b));
-  const incomingEnemies=index=>armies.reduce((sum,army)=>sum+
-    (army.to===index && relation(owner,army.owner).war?army.amount:0),0);
-  for(const from of sources) {
-    const local=board[from];
-    const available=garrison(from,owner);
-    const threat=incomingEnemies(from);
-    const capital=local.owner===owner && local.type==="capital";
-    const reserve=Math.min(available,Math.max(threat,capital && defense>=aggression?squadSize:0));
-    const movable=available-reserve;
-    if(movable<squadSize) continue;
-    const adjacent=tiles[from].neighbors;
-    const relief=adjacent.filter(friendly).map(to=>({
-      to,need:incomingEnemies(to)-garrison(to,owner)-reservedSoldiers(to,owner)+squadSize
-    })).filter(order=>incomingEnemies(order.to)>0 && order.need>0).sort((a,b)=>b.need-a.need)[0];
-    const targets=adjacent.filter(enemy).map(to=>{
-      const committed=reservedSoldiers(to,owner);
-      const required=Math.max(squadSize,board[to].soldiers-committed+squadSize);
-      const otherFronts=tiles[to].neighbors.filter(i=>i!==from && garrison(i,owner)>=squadSize).length;
-      return {to,required,score:(board[to].type==="capital"?aggression:0)+otherFronts*10+(committed?20:0)-required/squadSize};
-    }).filter(order=>order.required<=movable &&
-      (defense<=aggression || !threat) &&
-      (economy<=aggression || order.required*2<=movable || board[order.to].soldiers===0))
-      .sort((a,b)=>b.score-a.score);
-    if(relief && defense>=aggression && march(from,relief.to,Math.min(movable,relief.need),owner)) continue;
-    if(targets.some(({to,required})=>march(from,to,required,owner))) continue;
-    if(relief && march(from,relief.to,Math.min(movable,relief.need),owner)) continue;
-    const next=adjacent.find(to=>friendly(to) && distance.has(to) && distance.get(to)<distance.get(from) &&
-      garrison(to,owner)+reservedSoldiers(to,owner)+squadSize<=armyLimit);
-    if(next!==undefined) {
-      const room=armyLimit-garrison(next,owner)-reservedSoldiers(next,owner);
-      march(from,next,Math.min(movable,room),owner);
+  if(defenseOnly) return;
+  const targets=new Set(fronts.flatMap(i=>tiles[i].neighbors.filter(enemy)));
+  const opportunities=[];
+  for(const to of targets) {
+    const defender=board[to].owner;
+    const inbound=reservedSoldiers(to,defender);
+    const committed=reservedSoldiers(to,owner);
+    const opposition=board[to].soldiers+inbound;
+    if(committed>opposition) continue;
+    const support=tiles[to].neighbors.filter(i=>board[i].owner===defender)
+      .reduce((sum,i)=>sum+board[i].soldiers,0);
+    const risk=Math.ceil(support*(100-aggression)/100/squadSize)*squadSize;
+    const goal=opposition+squadSize-committed;
+    const nearby=tiles[to].neighbors.filter(i=>movable.get(i)>0 && !orders.has(i));
+    const strength=nearby.reduce((sum,i)=>sum+movable.get(i),0);
+    if(strength<goal) continue;
+    const score=importance[board[to].type]*(strength+committed)/(opposition+risk+squadSize);
+    opportunities.push({to,goal,nearby,score,risk});
+  }
+  for(const {to,goal,nearby,risk} of opportunities.sort((a,b)=>b.score-a.score)) {
+    const ready=nearby.filter(i=>!orders.has(i) && !armies.some(army=>army.from===to && army.to===i));
+    const strength=ready.reduce((sum,i)=>sum+movable.get(i),0);
+    if(strength<goal || (economy>aggression && strength<goal+risk && board[to].type!=="capital")) continue;
+    let remaining=Math.min(strength,goal+risk);
+    ready.sort((a,b)=>movable.get(b)-movable.get(a));
+    for(const [n,from] of ready.entries()) {
+      if(remaining<=0) break;
+      const amount=Math.min(movable.get(from),Math.ceil(remaining/(ready.length-n)/squadSize)*squadSize);
+      if(dispatch(from,to,amount)) remaining-=amount;
     }
+  }
+  const paths=routes(fronts);
+  for(const [from,to] of paths) {
+    const room=armyLimit-garrison(to,owner)-reservedSoldiers(to,owner);
+    dispatch(from,to,Math.min(movable.get(from),room));
   }
 }
+
 function battlePulse(index) {
   const pulse=svgElement("path");
   pulse.setAttribute("class","battle-pulse");
@@ -1309,10 +1542,14 @@ function tick() {
       countryList[owner].gold+=units*baseProduction.gold;
       countryList[owner].manpower+=units*baseProduction.manpower;
     });
-    if(aiTurn%45===0) board.forEach((tile,index)=>{
-      const fronts=tiles[index].neighbors.some(next=>relation(tile.owner,board[next].owner).war);
-      if(tile.owner!==player && (tile.soldiers>0 || tile.type==="capital" || fronts)) recruitAt(index,tile.owner);
-    });
+    if(aiTurn%45===0) {
+      const eligible=tiles.map((_,i)=>i).filter(i=>board[i].owner!==player && canRecruit(i,board[i].owner));
+      eligible.sort((a,b)=>defensePriority(b)-defensePriority(a));
+      for(const i of eligible) {
+        const tile=board[i];
+        if(tile.soldiers || tile.type==="capital" || defensePriority(i)>3) recruitAt(i,tile.owner);
+      }
+    }
     if(aiTurn%6===0) {
       const atWar=new Set();
       diplomacy.forEach((pair,key)=>{
@@ -1321,6 +1558,13 @@ function tick() {
       for(const owner of atWar) {
         if(owner!==player && live(owner)) sendWarOrders(owner);
       }
+    } else {
+      const threatened=new Set();
+      for(const army of armies){
+        const owner=board[army.to].owner;
+        if(owner!==player && army.owner!==owner && relation(owner,army.owner).war) threatened.add(owner);
+      }
+      for(const owner of threatened) sendWarOrders(owner,true);
     }
   }
   render();
@@ -1332,6 +1576,36 @@ function announce(message) {
   const event=byId("event");
   event.textContent=message;
   if(message && !result) announcementTimer=setTimeout(()=>{event.textContent="";},10000);
+}
+function updateWarMap() {
+  const playing=player>=0;
+  const owners=tiles.map((tile,i)=>playing?board[i].owner:tile.country);
+  const living=new Set(owners);
+  const enemies=countryList.map(()=>[]);
+  for(const a of living) for(const b of living) {
+    if(a!==b && relation(a,b).war) enemies[a].push(landName(b));
+  }
+  const lines=edges.filter(({i,j})=>owners[i]!==owners[j] && relation(owners[i],owners[j]).war)
+    .map(edge=>edge.path).join("");
+  if(warLines.getAttribute("d")!==lines) warLines.setAttribute("d",lines);
+  countryList.forEach((land,id)=>{
+    const fighting=enemies[id].length>0;
+    land.title.style.display=playing && !fighting?"none":"";
+    land.title.textContent=fighting?"⚔️ "+land.name.toUpperCase():land.name;
+    land.title.setAttribute("class",playing?"war-name":"country-label");
+    if(fighting && playing) {
+      const home=land.tiles.find(i=>tiles[i].type==="capital");
+      const [x,y]=tiles[home].label;
+      land.title.setAttribute("x",x);
+      land.title.setAttribute("y",y-14);
+    } else {
+      land.title.setAttribute("x",land.label[0]);
+      land.title.setAttribute("y",land.label[1]);
+    }
+  });
+  const rivals=!playing && selected>=0?enemies[tiles[selected].country]:[];
+  byId("war-warning").hidden=!rivals.length;
+  byId("war-enemies").textContent=rivals.length?"You are already at war with "+rivals.join(", ")+".":"";
 }
 function render() {
   renderDiplomacy();
@@ -1350,6 +1624,7 @@ function render() {
   byId("start").disabled=!active;
   byId("recruit").hidden=!tile || tile.owner!==player || Boolean(result);
   byId("recruit").disabled=!canRecruit(selected,player);
+  byId("recruit").textContent=globalThis.matchMedia?.("(pointer:coarse)").matches?"Recruit +100":"Rekrytera 100 soldater (E)";
   const type=active?provinceType(selected):null;
   const units=playing?productionUnits()[player]:0;
   byId("income").textContent=playing?
@@ -1365,6 +1640,9 @@ function render() {
   byId("hint").textContent=result?"Starta en ny match för att spela igen.":playing?
     "Klicka på en egen ruta och sedan på en grannruta för att skicka 100 soldater. Restid 5 s. Håll över ett annat land och tryck Q för diplomati. Rekrytering kostar 1 000 Vuler och 100 manskraft.":
     "Välj ett land på kartan eller i listan.";
+  if(playing && !result && globalThis.matchMedia?.("(pointer:coarse)").matches){
+    byId("hint").textContent="Double-tap another country's capital for diplomacy. Hold your army to split it. Recruit 100 soldiers for 1,000 Vuler and 100 manpower.";
+  }
   const ordersBySource=new Map();
   armies.forEach(army=>{
     const orders=ordersBySource.get(army.from)??new Map();
@@ -1377,7 +1655,7 @@ function render() {
     orders.set(army.to,action+" "+tiles[army.to].name+forecast);
     ordersBySource.set(army.from,orders);
   });
-  countryList.forEach(land=>land.title.style.display=playing?"none":"");
+  updateWarMap();
   tiles.forEach((area,i)=>{
     const state=board[i];
     const type=state?.type??area.type;
@@ -1418,7 +1696,9 @@ function render() {
     area.shape.setAttribute("aria-label",state?area.name+", tillhör "+countryList[state.owner].name+", "+state.soldiers+" soldater":area.name);
   });
 }
+initializeRelations(0);
 render();
 </script>
 </body>
 </html>
+
