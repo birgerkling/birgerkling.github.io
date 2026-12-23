@@ -57,7 +57,20 @@ aside button,select{width:auto;max-width:100%;margin-bottom:8px}
 #split-dialog{max-width:90vw;background:#192932;color:#fff3dc;border:1px solid #c0a266;border-radius:12px}
 #split-dialog::backdrop{background:#08111699}
 #map path[role=button]{touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+#map-frame{position:relative;min-width:0}
+#touch-zoom{display:none}
 @media(max-width:720px),(pointer:coarse){
+ .map{overscroll-behavior:auto;touch-action:manipulation}
+ #map-frame{display:flex;flex-direction:column}
+ #touch-zoom{display:flex;order:-1;gap:6px;margin-bottom:6px}
+ #touch-zoom button,#close-diplomacy{width:44px;height:44px;font-size:23px;padding:0;touch-action:manipulation}
+ #touch-zoom button{background:#152630e8;border:1px solid #e5bf7d;color:#ffe1a0}
+ #diplomacy{position:fixed;z-index:6;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,28rem);max-height:calc(100dvh - 70px);overflow:auto;overscroll-behavior:contain;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+ #diplomatic-actions button{min-height:44px;font-size:15px}
+ #resource-dialog{max-height:90dvh;overflow:auto}
+ #recruit:disabled{background:#33434d;color:#fff;opacity:1;border-color:#94a4ae}
+ #map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
  #recruit{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));z-index:5;min-height:48px;margin:0;box-shadow:0 3px 14px #0009;border:2px solid #fff0bc;touch-action:manipulation}
  aside:has(#recruit:not([hidden])){padding-bottom:85px}
 }
@@ -67,7 +80,8 @@ aside button,select{width:auto;max-width:100%;margin-bottom:8px}
 <main>
 <header><div><h1>Age of Vulete</h1><p>Joko · 2040</p></div><div class="header-actions"><button id="restart" hidden>Ny match</button><a class="leave-game" href="https://burgerblox.se/" aria-label="Leave – tillbaka till BurgerBlox">← Leave</a></div></header>
 <div class="layout">
-<div class="map" id="map-viewport"><svg id="map" viewBox="99 335 590 340" aria-label="Spelkarta över Joko"></svg></div>
+<div id="map-frame"><div class="map" id="map-viewport"><svg id="map" viewBox="99 335 590 340" aria-label="Spelkarta över Joko"></svg></div>
+<div id="touch-zoom"><button id="zoom-out" aria-label="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in">+</button></div></div>
 <aside>
 <h2 id="heading">Välj ditt land</h2>
 <select id="country" aria-label="Välj ditt land"></select>
@@ -345,6 +359,9 @@ function zoomMap(event) {
   const bounds=mapViewport.getBoundingClientRect();
   const x=event.clientX-bounds.left-mapViewport.clientLeft;
   const y=event.clientY-bounds.top-mapViewport.clientTop;
+  applyZoom(nextZoom,x,y);
+}
+function applyZoom(nextZoom,x,y){
   const ratio=nextZoom/mapZoom;
   const left=(mapViewport.scrollLeft+x)*ratio-x;
   const top=(mapViewport.scrollTop+y)*ratio-y;
@@ -352,6 +369,13 @@ function zoomMap(event) {
   svg.style.width=(mapZoom*100)+"%";
   mapViewport.scrollLeft=left;
   mapViewport.scrollTop=top;
+}
+for(const [id,factor] of [["zoom-in",1.4],["zoom-out",1/1.4]]){
+  byId(id).onclick=()=>{
+    cancelTap();
+    const x=mapViewport.clientWidth/2, y=Math.min(svg.clientHeight,mapViewport.clientHeight)/2;
+    applyZoom(Math.max(1,Math.min(4,mapZoom*factor)),x,y);
+  };
 }
 mapViewport.addEventListener("wheel",zoomMap,{passive:false});
 const svgElement=name=>document.createElementNS("http://www.w3.org/2000/svg",name);
@@ -373,14 +397,25 @@ tiles.forEach((tile,i)=>{
   shape.setAttribute("tabindex","0");
   let holdTimer;
   const cancelHold=()=>clearTimeout(holdTimer);
-  let touch=false;
+  let touch=false, finger=null, dragged=false;
+  shape.addEventListener("pointermove",event=>{
+    if(finger && Math.hypot(event.clientX-finger.x,event.clientY-finger.y)>10){
+      dragged=true;
+      cancelHold();
+    }
+  });
+  shape.addEventListener("pointercancel",()=>{dragged=true;finger=null;});
   shape.addEventListener("pointerdown",event=>{
+    cancelHold();
     touch=event.pointerType==="touch";
+    dragged=touch && event.isPrimary===false;
+    finger=touch?{x:event.clientX,y:event.clientY}:null;
+    if(dragged) return;
     if(capitalTap?.i!==i) cancelTap();
     heldTile=-1;
     if(event.button!==0 || result || !canCommand(i) || garrison(i,player)<2*squadSize) return;
     holdTimer=setTimeout(()=>{
-      if(result || !canCommand(i) || garrison(i,player)<2*squadSize) return;
+      if(dragged || result || !canCommand(i) || garrison(i,player)<2*squadSize) return;
       heldTile=i;
       selected=i;
       splitAmount=squadSize;
@@ -396,7 +431,8 @@ tiles.forEach((tile,i)=>{
   shape.addEventListener("contextmenu",event=>{if(canCommand(i)) event.preventDefault();});
   shape.addEventListener("click",event=>{
     event.stopPropagation();
-    if(heldTile!==i || event.detail===0) tapProvince(i,touch || event.pointerType==="touch");
+    if(!dragged && heldTile!==i) tapProvince(i,touch || event.pointerType==="touch");
+    finger=null;
     heldTile=-1;
   });
   shape.addEventListener("pointerenter",()=>{hoveredProvince=i;});
@@ -528,13 +564,14 @@ function tapProvince(i,touch){
       return;
     }
     cancelTap();
-    const source=selected;
+    if(selected<0 && canCommand(i)) choose(i);
+    const source=selected===i?-1:selected;
     const pending=capitalTap={i,owner:tile.owner};
     pending.timer=setTimeout(()=>{
       if(capitalTap!==pending) return;
       cancelTap();
       if(source>=0 && source===selected && board[i]?.owner===pending.owner) choose(i);
-    },330);
+    },400);
     return;
   }
   cancelTap();
@@ -641,7 +678,9 @@ function openDiplomacy(target) {
   diplomaticTarget=target;
   byId("diplomacy").hidden=false;
   renderDiplomacy();
-  byId("diplomatic-name").scrollIntoView({block:"nearest"});
+  if(globalThis.matchMedia?.("(max-width:720px),(pointer:coarse)").matches){
+    byId("diplomacy").scrollTop=0;
+  } else byId("diplomatic-name").scrollIntoView({block:"nearest"});
 }
 function resetDiplomacy() {
   diplomacy=new Map();
@@ -1624,7 +1663,7 @@ function render() {
   byId("start").disabled=!active;
   byId("recruit").hidden=!tile || tile.owner!==player || Boolean(result);
   byId("recruit").disabled=!canRecruit(selected,player);
-  byId("recruit").textContent=globalThis.matchMedia?.("(pointer:coarse)").matches?"Recruit +100":"Rekrytera 100 soldater (E)";
+  byId("recruit").textContent=globalThis.matchMedia?.("(max-width:720px),(pointer:coarse)").matches?"Recruit +100":"Rekrytera 100 soldater (E)";
   const type=active?provinceType(selected):null;
   const units=playing?productionUnits()[player]:0;
   byId("income").textContent=playing?
@@ -1640,7 +1679,7 @@ function render() {
   byId("hint").textContent=result?"Starta en ny match för att spela igen.":playing?
     "Klicka på en egen ruta och sedan på en grannruta för att skicka 100 soldater. Restid 5 s. Håll över ett annat land och tryck Q för diplomati. Rekrytering kostar 1 000 Vuler och 100 manskraft.":
     "Välj ett land på kartan eller i listan.";
-  if(playing && !result && globalThis.matchMedia?.("(pointer:coarse)").matches){
+  if(playing && !result && globalThis.matchMedia?.("(max-width:720px),(pointer:coarse)").matches){
     byId("hint").textContent="Double-tap another country's capital for diplomacy. Hold your army to split it. Recruit 100 soldiers for 1,000 Vuler and 100 manpower.";
   }
   const ordersBySource=new Map();
