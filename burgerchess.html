@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#291910">
+<title>BurgerChess · BurgerBlox</title>
+<link rel="stylesheet" href="./burgerchess-assets/style.css">
+</head>
+<body>
+<main id="app">
+<header class="mast"><a class="brand" href="./burgerchess.html" aria-label="BurgerChess home"><span class="brandmark">♞</span><span>BURGER<span class="gold">CHESS</span><small>BURGERBLOX CLUB</small></span></a><div class="rating"><small>YOUR RATING</small><strong id="rating">0 BR</strong></div></header>
+<div id="notice" role="status" hidden></div>
+<section id="menu" class="screen">
+<div class="hero"><div class="eyebrow">THE BURGERBLOX CHESS CLUB</div><h1>Your move.</h1><p>Choose your table and play a game of BurgerChess.</p></div>
+<div class="menu-grid">
+<button class="menu-card" data-go="bots"><span class="card-icon">♞</span><strong>Play vs Bots</strong><small>Challenge the burger crew</small></button>
+<button class="menu-card" data-go="local"><span class="card-icon">♟</span><strong>Local Multiplayer</strong><small>Two players, one screen</small></button>
+<button class="menu-card" data-go="history"><span class="card-icon">▥</span><strong>Analysis</strong><small>Review your saved games</small></button>
+</div>
+<footer><button class="quiet" data-go="settings">Settings</button><a class="quiet" href="https://burgerblox.se/">Back to BurgerBlox</a><button class="quiet" id="licenses">Licenses</button></footer>
+</section>
+<section id="bots" class="screen" hidden>
+<div class="section-head"><div><div class="eyebrow">OPPONENTS</div><h2>Choose your bot</h2></div><button class="quiet" data-go="menu">Back</button></div>
+<div class="carousel"><button id="prevBot" class="arrow" aria-label="Previous bot">‹</button><div class="bot-card"><img id="portrait" alt=""><div id="botStatus" class="badge"></div><h3 id="botName"></h3><p id="botRating"></p><p id="botStyle"></p></div><button id="nextBot" class="arrow" aria-label="Next bot">›</button></div>
+<div class="bot-footer"><label>Play as <select id="side"><option value="w">White</option><option value="b">Black</option></select></label><button id="startBot" class="primary">Start game</button></div>
+</section>
+<section id="local" class="screen narrow" hidden>
+<div class="section-head"><div><div class="eyebrow">SAME DEVICE</div><h2>Local Multiplayer</h2></div><button class="quiet" data-go="menu">Back</button></div>
+<div class="fields"><label>Player 1 name<input id="name1" maxlength="24" value="Player 1"></label><label>Player 2 name<input id="name2" maxlength="24" value="Player 2"></label>
+<label>Player 1 BR<input id="br1" type="number" min="0" step="1" value="0"></label><label>Player 2 BR<input id="br2" type="number" min="0" step="1" value="0"></label>
+<label>Account owner<select id="owner"><option value="1">Player 1</option><option value="2">Player 2</option></select></label>
+<label>Minutes per player<select id="minutes"><option>3</option><option>5</option><option selected>10</option><option>20</option></select></label></div>
+<p class="muted">Colors are assigned randomly. Local games do not change your personal BR.</p><button id="startLocal" class="primary">Start game</button>
+</section>
+<section id="settings" class="screen narrow" hidden><div class="section-head"><h2>Settings</h2><button class="quiet" data-go="menu">Back</button></div><div id="settingsList"></div></section>
+<section id="history" class="screen" hidden><div class="section-head"><div><div class="eyebrow">YOUR ARCHIVE</div><h2>Game History</h2></div><button class="quiet" data-go="menu">Back</button></div><div id="records"></div></section>
+<section id="game" class="screen" hidden>
+<div class="game-layout">
+<div class="board-column"><div id="topPlayer" class="player"></div><div class="board-wrap"><div id="board" role="grid" aria-label="Chess board"></div><svg id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg></div><div id="bottomPlayer" class="player"></div></div>
+<aside class="panel"><div class="eyebrow" id="gameMode"></div><h2 id="status" aria-live="polite"></h2><div id="voiceText" class="quote" hidden></div>
+<div id="matchActions" class="actions"><button id="resign">Resign</button><button id="offer">Offer Draw</button><button id="claim" hidden>Claim Draw</button><button id="sound">Sound Toggle</button></div>
+<h3>Captured Pieces</h3><div id="captured"></div><h3>Move History</h3><div id="moves"></div>
+<div id="reviewControls" hidden><h3>Analysis</h3><div class="navrow"><button id="first" aria-label="First move">|‹</button><button id="previous" aria-label="Previous move">‹</button><button id="next" aria-label="Next move">›</button><button id="last" aria-label="Last move">›|</button></div><div id="evaluation"></div><canvas id="graph" width="600" height="180" aria-label="Evaluation graph"></canvas><div id="explanation"></div><div id="reviewSummary"></div></div>
+<button id="exitGame" class="quiet" hidden>Back to menu</button></aside>
+</div></section>
+<dialog id="modal"><form method="dialog"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="modalButtons" class="actions"></div></form></dialog>
+<dialog id="licenseDialog"><h2>Third-party licenses</h2><p>Stockfish.js 17.1 and Stockfish are distributed under GPLv3. <a href="https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f" target="_blank" rel="noopener">Corresponding Stockfish.js source and build scripts</a>.</p><p><a href="https://github.com/official-stockfish/Stockfish/tree/sf_17.1" target="_blank" rel="noopener">Stockfish 17.1 source</a> · <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">Opening database, CC0</a></p><pre id="licenseText"></pre><form method="dialog"><button>Close</button></form></dialog>
+<div id="confetti" aria-hidden="true"></div>
+</main>
+<script type="module" src="./burgerchess-assets/app.js"></script>
+</body></html>
