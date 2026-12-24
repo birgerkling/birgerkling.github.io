@@ -100,6 +100,12 @@
         return;
       }
       const create=event.submitter?.value==='register';
+      // Optional BongoBot Easter egg; not an account or security boundary.
+      if(!create && accountName==='secretBONGOBOT' && code==='4645'){
+        pin.value='';
+        location.assign('./bongobot.html');
+        return;
+      }
       const buttons=[...actions.querySelectorAll('button')];
       buttons.forEach(button=>button.disabled=true);
       try{
