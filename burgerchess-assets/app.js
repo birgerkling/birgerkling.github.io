@@ -8,6 +8,7 @@ import {VOICES,VOICE_PROFILES,CLASS_ICONS} from './voices.js';
 import {moveVoiceEvent,voiceLinesFor,spokenText,selectSpeechVoice} from './voice-events.js';
 import {LiveReview} from './live-review.js';
 import {RecordedVoices} from './recorded-voices.js';
+import {MiniSpeech} from './mini-voice.js';
 // Support older WebViews that lack ParentNode.replaceChildren.
 for(const prototype of [Element.prototype,DocumentFragment.prototype]){
  if(!prototype.replaceChildren)Object.defineProperty(prototype,'replaceChildren',{configurable:true,writable:true,value:function(...nodes){
@@ -22,6 +23,8 @@ let music=new Audio(asset('lounge.mp3'));music.loop=true;music.volume=.18;
 const effects=Object.fromEntries(['move','capture','check','win','loss'].map(n=>{let a=new Audio(asset(n+'.mp3'));a.volume=.34;return [n,a]}));
 let audioUnlocked=false,activeEffect=null,lastVoicePly=-10;
 const voicePlayer=new RecordedVoices(import.meta.url);
+let miniSpeech=null;
+function stopMiniSpeech(){miniSpeech?.stop()}
 let liveReview=null;
 // Some browsers populate their voice list asynchronously.
 if('speechSynthesis' in window){
@@ -32,7 +35,7 @@ function notice(message){$('notice').textContent=message;$('notice').hidden=!mes
 function audioSettings(){
  if(!profile)return;
  if(profile.settings.Music&&audioUnlocked)music.play().catch(()=>{});else music.pause();
- if(!profile.settings['Bot Voices']){voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel()}
+ if(!profile.settings['Bot Voices']){stopMiniSpeech();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel()}
  if(!profile.settings['Sound Effects']){activeEffect?.pause();activeEffect=null}
 }
 function unlockAudio(){audioUnlocked=true;voicePlayer.unlock();audioSettings()}
@@ -58,8 +61,16 @@ function say(event){
 }
 async function speakCharacter(name,line,current,seq){
  const valid=()=>game===current&&voiceSeq===seq&&profile.settings['Bot Voices'];
+ if(miniSpeech?.active)return;
  const state=await voicePlayer.play(name,line,valid);
  if(state!=='missing'||!valid()||!('speechSynthesis' in window))return;
+ if(voicePlayer.source)return;
+ if(current.bot===0&&'SpeechSynthesisUtterance' in window){
+  miniSpeech||=new MiniSpeech(speechSynthesis,SpeechSynthesisUtterance);
+  // Let a short sentence finish naturally even if another move is played.
+  miniSpeech.speak(spokenText(line),()=>game===current&&profile.settings['Bot Voices']);
+  return;
+ }
  // Some devices have no recording or cannot use Web Audio.
  if(speechSynthesis.speaking||speechSynthesis.pending)return;
  let u=new SpeechSynthesisUtterance(spokenText(line)),p=VOICE_PROFILES[current.bot];
@@ -138,7 +149,7 @@ $('startLocal').onclick=()=>{
  startGame('local',{playerColor:(owner===1)===p1white?'w':'b',players,localBR:{w:brs[p1white?0:1],b:brs[p1white?1:0]},minutes:+$('minutes').value});
 };
 function startGame(mode,opts){
- stopLiveReview();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
+ stopLiveReview();stopMiniSpeech();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
  serial++;clearInterval(clockTimer);selected=null;voiceLast='';lastVoicePly=-10;voiceCount=0;voiceSeq=0;
  const g=new Chess();
  game={id:id(),mode,g,counts:rebuildCounts([]),finished:false,created:new Date().toISOString(),...opts,
@@ -341,7 +352,7 @@ $('sound').onclick=async()=>{
  try{profile=await setSettings(settings);audioSettings();notice(on?'Audio muted.':'Audio enabled.')}catch(e){notice('Could not save audio settings.')}
 };
 $('exitGame').onclick=()=>{
- stopLiveReview();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
+ stopLiveReview();stopMiniSpeech();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
  if(reviewEngine){reviewEngine.close();reviewEngine=null}
  if(engine){engine.close();engine=null}
  serial++;game=null;review=null;notice('');show('menu');
