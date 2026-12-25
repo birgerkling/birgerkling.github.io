@@ -61,3 +61,5 @@ for(const [name,pack] of Object.entries(clips)){
  assert(statSync(new URL('../burgerchess-assets/voices-audio/'+pack.file,import.meta.url)).size>1000);
 }
 console.log('Live classification and recorded voice assets verified');
+
+import './mini-voice-test.mjs';
