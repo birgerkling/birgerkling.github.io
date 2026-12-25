@@ -5,6 +5,13 @@ import {chooseBotMove} from './bot-policy.js';
 import {pieceSVG} from './pieces.js';
 import {openStore,setSettings,saveGame,listGames,getProfile} from './storage.js';
 import {VOICES,VOICE_PROFILES,CLASS_ICONS} from './voices.js';
+// Support older WebViews that lack ParentNode.replaceChildren.
+for(const prototype of [Element.prototype,DocumentFragment.prototype]){
+ if(!prototype.replaceChildren)Object.defineProperty(prototype,'replaceChildren',{configurable:true,writable:true,value:function(...nodes){
+  while(this.firstChild)this.removeChild(this.firstChild);
+  for(const node of nodes)this.appendChild(node instanceof Node?node:document.createTextNode(String(node)));
+ }});
+}
 const $=id=>document.getElementById(id),screens=['menu','bots','local','settings','history','game'];
 const asset=name=>new URL(name,import.meta.url).href;
 let profile,screen='menu',botIndex=0,game=null,selected=null,engine=null,serial=0,clockTimer=null,reviewEngine=null,review=null,voiceLast='',voiceCount=0,voiceSeq=0,mutedSnapshot=null,bookPromise=null;
@@ -125,7 +132,7 @@ function boardSquares(){
 }
 function render(){
  if(!game)return;
- let g=game.g,b=$('board'),squares=boardSquares(),legal=selected&&!game.finished?g.moves({square:selected,verbose:true}):[],last=g.history({verbose:true}).at(-1);
+ let g=game.g,b=$('board'),squares=boardSquares(),legal=selected&&!game.finished?g.moves({square:selected,verbose:true}):[],last=g.history({verbose:true}).slice(-1)[0];
  const frag=document.createDocumentFragment();
  for(let i=0;i<64;i++){
   const sq=squares[i],p=g.get(sq),el=document.createElement('button'),file=sq.charCodeAt(0)-97,rank=+sq[1];
