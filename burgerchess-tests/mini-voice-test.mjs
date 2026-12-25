@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {chooseMiniVoice,miniSpeechPlan,MiniSpeech} from './mini-voice.js';
+import {chooseMiniVoice,miniSpeechPlan,MiniSpeech} from '../burgerchess-assets/mini-voice.js';
 const voices=[
  {name:'Robot English',lang:'en-US',localService:true},
  {name:'Samantha Enhanced',lang:'en-US',localService:true},
