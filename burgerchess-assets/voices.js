@@ -1,4 +1,4 @@
-// Recovered lines retain their original wording. Empty categories await the original material.
+// Approved BurgerChess voice lines.
 export const VOICES={
  'MINI POTATO':{
   start:['Hiiiiiii!! 🥺','Potato is readyyyy!', "Let's playyy! YAY!"],
@@ -6,7 +6,7 @@ export const VOICES={
   capture:['YUMMY!!','I got ittt!','Nom nom nom!'],
   normal:["WAIT... I'M SMART?!",'Hehehe, clever potato!','I did a brain thing!!'],
   loss:['Potato sad...','Noooo... my little pieces...','Can we play again? 🥺'],
-  win:['I WONNN?! YAAAAAAAAAY!! 🥹'],
+  win:['I WONNN?! YAAAAAAAAAY!! 🥹','POTATO DID IT ALL BY ITSELF! 🥹',"I'm the CHAMPION POTATOOOO! 🥔✨"],
   mate:['potato... is... gone... 🥺','Wait... why is everything dark...', "I don't wanna be a mashed potatooo... 😭"]
  },
  'CHEESE':{
@@ -35,6 +35,15 @@ export const VOICES={
   loss:["Ahhh, it's all good, bro.",'Good game, dude!', "We'll get 'em next time!"],
   win:['OHHHH YEAHHHH!', "THAT'S HOW WE ROLL, BRO!",'Too smooth!'],
   mate:['Wait... WHAT, BRO?!','Nooooo way...',"Well... that's toasted."]
+ },
+ 'BEEF':{
+  start:["LET'S GO, BRO!",'These muscles were made for chess!','Time for some heavyweight chess!'],
+  normal:['LIGHTWEIGHT!',"That's pure brain power!",'I train my tactics every day!','Feel the beef power!','One move stronger!','My strategy is BULKING!'],
+  capture:['BEEF SMASH!','PUMPED AND CAPTURED!',"That's one less opponent, bro!"],
+  opponentGood:["Okay, you've been training!",'Whoa! That was heavy!',"Respect, bro. That's a strong move!"],
+  check:['YOUR KING IS SWEATING!','CHECK! No rest days!'],
+  win:['THE BEEF IS UNDEFEATED!','VICTORY GAINS, BRO!'],
+  loss:['I need more tactical training…',"Good game, bro. I'll be back stronger!"]
  },
  'BACON':{
   start:['Welcome to the bacon trap!',"Let's see how many traps you fall for!", "Good luck. You'll need it!"],
