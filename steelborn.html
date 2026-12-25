@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  /><title>STEELBORN · BurgerBlox</title
+  ><link rel="stylesheet" href="steelborn/style.css" /><link
+    rel="icon"
+    href="steelborn/knight.png"
+  />
+  <body>
+    <div id="stage">
+      <canvas width="480" height="270"></canvas>
+      <section id="menu">
+        <img src="steelborn/knight.png" alt="Knight" id="hero" />
+        <div class="copy">
+          <div class="kicker">◆ &nbsp; BURGERBLOX &nbsp; ◆</div>
+          <h1>STEELBORN</h1>
+          <div class="edition">I &nbsp; / &nbsp; KNIGHT</div>
+          <nav>
+            <button data-mode="bot">Play vs Bot</button>
+            <button data-mode="local">Local Multiplayer</button>
+            <button data-mode="training">Training Mode</button>
+            <button id="options">Settings</button>
+          </nav>
+        </div>
+        <a id="back" target="_top" href="https://burgerblox.se/"
+          >‹ &nbsp; Return to BurgerBlox</a
+        >
+        <button id="help">Controls</button>
+      </section>
+      <div id="hud" hidden></div>
+      <button id="pause" hidden aria-label="Pause">II</button>
+      <div id="training" hidden>
+        <select aria-label="Training opponent">
+          <option>Dummy</option>
+          <option>Guard</option>
+          <option>Spar</option>
+          <option>Duel</option></select
+        ><button id="fill">Charge</button><button id="reset">Reset</button>
+      </div>
+      <div id="hint"></div>
+    </div>
+    <div id="pads" hidden></div>
+    <dialog></dialog>
+    <script type="module" src="steelborn/app.mjs"></script>
+  </body>
+</html>

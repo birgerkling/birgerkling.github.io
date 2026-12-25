@@ -1,0 +1,98 @@
+export const classes = {
+  SPEED: "#49BDEB",
+  DAMAGE: "#E05252",
+  TANK: "#65B85D",
+  CONTROL: "#A37AE5",
+};
+export const rules = {
+  tick: 600,
+  width: 10.4,
+  parry: 0.2,
+  break: 0.5,
+  buffer: 0.3,
+  stunDecay: 0.08,
+  minStun: 0.25,
+  pushTime: 0.16,
+};
+const attack = (
+  damage,
+  start,
+  active,
+  recovery,
+  reach,
+  stun,
+  push,
+  move,
+  stop,
+  shake,
+  sound,
+  extra = {},
+) => ({
+  damage,
+  start,
+  active,
+  recovery,
+  reach,
+  stun,
+  push,
+  move,
+  stop,
+  shake,
+  sound,
+  parry: true,
+  ...extra,
+});
+export const attacks = {
+  light: attack(70, 0.1, 0.05, 0.2, 1.25, 0.4, 0.25, 0.5, 0.04, 2, "slash", {
+    basic: 1,
+    cancel: true,
+  }),
+  heavy: attack(140, 0.3, 0.1, 0.3, 1.75, 0.65, 0.75, 0.25, 0.08, 5, "heavy", {
+    basic: 2,
+  }),
+  rise: attack(100, 0.15, 0.1, 0.2, 1.25, 0.9, 0.1, 0.25, 0.065, 4, "rise", {
+    cd: 8,
+    launch: 1.75,
+  }),
+  storm: attack(
+    50,
+    0.25,
+    0.05,
+    0.25,
+    Infinity,
+    0.25,
+    0,
+    0.25,
+    0.02,
+    1,
+    "storm",
+    {
+      cd: 10,
+      ground: true,
+      parry: false,
+      projectile: { speed: 6, w: 0.75, h: 0.9 },
+    },
+  ),
+};
+export const knight = {
+  name: "KNIGHT",
+  type: "DAMAGE",
+  weapon: "Longsword",
+  sprite: "knight",
+  hp: 1000,
+  speed: 3,
+  dash: { distance: 2, time: 0.2, cd: 2 },
+  jump: { height: 1.5, time: 0.8 },
+  attacks,
+  ult: {
+    need: 750,
+    wind: 0.5,
+    time: 10,
+    speed: 1.5,
+    damage: 1.5,
+    haste: 1.5,
+    cd: 0.5,
+    taken: 0.8,
+  },
+};
+export const roster = { knight };
