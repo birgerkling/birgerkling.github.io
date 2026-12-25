@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Chess} from '../burgerchess-assets/chess.js';
-import {gameRatingChange,ratingChange,automaticResult,claimOptions,rebuildCounts,addPosition,positionKey,canPossiblyMate,classify,reviewMetrics,BOTS} from '../burgerchess-assets/logic.js';
+import {engineLine,moveExplanation,gameRatingChange,ratingChange,automaticResult,claimOptions,rebuildCounts,addPosition,positionKey,canPossiblyMate,classify,reviewMetrics,BOTS} from '../burgerchess-assets/logic.js';
 let n=0;
 function test(name,fn){fn();n++;console.log('PASS',name)}
 test('initial moves and pinned pieces',()=>{
@@ -72,4 +72,12 @@ test('local account rating and bot special rules',()=>{
  assert.equal(gameRatingChange(0,{...local,winner:'b'}),20);
  assert.equal(gameRatingChange(900,{mode:'bot',playerColor:'w',winner:'d',botIndex:7,botBR:1000}),15);
  assert.throws(()=>gameRatingChange(100,{...local,localBR:{}}));
+});
+
+test('review explanations use legal engine lines and position facts',()=>{
+ const fen=new Chess().fen();
+ assert.deepEqual(engineLine(fen,['e2e4','e7e5','g1f3','a1a8']),['e4','e5','Nf3']);
+ assert.deepEqual(engineLine(fen,['e2e5']),[]);
+ const text=moveExplanation({position:'7k/8/8/8/8/8/1p6/KR6 w - - 0 1',move:'Rxb2',bestMove:'Rxb2',classification:1,bestLine:['Rxb2']});
+ assert.match(text,/captures a pawn/);assert.match(text,/Engine line: Rxb2/);
 });
