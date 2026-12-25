@@ -4,8 +4,8 @@ import { arena, X, F, U, brush } from "./arena.mjs";
 import { drawKnight } from "./knight.mjs";
 import { Effects } from "./effects.mjs";
 import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs";
-import { think } from "./ai.mjs";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=2";
+import { think, levels } from "./ai.mjs?v=2";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
   modal = $("dialog");
@@ -115,7 +115,7 @@ function help() {
             "</span></div>",
         )
         .join("") +
-      "<small>P2 alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. On touch screens the first row of controls belongs to P1, the blue set to P2.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. Jump over Crimson Tornado. Chain a light into Rising Blade, then jump to follow up. Awaken on the ground at 750 total damage dealt and taken.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
+      "<small>P2 alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again. Blue controls belong to P2.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. Jump over Crimson Tornado. Chain a light into Rising Blade, then jump to follow up. Awaken on the ground at 750 total damage dealt and taken.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
     [["Back", back]],
   );
 }
@@ -128,9 +128,27 @@ function home() {
   $("#menu").hidden = false;
   $("#hint").textContent = "";
 }
+let difficulty = "Medium";
+function pickLevel() {
+  dialog(
+    "Bot difficulty",
+    "<small>Same Knight stats. Faster reactions and stronger defense at higher levels.</small>",
+    [
+      ...Object.keys(levels).map((level) => [
+        level,
+        () => {
+          difficulty = level;
+          start("bot");
+        },
+      ]),
+      ["Back", () => {}],
+    ],
+  );
+}
 function start(m) {
+  document.querySelectorAll(".stick").forEach((s) => s.resetStick());
   mode = m;
-  brain = { next: 0.25 };
+  brain = { next: 0.25, level: difficulty };
   paused = false;
   ended = 0;
   acc = 0;
@@ -248,7 +266,7 @@ function hud() {
           ? "P2"
           : mode === "training"
             ? "CPU"
-            : "BOT";
+            : difficulty;
     set(el.querySelector(".tag"), tag);
     set(el.querySelector(".hp"), Math.ceil(p.hp) + " / " + p.c.hp);
     el.querySelector(".track i").style.width = (100 * p.hp) / p.c.hp + "%";
@@ -288,21 +306,22 @@ function hud() {
 $("#pads").innerHTML = [0, 1]
   .map(
     (i) =>
-      '<div class="pad">' +
+      `<div class="pad"><div class="stick" data-stick="${i}" role="group" aria-label="P${i + 1} joystick"><i></i></div>` +
       actions
-        .map(
-          (k, j) =>
-            '<button data-press="' +
-            i +
-            ":" +
-            k +
-            '" aria-label="P' +
-            (i + 1) +
-            " " +
-            names[j] +
-            '">' +
-            short[j] +
-            "</button>",
+        .map((k, j) =>
+          j < 3
+            ? ""
+            : '<button data-press="' +
+              i +
+              ":" +
+              k +
+              '" aria-label="P' +
+              (i + 1) +
+              " " +
+              names[j] +
+              '">' +
+              short[j] +
+              "</button>",
         )
         .join("") +
       "</div>",
@@ -318,7 +337,11 @@ $("#help").onclick = help;
 $("#options").onclick = options;
 document
   .querySelectorAll("[data-mode]")
-  .forEach((b) => (b.onclick = () => start(b.dataset.mode)));
+  .forEach(
+    (b) =>
+      (b.onclick = () =>
+        b.dataset.mode === "bot" ? pickLevel() : start(b.dataset.mode)),
+  );
 $("#fill").onclick = () => {
   const p = game.p[0];
   if (!p.ult && !p.wind) p.charge = p.c.ult.need;
@@ -371,8 +394,12 @@ function frame(now) {
     } else {
       acc += elapsed;
       while (acc >= dt) {
-        if (mode !== "local" && !game.stop)
-          think(game, mode === "bot" ? "bot" : $("select").value, brain);
+        if (mode !== "local" && !game.stop) {
+          const opponent = mode === "bot" ? "bot" : $("select").value;
+          if (mode === "training")
+            brain.level = $("select").selectedOptions[0].dataset.level;
+          think(game, opponent, brain);
+        }
         game.tick();
         acc -= dt;
       }
