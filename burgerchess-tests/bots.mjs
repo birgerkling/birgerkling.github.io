@@ -63,3 +63,5 @@ for(const [name,pack] of Object.entries(clips)){
 console.log('Live classification and recorded voice assets verified');
 
 import './mini-voice-test.mjs';
+
+import './recorded-voices-test.mjs';

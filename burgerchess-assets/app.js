@@ -38,8 +38,13 @@ function audioSettings(){
  if(!profile.settings['Bot Voices']){stopMiniSpeech();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel()}
  if(!profile.settings['Sound Effects']){activeEffect?.pause();activeEffect=null}
 }
-function unlockAudio(){audioUnlocked=true;voicePlayer.unlock();audioSettings()}
-document.addEventListener('pointerdown',unlockAudio,{once:true});document.addEventListener('keydown',unlockAudio,{once:true});
+function unlockAudio(){
+ const first=!audioUnlocked;audioUnlocked=true;voicePlayer.unlock();
+ if(first)audioSettings();
+}
+// Touch browsers often grant audio permission on click or pointerup, not pointerdown.
+// Retry on later gestures after an interruption or an app switch.
+for(const event of ['click','pointerup','keydown'])document.addEventListener(event,unlockAudio,{capture:true,passive:true});
 function effect(name){
  if(!profile?.settings['Sound Effects']||!audioUnlocked)return;
  activeEffect?.pause();let a=effects[name]||effects.move;activeEffect=a;a.currentTime=0;a.play().catch(()=>{});
