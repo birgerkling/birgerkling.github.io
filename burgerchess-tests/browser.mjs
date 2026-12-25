@@ -60,6 +60,12 @@ try {
         await page.mouse.up();
       } else await move('e2','e4');
       await page.waitForFunction(() => document.querySelector('#moves').textContent.includes('e4'));
+      if(minutes===3){
+        await page.locator('#liveBadge').waitFor({state:'visible',timeout:30000});
+        assert.match(await page.locator('#liveLabel').textContent(),/e4 · /);
+        assert.match(await page.locator('#liveBadge').getAttribute('src'),/icons\//);
+      }
+
       assert.equal(await page.locator('.clock.active').count(),1);
       await resign(); await back();
     }
