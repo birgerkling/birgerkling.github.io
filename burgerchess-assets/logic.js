@@ -20,6 +20,16 @@ export function ratingChange(player,opponent,result,chef=false){
  const row=diff<-.5?0:diff<-.2?1:diff<-.05?2:diff<=.05?3:diff<=.2?4:diff<=.5?5:6;
  return [[2,-5,-20],[5,-3,-15],[8,-1,-12],[10,0,-10],[12,1,-8],[15,3,-5],[20,5,-2]][row][result];
 }
+// The account owner is the only local player whose rating is persisted.
+export function gameRatingChange(profileBR,game){
+ if(game.mode!=='bot'&&game.mode!=='local')return 0;
+ const color=game.playerColor;
+ if(!['w','b'].includes(color))throw Error('Missing account owner color');
+ const opponent=game.mode==='bot'?game.botBR:game.localBR?.[opposite(color)];
+ if(!Number.isFinite(opponent)||opponent<0)throw Error('Invalid opponent rating');
+ const result=game.winner==='d'?1:game.winner===color?0:2;
+ return ratingChange(profileBR,opponent,result,game.mode==='bot'&&game.botIndex===7);
+}
 export const positionKey=g=>g.fen().split(' ').slice(0,4).join(' ');
 export const halfmoves=g=>Number(g.fen().split(' ')[4]);
 export function rebuildCounts(moves,initial){let g=new Chess(initial),counts=new Map([[positionKey(g),1]]);for(const m of moves){g.move(m);let k=positionKey(g);counts.set(k,(counts.get(k)||0)+1)}return counts}
