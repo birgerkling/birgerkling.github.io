@@ -4,66 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BURGERBLOX</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(ellipse at top, #35316d, #14132a 62%);
-      color: #fff3cf;
-      font-family: system-ui, sans-serif;
-    }
-    main { width: min(960px, 100% - 36px); margin: auto; padding: clamp(48px, 11vh, 130px) 0 64px; }
-    h1 { margin: 0 0 42px; text-align: center; font-size: clamp(36px, 9vw, 100px); font-weight: 1000; letter-spacing: -.055em; text-shadow: 0 .08em #a24922; }
-    nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-    a {
-      display: block;
-      overflow: hidden;
-      border: 2px solid #ffffff42;
-      border-radius: 24px;
-      background: #23213c;
-      color: inherit;
-      text-decoration: none;
-      box-shadow: 0 12px 32px #0005;
-    }
-    a:hover, a:focus-visible { border-color: #ffe2a3; }
-    a:focus-visible { outline: 3px solid #ffe2a3; outline-offset: 4px; }
-    img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 12px; }
-    .snack img { background: radial-gradient(ellipse at 50% 35%, #ffc066, #e56c20 85%); }
-    .garden img { background: radial-gradient(ellipse at 50% 35%, #a5de83, #3e8b52 85%); }
-    .obby-art { display: grid; place-items: center; aspect-ratio: 16 / 10; background: radial-gradient(ellipse at 50% 35%, #9a9ca5, #555862 85%); }
-    .obby-door { position: relative; display: block; width: 19%; height: 52%; border: 4px solid #c7ff76; border-bottom-width: 6px; background: #161322; box-shadow: 0 0 24px #c7ff7655; }
-    .obby-door::after { content: ""; position: absolute; top: 54%; right: 16%; width: 6px; height: 6px; background: #c7ff76; }
-    .bloo-art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; background: radial-gradient(ellipse at 50% 35%, #cfedff, #76bce9 85%); font-size: clamp(54px, 12vw, 110px); }
-    .bloo-art img { position: absolute; inset: 0; margin: auto; width: auto; height: 90%; max-width: 90%; aspect-ratio: 1; padding: 0; image-rendering: pixelated; filter: drop-shadow(0 8px 14px #160f2a88); }
-    .gilowise img { background: radial-gradient(ellipse at 50% 35%, #fffdeb, #fff1b3 85%); }
-    .bongo img { background: radial-gradient(ellipse at 50% 35%, #ffc3df, #e174a9 85%); }
-    .label { display: flex; justify-content: space-between; gap: 8px; padding: 17px 20px; font-size: clamp(19px, 3vw, 30px); font-weight: 800; }
-    @media (max-width: 550px) { nav { grid-template-columns: 1fr; } }
-#burger-name { margin: 0 0 24px; padding: 16px 18px; border: 1px solid #ffffff42; border-radius: 16px; background: #23213c; }
-#burger-name label { display: block; font-weight: 800; margin-bottom: 8px; }
-.burger-name-row { display: flex; flex-wrap: wrap; gap: 8px; }
-#burger-name input, #burger-name button { border: 1px solid #ffffff50; border-radius: 8px; padding: 9px 12px; font: inherit; }
-#burger-name input { min-width: 0; width: min(100%, 255px); background: #17162d; color: #fff3cf; }
-#burger-name button { cursor: pointer; background: #f8d67a; color: #28182e; font-weight: 800; }
-#burger-name-status { margin: 8px 0 0; overflow-wrap: anywhere; }
-    h1:has(+ #christmas-music-toggle:not([hidden])) { margin-bottom: 14px; }
-    #christmas-music-toggle { display: block; margin: 0 auto 20px; padding: 8px 14px; border: 1px solid #fff3cf80; border-radius: 999px; background: #26234d; color: #fff3cf; font: inherit; cursor: pointer; }
-    #christmas-music-toggle[hidden] { display: none; }
-    #burger-account-actions{margin-top:10px}
-#burger-name [hidden]{display:none!important}
-#burger-name input#burger-pin-input{max-width:160px;letter-spacing:.16em}
-#burger-name button[value="register"]{background:#302849;color:#fff3cf}
-    .vulete-art { display: grid; place-items: center; aspect-ratio: 16 / 10; background: radial-gradient(ellipse at 50% 40%, #70252c, #300b13 79%); }
-    .vulete-art svg { width: 76%; height: auto; max-height: 92%; color: #d83c40; filter: drop-shadow(0 10px 12px #160407b0); }
-.burgerchess img { padding: 0; background: #352013; }
-  </style>
+  <link rel="stylesheet" href="./burgerblox-menu.css">
 </head>
-<body>
+<body id="top">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true"><span></span></span>BurgerBlox</a>
+      <nav class="menu-links" aria-label="Huvudmeny">
+        <a href="#games">Spel</a>
+        <a href="#burger-name">Konto</a>
+      </nav>
+    </div>
+  </header>
   <main>
-    <h1>BURGERBLOX</h1>
+    <section class="welcome" aria-labelledby="welcome-title">
+      <div class="welcome-heading">
+        <h1 id="welcome-title" aria-label="BURGERBLOX">BURGER<span>BLOX</span></h1>
     <button id="christmas-music-toggle" type="button" aria-pressed="false" hidden>🎵 Julmusik: av</button>
     <audio id="christmas-music-player" preload="none"></audio>
+      </div>
     <form id="burger-name">
       <label for="burger-name-input">BurgerBlox-konto</label>
       <div id="burger-account-fields" class="burger-name-row">
@@ -78,53 +37,64 @@
       <button type="button" id="burger-account-logout" hidden>Logga ut</button>
       <p id="burger-name-status" role="status" hidden></p>
     </form>
-    <nav id="games" aria-label="Välj spel">
-      <a class="snack" href="https://birgerkling.github.io/snackdown/">
-        <img src="https://birgerkling.github.io/snackdown/assets/gaming-button-masher-toast.webp" alt="">
-        <span class="label">Snackdown <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="garden" href="./garden-defence.html?gift=legendary">
-        <img src="./garden-titanImage.png" alt="">
-        <span class="label">Garden Defence <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="obby" href="./door.exe.html?v=speed-potion">
-        <span class="obby-art" aria-hidden="true"><span class="obby-door"></span></span>
-        <span class="label">door.exe <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="bloo" href="./the-legend-of-bloo-key-art-dfcb411.html?build=advent-seeds">
-        <span class="bloo-art"><img width="64" height="64" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAABAS0lEQVR4AQFAQL+/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAABgPKf8YDyn/GA8p/xgPKf9Wfen/Vn3p/1Z96f9Wfen/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/9Vo///VaP//1Wj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgPKf8YDyn/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/Vn3p/1Z96f8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/Vn3p/1Z96f9Wfen/Vn3p/yY7k/8mO5P/Vn3p/1Z96f8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/1Wj//9Vo///VaP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGA8p/xgPKf9Wfen/Vn3p/1Z96f9Wfen/JjuT/1Z96f9Wfen/Vn3p/1Z96f9Wfen/GA8p/xgPKf8YDyn/GA8p/1Z96f9Wfen/Vn3p/1Z96f8mO5P/JjuT/yY7k/9Wfen/Vn3p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/VaP//1Wj//7xZ//+8Wf//vFn/AAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/JjuT/yY7k/9Wfen/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/Vn3p/1Z96f8mO5P/JjuT/yY7k/8mO5P/JjuT/1Z96f9Wfen/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/9Vo///VaP//vFn//7xZ//+8Wf8AAAAAAAAAAAAAAAAAAAAAAAAAABgPKf8YDyn/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/JjuT/yY7k/8mO5P/JjuT/1Z96f9Wfen/Vn3p/1Z96f8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf9Wfen/Vn3p/1Z96f9Wfen/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/9Wfen/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/Vn3p/1Z96f9Wfen/Vn3p/xgPKf8YDyn/GA8p/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/Vn3p/1Z96f8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/9Wfen/Vn3p/1Z96f9Wfen/Vn3p/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/1Wj//9Vo///VaP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf9Wfen/Vn3p/1Z96f8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/Vn3p/1Z96f9Wfen/Vn3p/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/VaP//1Wj//9Vo/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8YDyn/GA8p/1Z96f9Wfen/Vn3p/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/8mO5P/Vn3p/1Z96f9Wfen/Vn3p/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/9Vo///VaP//vFn//7xZ//+8Wf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/Vn3p/1Z96f9Wfen/Vn3p/1Z96f8mO5P/JjuT/yY7k/8mO5P/Vn3p/1Z96f9Wfen/Vn3p/1Z96f8mO5P/JjuT/yY7k/8mO5P/JjuT/yY7k/9Wfen/Vn3p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAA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m/8pO5v/QF7Q/0Be0P9AXtD/QF7Q/0Be0P9AXtD/QF7Q/0Be0P9AXtD/QF7Q/0Be0P9AXtD/QF7Q/yARK/8gESv/QF7Q/0Be0P9AXtD/QF7Q/0Be0P8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/xgPKf8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8YDyn/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/wAAAAApO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/GA8p/xgPKf8YDyn/GA8p/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/xgPKf8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/KzuU/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/ys7lP8rO5T/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgPKf8YDyn/KzuU/ys7lP8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KTub/yk7m/8pO5v/KzuU/ys7lP8rO5T/KzuU/xgPKf8YDyn/GA8p/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGA8p/xgPKf8rO5T/KzuU/ys7lP8rO5T/KzuU/ys7lP8rO5T/KzuU/ys7lP8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGA8p/xgPKf8YDyn/KzuU/ys7lP8rO5T/KzuU/ys7lP8rO5T/GA8p/xgPKf8YDyn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYDyn/GA8p/xgPKf8rO5T/KzuU/ys7lP8rO5T/KzuU/ys7lP8rO5T/KzuU/xgPKf8YDyn/GA8p/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/GA8p/xgPKf8rO5T/KzuU/ys7lP8rO5T/KzuU/ys7lP8YDyn/GA8p/xgPKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlGjj/JRo4/xgPKf8YDyn/GA8p/ys7lP8rO5T/KzuU/ys7lP8rO5T/KzuU/ys7lP8YDyn/GA8p/xgPKf8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8YDyn/GA8p/xgPKf8rO5T/KzuU/ys7lP8rO5T/KzuU/xgPKf8YDyn/JRo4/yUaOP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/GA8p/xgPKf8YDyn/GA8p/ys7lP8rO5T/KzuU/ys7lP8rO5T/GA8p/xgPKf8YDyn/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8lGjj/JRo4/yUaOP8lGjj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/GA8p/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/xgPKf8YDyn/GA8p/xgPKf8YDyn/GA8p/xgPKf8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/JRo4/yUaOP8lGjj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC+1UkPmmM2OgAAAABJRU5ErkJggg=="></span>
-        <span class="label">The Legend of Bloo <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="bongo" href="./bongo-apocalypse/?build=advent-salami">
-        <img src="./bongo-transparent.webp" alt="">
-        <span class="label">BONGO APOCALYPSE <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="gilowise" href="./gilowise.html?v=gilbert-2">
-        <img src="./gilowise-icon.svg" alt="Uncle Gilbert">
-        <span class="label">Gilowise <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="vulete" href="./age-of-vulete.html">
-        <span class="vulete-art" aria-hidden="true">
-          <svg viewBox="-12 -13 26 24" focusable="false">
-<ellipse cx="0" cy="5.8" rx="5.7" ry="1.7" fill="#121924" opacity=".65"/>
-  <g stroke="#17212c" stroke-width=".65" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M3.3 5.3L5.1-9.2" stroke="#27313a" stroke-width="1.2"/>
-    <path d="M5.1-8.8L10.1-7.5 8-6.1 9.5-4.9 4.7-5.8Z" fill="currentColor"/>
-    <path d="M-3.5.2L3.1.2 4.3 4.4 2.8 5-2.9 4.9-4.8 3.9Z" fill="currentColor"/>
-    <path d="M-2.8 3.6L-.7 3.6-.6 5.7-3.7 5.7ZM.7 3.6L2.7 3.6 3.7 5.7.7 5.7Z" fill="#353c46"/>
-    <path d="M-3.5-3.8Q-3.5-7.7.1-7.7 3.9-7.7 4-3.8L2.8-2.8 2.4-.7.1.5-2.6-.8-3-2.8Z" fill="#c6d9df"/>
-    <path d="M-2.9-3.6L3.2-3.6 2.6-2-2.4-2Z" fill="#303e4d"/>
-    <path d="M-1.6-6.4L.2-7.1 2-6.4" fill="none" stroke="#f6f7e9" stroke-width=".55"/>
-    <path d="M-5.5-.5Q-3.3-1.4-1.1-.5L-1.3 2.1Q-1.8 4-3.3 4.8-5.1 4-5.5 2Z" fill="currentColor" stroke="#ffe0a2"/>
-    <path d="M-3.3.15L-2.5 1.5-3.3 2.7-4.1 1.5Z" fill="#ffe0a2" stroke="none"/>
-  </g>
-          </svg>
+    </section>
+    <h2 class="library-heading" id="games-title">Spel</h2>
+    <nav id="games" aria-labelledby="games-title">
+      <a class="game-card" href="https://birgerkling.github.io/snackdown/" aria-label="Spela Snackdown">
+        <span class="card-art"><img src="./menu-card-snackdown.webp" width="960" height="540" alt="" decoding="async"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">Snackdown</span><span class="card-genre">Arenaaction</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
         </span>
-        <span class="label">Age of Vulete <span aria-hidden="true">→</span></span>
       </a>
-      <a class="burgerchess" href="./burgerchess.html">
-        <img src="./burgerchess-assets/home-card.svg" alt="">
-        <span class="label">BurgerChess <span aria-hidden="true">→</span></span>
+      <a class="game-card" href="./garden-defence.html?gift=legendary" aria-label="Spela Garden Defence">
+        <span class="card-art"><img src="./menu-card-garden-defence.webp" width="960" height="540" alt="" decoding="async"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">Garden Defence</span><span class="card-genre">Tower defense</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
+        </span>
+      </a>
+      <a class="game-card" href="./door.exe.html?v=speed-potion" aria-label="Spela DOOR.EXE">
+        <span class="card-art"><img src="./menu-card-door-exe.webp" width="960" height="540" alt="" decoding="async" loading="lazy"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">DOOR.EXE</span><span class="card-genre">Plattformsspel</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
+        </span>
+      </a>
+      <a class="game-card" href="./the-legend-of-bloo-key-art-dfcb411.html?build=advent-seeds" aria-label="Spela The Legend of Bloo">
+        <span class="card-art"><img src="./menu-card-the-legend-of-bloo.webp" width="960" height="540" alt="" decoding="async" loading="lazy"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">The Legend of Bloo</span><span class="card-genre">Äventyr</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
+        </span>
+      </a>
+      <a class="game-card" href="./bongo-apocalypse/?build=advent-salami" aria-label="Spela Bongo Apocalypse">
+        <span class="card-art"><img src="./menu-card-bongo-apocalypse.webp" width="960" height="540" alt="" decoding="async" loading="lazy"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">Bongo Apocalypse</span><span class="card-genre">Överlevnad</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
+        </span>
+      </a>
+      <a class="game-card" href="./gilowise.html?v=gilbert-2" aria-label="Spela Gilowise">
+        <span class="card-art"><img src="./menu-card-gilowise.webp" width="960" height="540" alt="" decoding="async" loading="lazy"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">Gilowise</span><span class="card-genre">Språkspel</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
+        </span>
+      </a>
+      <a class="game-card" href="./age-of-vulete.html" aria-label="Spela Age of Vulete">
+        <span class="card-art"><img src="./menu-card-age-of-vulete.webp" width="960" height="540" alt="" decoding="async" loading="lazy"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">Age of Vulete</span><span class="card-genre">Strategi</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
+        </span>
+      </a>
+      <a class="game-card" href="./burgerchess.html" aria-label="Spela BurgerChess">
+        <span class="card-art"><img src="./menu-card-burgerchess.webp" width="960" height="540" alt="" decoding="async" loading="lazy"></span>
+        <span class="card-info">
+          <span class="card-details"><span class="card-title">BurgerChess</span><span class="card-genre">Schack</span></span>
+          <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
+        </span>
       </a>
     </nav>
   </main>
@@ -133,5 +103,6 @@
   <script src="./christmas-music.js?v=1" defer></script>
 </body>
 </html>
+
 
 
