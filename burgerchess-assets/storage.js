@@ -1,4 +1,4 @@
-import {SETTINGS,ratingChange} from './logic.js';
+import {SETTINGS,gameRatingChange} from './logic.js';
 const DB='burgerchess',VERSION=2,OLD='burgerChessV1';
 const initial=()=>({version:2,br:0,unlocked:0,won:[],settings:Object.fromEntries(SETTINGS.map(x=>[x,true]))});
 let db;
@@ -36,11 +36,13 @@ export async function saveGame(game){
  const prior=await request(games.get(game.id));let p=normalize(await request(s.get('profile')));
  if(prior){await done;return {profile:p,change:prior.change||0,duplicate:true}}
  let change=0;
- if(game.mode==='bot'){
-  const result=game.winner==='d'?1:game.winner===game.playerColor?0:2;
-  change=ratingChange(p.br,game.botBR,result,game.botIndex===7);
+ if(game.mode==='bot'||game.mode==='local'){
+  change=gameRatingChange(p.br,game);
   const old=p.br;p.br=Math.max(0,p.br+change);change=p.br-old;
-  if(result===0){if(!p.won.includes(game.botIndex))p.won.push(game.botIndex);p.unlocked=Math.max(p.unlocked,Math.min(7,game.botIndex+1))}
+  if(game.mode==='bot'&&game.winner===game.playerColor){
+   if(!p.won.includes(game.botIndex))p.won.push(game.botIndex);
+   p.unlocked=Math.max(p.unlocked,Math.min(7,game.botIndex+1));
+  }
  }
  games.put({...game,change});s.put(p,'profile');await done;return {profile:p,change,duplicate:false};
 }
