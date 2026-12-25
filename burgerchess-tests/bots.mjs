@@ -13,4 +13,9 @@ for(let i=0;i<8;i++){
 }
 assert.equal(chooseBotMove(g,result,7).from,legal[0].from);
 assert(complexity(g,{lines})>=2&&complexity(g,{lines})<=6);
-for(const [name,groups] of Object.entries(VOICES))console.log('Recovered lines',name,Object.values(groups).flat().length);
+assert.equal(Object.keys(VOICES).length,8);
+for(const [name,groups] of Object.entries(VOICES)){
+ const lines=Object.values(groups).flat();assert.equal(lines.length,21,name);
+ assert.equal(new Set(lines).size,21,name+' duplicate lines');
+}
+console.log('168 unique per-bot voice lines verified');
