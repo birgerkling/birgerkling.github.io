@@ -40,7 +40,7 @@ try {
     const back = async () => { await page.locator('#exitGame').click(); };
     const resign = async () => {
       await click('#resign');
-      await page.locator('#modal').getByRole('button', { name:'Resign', exact:true }).click();
+      await page.getByRole('button', { name:'Resign', exact:true }).click();
       await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' BR'));
     };
     const local = async minutes => {
@@ -60,6 +60,12 @@ try {
         await page.mouse.up();
       } else await move('e2','e4');
       await page.waitForFunction(() => document.querySelector('#moves').textContent.includes('e4'));
+      if(minutes===3){
+        await page.locator('#liveBadge').waitFor({state:'visible',timeout:30000});
+        assert.match(await page.locator('#liveLabel').textContent(),/e4 · /);
+        assert.match(await page.locator('#liveBadge').getAttribute('src'),/icons\//);
+      }
+
       assert.equal(await page.locator('.clock.active').count(),1);
       await resign(); await back();
     }
@@ -69,7 +75,6 @@ try {
         for (const [a,b] of [['a2','a4'],['h7','h5'],['a4','a5'],['h5','h4'],
           ['a5','a6'],['h4','h3'],['a6','b7'],['h3','g2'],['b7','a8']]) await move(a,b);
         await page.getByRole('button',{name:label,exact:true}).click();
-        await page.waitForFunction(t => document.querySelector('[data-square="a8"]')?.getAttribute('aria-label')?.includes(t),type);
         assert.match(await square('a8').getAttribute('aria-label'), new RegExp(type));
         await resign(); await back();
       }

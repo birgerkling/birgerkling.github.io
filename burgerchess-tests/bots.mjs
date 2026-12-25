@@ -42,3 +42,22 @@ assert.equal(selectSpeechVoice(voices,0).name,'Natural');
 assert.equal(selectSpeechVoice(voices,7).lang,'en-US');
 assert.equal(selectSpeechVoice([],0),null);
 console.log('Voice perspective and speech selection verified');
+
+import {liveScore} from '../burgerchess-assets/live-review.js';
+import {readFileSync,statSync} from 'node:fs';
+const startFen=new Chess().fen();
+const before={move:'e2e4',lines:[{score:{type:'cp',value:25}},{score:{type:'cp',value:15}}]};
+assert.equal(liveScore(before,{lines:[{score:{type:'cp',value:-25}}]},startFen,'e4',null),1);
+assert.equal(liveScore(before,{lines:[{score:{type:'cp',value:220}}]},startFen,'a3',null),5);
+assert.equal(liveScore(before,{mate:true},startFen,'e4',{}),7);
+assert.equal(liveScore({lines:[]},null,startFen,'e4',null),null);
+const clips=JSON.parse(readFileSync(new URL('../burgerchess-assets/voice-clips.json',import.meta.url)));
+for(const [name,pack] of Object.entries(clips)){
+ const original=Object.values(VOICES[name]).flat();
+ for(const [line,clip] of Object.entries(pack.lines)){
+  assert(original.includes(line),name+' unknown line');
+  assert(clip.start>=0&&clip.duration>0,name+' invalid clip');
+ }
+ assert(statSync(new URL('../burgerchess-assets/voices-audio/'+pack.file,import.meta.url)).size>1000);
+}
+console.log('Live classification and recorded voice assets verified');

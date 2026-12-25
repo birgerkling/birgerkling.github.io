@@ -37,8 +37,8 @@
 <section id="history" class="screen" hidden><div class="section-head"><div><div class="eyebrow">YOUR ARCHIVE</div><h2>Game History</h2></div><button class="quiet" data-go="menu">Back</button></div><div id="records"></div></section>
 <section id="game" class="screen" hidden>
 <div class="game-layout">
-<div class="board-column"><div id="topPlayer" class="player"></div><div class="board-wrap"><div id="board" role="grid" aria-label="Chess board"></div><svg id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg></div><div id="bottomPlayer" class="player"></div></div>
-<aside class="panel"><div class="eyebrow" id="gameMode"></div><h2 id="status" aria-live="polite"></h2><div id="voiceText" class="quote" hidden></div>
+<div class="board-column"><div id="topPlayer" class="player"></div><div class="board-wrap"><div id="board" role="grid" aria-label="Chess board"></div><svg id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><img id="liveBadge" alt="" hidden></div><div id="bottomPlayer" class="player"></div></div>
+<aside class="panel"><div class="eyebrow" id="gameMode"></div><h2 id="status" aria-live="polite"></h2><div id="liveLabel" class="live-label" role="status" hidden></div><div id="voiceText" class="quote" hidden></div>
 <div id="matchActions" class="actions"><button id="resign">Resign</button><button id="offer">Offer Draw</button><button id="claim" hidden>Claim Draw</button><button id="sound">Sound Toggle</button></div>
 <h3>Captured Pieces</h3><div id="captured"></div><h3>Move History</h3><div id="moves"></div>
 <div id="reviewControls" hidden><h3>Analysis</h3><div class="navrow"><button id="first" aria-label="First move">|‹</button><button id="previous" aria-label="Previous move">‹</button><button id="next" aria-label="Next move">›</button><button id="last" aria-label="Last move">›|</button></div><div id="evaluation"></div><canvas id="graph" width="600" height="180" aria-label="Evaluation graph"></canvas><div id="explanation"></div><div id="reviewSummary"></div></div>

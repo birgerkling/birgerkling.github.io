@@ -6,6 +6,8 @@ import {pieceSVG} from './pieces.js';
 import {openStore,setSettings,saveGame,listGames,getProfile} from './storage.js';
 import {VOICES,VOICE_PROFILES,CLASS_ICONS} from './voices.js';
 import {moveVoiceEvent,voiceLinesFor,spokenText,selectSpeechVoice} from './voice-events.js';
+import {LiveReview} from './live-review.js';
+import {RecordedVoices} from './recorded-voices.js';
 // Support older WebViews that lack ParentNode.replaceChildren.
 for(const prototype of [Element.prototype,DocumentFragment.prototype]){
  if(!prototype.replaceChildren)Object.defineProperty(prototype,'replaceChildren',{configurable:true,writable:true,value:function(...nodes){
@@ -19,6 +21,8 @@ let profile,screen='menu',botIndex=0,game=null,selected=null,engine=null,serial=
 let music=new Audio(asset('lounge.mp3'));music.loop=true;music.volume=.18;
 const effects=Object.fromEntries(['move','capture','check','win','loss'].map(n=>{let a=new Audio(asset(n+'.mp3'));a.volume=.34;return [n,a]}));
 let audioUnlocked=false,activeEffect=null,lastVoicePly=-10;
+const voicePlayer=new RecordedVoices(import.meta.url);
+let liveReview=null;
 // Some browsers populate their voice list asynchronously.
 if('speechSynthesis' in window){
  speechSynthesis.getVoices();
@@ -28,10 +32,10 @@ function notice(message){$('notice').textContent=message;$('notice').hidden=!mes
 function audioSettings(){
  if(!profile)return;
  if(profile.settings.Music&&audioUnlocked)music.play().catch(()=>{});else music.pause();
- if(!profile.settings['Bot Voices']&&'speechSynthesis' in window)speechSynthesis.cancel();
+ if(!profile.settings['Bot Voices']){voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel()}
  if(!profile.settings['Sound Effects']){activeEffect?.pause();activeEffect=null}
 }
-function unlockAudio(){audioUnlocked=true;audioSettings()}
+function unlockAudio(){audioUnlocked=true;voicePlayer.unlock();audioSettings()}
 document.addEventListener('pointerdown',unlockAudio,{once:true});document.addEventListener('keydown',unlockAudio,{once:true});
 function effect(name){
  if(!profile?.settings['Sound Effects']||!audioUnlocked)return;
@@ -47,15 +51,40 @@ function say(event){
  let choices=lines.filter(x=>x!==voiceLast);if(!choices.length)return;
  const line=choices[Math.floor(Math.random()*choices.length)];voiceLast=line;lastVoicePly=ply;
  $('voiceText').textContent=BOTS[game.bot][0]+' · '+line;$('voiceText').hidden=false;
- if(!profile.settings['Bot Voices']||!audioUnlocked||!('speechSynthesis' in window))return;
- // Do not cut off a sentence or queue a backlog of reactions.
+ if(!profile.settings['Bot Voices']||!audioUnlocked)return;
+ const current=game,seq=++voiceSeq,name=BOTS[game.bot][0];
+ void speakCharacter(name,line,current,seq);
+
+}
+async function speakCharacter(name,line,current,seq){
+ const valid=()=>game===current&&voiceSeq===seq&&profile.settings['Bot Voices'];
+ const state=await voicePlayer.play(name,line,valid);
+ if(state!=='missing'||!valid()||!('speechSynthesis' in window))return;
+ // Some devices have no recording or cannot use Web Audio.
  if(speechSynthesis.speaking||speechSynthesis.pending)return;
- let u=new SpeechSynthesisUtterance(spokenText(line)),p=VOICE_PROFILES[game.bot];
- u.lang='en-US';u.pitch=Math.max(.92,Math.min(1.12,1+(p.pitch-1)*.25));
- u.rate=Math.max(.92,Math.min(1.04,p.rate));u.volume=.85;
- let voice=selectSpeechVoice(speechSynthesis.getVoices(),game.bot);
+ let u=new SpeechSynthesisUtterance(spokenText(line)),p=VOICE_PROFILES[current.bot];
+ u.lang='en-US';u.pitch=current.bot===0?1.22:Math.max(.85,Math.min(1.15,p.pitch*.35+.65));
+ u.rate=Math.max(.87,Math.min(1.08,p.rate));u.volume=.85;
+ let voice=selectSpeechVoice(speechSynthesis.getVoices(),current.bot);
  if(voice){u.voice=voice;u.lang=voice.lang}
  speechSynthesis.speak(u);
+}
+function clearLiveBadge(){
+ $('liveBadge').hidden=true;$('liveLabel').hidden=true;
+}
+function stopLiveReview(){
+ if(liveReview){liveReview.close();liveReview=null}
+ clearLiveBadge();
+}
+function showLiveBadge(job){
+ if(game!==job.game||screen!=='game'||game.g.history().length!==job.ply)return;
+ const index=boardSquares().indexOf(job.to);if(index<0)return;
+ const badge=$('liveBadge'),name=CLASS_NAMES[job.classification];
+ badge.src=asset(CLASS_ICONS[name]);badge.alt='';
+ badge.style.left=((index%8)*12.5+6.1)+'%';
+ badge.style.top=(Math.floor(index/8)*12.5+.25)+'%';
+ badge.hidden=false;$('liveLabel').textContent=job.move+' · '+name;
+ $('liveLabel').hidden=false;
 }
 function show(id){
  screen=id;for(const s of screens)$(s).hidden=s!==id;
@@ -65,7 +94,8 @@ function show(id){
 }
 function rating(){if(profile)$('rating').textContent=profile.br+' BR · '+profile.br*2.5+' Elo'}
 function renderBot(){
- let [name,br,pic,style]=BOTS[botIndex];$('portrait').src=asset(pic+'.webp');$('portrait').alt=name;
+ let [name,br,pic,style]=BOTS[botIndex];
+ void voicePlayer.prepare(name);$('portrait').src=asset(pic+'.webp');$('portrait').alt=name;
  $('botName').textContent=name;$('botRating').textContent=br+' BR · '+br*2.5+' Elo';$('botStyle').textContent=style;
  $('botStatus').textContent=botIndex>profile.unlocked?'Locked':profile.won.includes(botIndex)?'✓ Defeated':'Unlocked';
  $('startBot').disabled=botIndex>profile.unlocked;
@@ -108,11 +138,13 @@ $('startLocal').onclick=()=>{
  startGame('local',{playerColor:(owner===1)===p1white?'w':'b',players,localBR:{w:brs[p1white?0:1],b:brs[p1white?1:0]},minutes:+$('minutes').value});
 };
 function startGame(mode,opts){
+ stopLiveReview();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
  serial++;clearInterval(clockTimer);selected=null;voiceLast='';lastVoicePly=-10;voiceCount=0;voiceSeq=0;
  const g=new Chess();
  game={id:id(),mode,g,counts:rebuildCounts([]),finished:false,created:new Date().toISOString(),...opts,
   orientation:mode==='bot'?opts.playerColor:'w',remaining:mode==='local'?{w:opts.minutes*60000,b:opts.minutes*60000}:null,
   tickAt:Date.now(),thinking:false,lastEval:null};
+ liveReview=new LiveReview(showLiveBadge,loadBook);
  $('gameMode').textContent=mode==='bot'?'PLAY VS BOTS':'LOCAL MULTIPLAYER';
  $('voiceText').hidden=true;$('matchActions').hidden=false;$('reviewControls').hidden=true;$('exitGame').hidden=true;
  $('claim').hidden=true;$('arrows').replaceChildren();show('game');render();
@@ -208,10 +240,13 @@ async function tap(s){
 }
 async function playMove(move){
  if(!game||game.finished||!settleClock())return;
+ const before=game.g.fen();
  let m;try{m=game.g.move(move)}catch{return}
+ clearLiveBadge();
  selected=null;addPosition(game.g,game.counts);game.tickAt=Date.now();
  effect(game.g.isCheck()?'check':m.captured?'capture':'move');
  const result=automaticResult(game.g,game.counts);
+ liveReview?.submit({game,before,after:game.g.fen(),move:m.san,to:m.to,ply:game.g.history().length});
  if(game.mode==='bot'&&!result){
   const byBot=m.color!==game.playerColor;
   if(byBot)voiceCount++;
@@ -306,6 +341,7 @@ $('sound').onclick=async()=>{
  try{profile=await setSettings(settings);audioSettings();notice(on?'Audio muted.':'Audio enabled.')}catch(e){notice('Could not save audio settings.')}
 };
 $('exitGame').onclick=()=>{
+ stopLiveReview();voicePlayer.stop();if('speechSynthesis' in window)speechSynthesis.cancel();
  if(reviewEngine){reviewEngine.close();reviewEngine=null}
  if(engine){engine.close();engine=null}
  serial++;game=null;review=null;notice('');show('menu');
