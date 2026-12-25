@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Chess} from '../burgerchess-assets/chess.js';
-import {ratingChange,automaticResult,claimOptions,rebuildCounts,addPosition,positionKey,canPossiblyMate,classify,reviewMetrics,BOTS} from '../burgerchess-assets/logic.js';
+import {gameRatingChange,ratingChange,automaticResult,claimOptions,rebuildCounts,addPosition,positionKey,canPossiblyMate,classify,reviewMetrics,BOTS} from '../burgerchess-assets/logic.js';
 let n=0;
 function test(name,fn){fn();n++;console.log('PASS',name)}
 test('initial moves and pinned pieces',()=>{
@@ -62,4 +62,14 @@ test('frozen pawn wall and special brilliant move',()=>{
  assert.equal(automaticResult(wall,new Map()).reason,'Dead position');
  const r=classify({best:{type:'cp',value:220},played:{type:'cp',value:220},second:{type:'cp',value:0},bestMove:'Qd3',move:'Qd3',position:'7k/8/8/8/4p3/8/8/K2Q4 w - - 0 1'});
  assert.equal(r,0);
+});
+
+test('local account rating and bot special rules',()=>{
+ const local={mode:'local',playerColor:'b',localBR:{w:100,b:200},winner:'b'};
+ assert.equal(gameRatingChange(200,local),5);
+ assert.equal(gameRatingChange(200,{...local,winner:'w'}),-15);
+ assert.equal(gameRatingChange(200,{...local,winner:'d'}),-3);
+ assert.equal(gameRatingChange(0,{...local,winner:'b'}),20);
+ assert.equal(gameRatingChange(900,{mode:'bot',playerColor:'w',winner:'d',botIndex:7,botBR:1000}),15);
+ assert.throws(()=>gameRatingChange(100,{...local,localBR:{}}));
 });
