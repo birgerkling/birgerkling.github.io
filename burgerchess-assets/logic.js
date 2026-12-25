@@ -121,14 +121,46 @@ export function classify({best,played,bestMove,move,second,position,book}){
  if(loss<=260)return 5;
  return 6;
 }
+// Convert only legal engine moves to SAN, stopping at the first invalid move.
+export function engineLine(fen,pv,limit=4){
+ if(!Array.isArray(pv))return [];
+ try{
+  const c=new Chess(fen),line=[];
+  for(const uci of pv.slice(0,limit)){
+   if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))break;
+   let move;
+   try{move=c.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]})}catch{break}
+   if(!move)break;
+   line.push(move.san);
+  }
+  return line;
+ }catch{return []}
+}
 export function moveExplanation(row){
  if(!row)return 'Starting position. Select a move to inspect it.';
  if(row.book)return 'Known opening position: '+row.book.name+' ('+row.book.eco+').';
  const loss=Math.max(0,scoreValue(row.best)-scoreValue(row.played));
- if(row.move===row.bestMove)return row.classification===0?'The engine prefers this material sacrifice and evaluates it strongly.':'Stockfish preferred this move in its search.';
- if(row.best?.type==='mate'&&row.best.value>0&&row.played?.type!=='mate')return 'Stockfish found a mating continuation with '+row.bestMove+' that the played move missed.';
- const tactical=row.capture?' The move also captured a '+row.capture+'.':'';
- return 'Stockfish preferred '+row.bestMove+'. The estimated evaluation fell by '+(loss/100).toFixed(2)+' pawns for the mover.'+tactical;
+ const names={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+ let facts=[];
+ try{
+  if(row.position){
+   const c=new Chess(row.position),m=c.move(row.move);
+   if(m?.captured)facts.push('It captures a '+names[m.captured]+'.');
+   if(m&&c.isCheckmate())facts.push('It delivers checkmate.');
+   else if(m&&c.isCheck())facts.push('It gives check.');
+   if(m?.promotion)facts.push('The pawn promotes to a '+names[m.promotion]+'.');
+  }
+  if(!facts.length&&row.capture)facts.push('It captures a '+(names[row.capture]||row.capture)+'.');
+ }catch{}
+ const line=Array.isArray(row.bestLine)&&row.bestLine.length?' Engine line: '+row.bestLine.join(' ') +'.':'';
+ if(row.move===row.bestMove){
+  const verdict=row.classification===0?'Stockfish favors this material sacrifice and evaluates the position strongly.':'Stockfish preferred this move in its search.';
+  return [verdict,...facts].join(' ')+line;
+ }
+ let verdict=row.best?.type==='mate'&&row.best.value>0&&row.played?.type!=='mate'
+  ?'Stockfish found a mating continuation with '+row.bestMove+' that the played move missed.'
+  :'Stockfish preferred '+row.bestMove+'. The evaluation fell by '+(loss/100).toFixed(2)+' pawns for the mover.';
+ return [verdict,...facts].join(' ')+line;
 }
 export function reviewMetrics(rows,color){
  const list=rows.filter(r=>r.color===color),counts=Array(8).fill(0);
