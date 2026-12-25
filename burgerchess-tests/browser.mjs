@@ -40,7 +40,7 @@ try {
     const back = async () => { await page.locator('#exitGame').click(); };
     const resign = async () => {
       await click('#resign');
-      await page.getByRole('button', { name:'Resign', exact:true }).click();
+      await page.locator('#modal').getByRole('button', { name:'Resign', exact:true }).click();
       await page.waitForFunction(() => document.querySelector('#status').textContent.includes(' BR'));
     };
     const local = async minutes => {
