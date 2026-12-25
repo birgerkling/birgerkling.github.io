@@ -2405,12 +2405,22 @@ function createGame() {
     }
   });
   document.addEventListener('pointerlockerror', pointerLockError);
-  window.addEventListener('blur', () => {
+  function releaseGameInput() {
     keys.clear();
+    dragging = fireHeld = padAttack = false;
+    jumpRequested = false;
+    for (const release of touchRelease) release();
+  }
+  function suspendGameInput() {
+    releaseGameInput();
     if (upgradeChoices.length) return;
     if (active && dragLook) setPlaying(false);
-    else if (active) document.exitPointerLock();
-  });
+    else if (active && document.pointerLockElement) document.exitPointerLock();
+  }
+  window.addEventListener('blur', suspendGameInput);
+  window.addEventListener('pagehide', releaseGameInput);
+  window.addEventListener('orientationchange', releaseGameInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) suspendGameInput(); });
   document.addEventListener('mousemove', (event) => {
     if (!active || (dragLook && !dragging)) return;
     yaw -= event.movementX * 0.0026 * (Number(mouseSetting.value) || 1);

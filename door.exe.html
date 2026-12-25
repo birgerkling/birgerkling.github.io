@@ -287,26 +287,33 @@ function press(key) {
 }
 
 window.addEventListener('keydown', event => {
-  if (event.code === 'KeyP' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.code === 'KeyP' && !event.repeat) {
     useSpeedPotion();
     return;
   }
   if (event.target === potionButton && event.code === 'Space') return;
-  const key = wingsUntil>performance.now() ? ({KeyW:'Space',ArrowUp:'Space',KeyS:'KeyS',ArrowDown:'KeyS'})[event.code] ?? controls.get(event.code) : controls.get(event.code);
+  const key = wingsUntil > performance.now()
+    ? ({KeyW:'Space', ArrowUp:'Space', KeyS:'KeyS', ArrowDown:'KeyS'})[event.code] ?? controls.get(event.code)
+    : controls.get(event.code);
   if (!key || (won && event.target === again)) return;
   event.preventDefault();
-  if (event.repeat) return;
+  if (heldKeyboardKeys.has(event.code)) return;
   heldKeyboardKeys.set(event.code, key);
   press(key);
 });
+function releaseKey(key) {
+  if (key && ![...heldKeyboardKeys.values()].includes(key) && ![...touchKeys.values()].includes(key)) keys.delete(key);
+}
 window.addEventListener('keyup', event => {
   const key = heldKeyboardKeys.get(event.code);
   heldKeyboardKeys.delete(event.code);
   releaseKey(key);
 });
-function releaseKey(key) {
-  if (key && !Array.from(heldKeyboardKeys.values()).includes(key) &&
-      !Array.from(touchKeys.values()).includes(key)) keys.delete(key);
+function releasePointer(id) {
+  const key = touchKeys.get(id);
+  touchKeys.delete(id);
+  releaseKey(key);
 }
 function releaseControls() {
   heldKeyboardKeys.clear();
@@ -314,30 +321,23 @@ function releaseControls() {
   keys.clear();
 }
 window.addEventListener('blur', releaseControls);
+window.addEventListener('pagehide', releaseControls);
 window.addEventListener('orientationchange', releaseControls);
-function releaseTouches(event) {
-  for (const touch of event.changedTouches) {
-    const key = touchKeys.get(touch.identifier);
-    touchKeys.delete(touch.identifier);
-    releaseKey(key);
-  }
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseControls(); });
+for (const type of ['pointerup', 'pointercancel']) {
+  window.addEventListener(type, event => releasePointer(event.pointerId), true);
 }
-window.addEventListener('touchend', releaseTouches);
-window.addEventListener('touchcancel', releaseTouches);
 again.addEventListener('click', () => enterRoom(1));
 for (const button of document.querySelectorAll('[data-key]')) {
-  button.addEventListener('touchstart', event => {
-    event.preventDefault();
-    for (const touch of event.changedTouches) touchKeys.set(touch.identifier, button.dataset.key);
-    press(button.dataset.key);
-  }, { passive: false });
   button.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'touch') return;
+    if (event.button !== 0 || touchKeys.has(event.pointerId)) return;
     event.preventDefault();
-    button.setPointerCapture(event.pointerId);
+    touchKeys.set(event.pointerId, button.dataset.key);
+    try { button.setPointerCapture(event.pointerId); } catch {}
     press(button.dataset.key);
   });
-  button.addEventListener('lostpointercapture', () => releaseKey(button.dataset.key));
+  button.addEventListener('lostpointercapture', event => releasePointer(event.pointerId));
+  button.addEventListener('contextmenu', event => event.preventDefault());
 }
 
 function update(dt) {

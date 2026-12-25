@@ -1521,6 +1521,8 @@ function toggleInventory() {
 inventoryOpen.addEventListener('click', toggleInventory);
 inventory.addEventListener('close', clearInputs);
 window.addEventListener('blur', clearInputs);
+window.addEventListener('pagehide', clearInputs);
+window.addEventListener('orientationchange', clearInputs);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearInputs(); });
 for (const button of document.querySelectorAll('[data-key]')) {
   button.addEventListener('pointerdown', event => {

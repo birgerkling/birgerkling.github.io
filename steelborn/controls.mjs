@@ -73,103 +73,132 @@ export const short = [
   "Ult",
 ];
 export function bind(send, pause) {
-  document.querySelectorAll(".stick").forEach((s) => bindStick(s, send));
-  const touches = new Map();
-  for (const down of [true, false])
-    window.addEventListener(down ? "keydown" : "keyup", (e) => {
-      if (e.repeat || e.metaKey || e.altKey) return;
-      if (
-        e.code === "Escape" &&
-        down &&
-        !document.querySelector("dialog").open
-      ) {
-        e.preventDefault();
-        return pause();
-      }
-      keys.forEach((list, i) => {
-        const j =
-          list.indexOf(e.code) >= 0
-            ? list.indexOf(e.code)
-            : i
-              ? alt.indexOf(e.code)
-              : -1;
-        if (j >= 0 && send(i, actions[j], down)) e.preventDefault();
-      });
+  const sources = new Map();
+  const pointers = new Map();
+  const sticks = [];
+  function set(source, id, action, down) {
+    const key = id + ":" + action;
+    if (down) {
+      if (sources.has(source)) return false;
+      const alreadyHeld = [...sources.values()].some(value => value.key === key);
+      if (!alreadyHeld && !send(id, action, true)) return false;
+      sources.set(source, {key, id, action});
+      return true;
+    }
+    const previous = sources.get(source);
+    if (!previous) return false;
+    sources.delete(source);
+    if (![...sources.values()].some(value => value.key === previous.key)) {
+      return send(previous.id, previous.action, false);
+    }
+    return true;
+  }
+  function releasePointer(id) {
+    const release = pointers.get(id);
+    if (!release) return;
+    pointers.delete(id);
+    release();
+  }
+  function reset() {
+    for (const id of [...pointers.keys()]) releasePointer(id);
+    for (const [source, value] of [...sources]) set(source, value.id, value.action, false);
+    for (const stick of sticks) stick.resetStick();
+    document.querySelectorAll("[data-press].held").forEach(button => button.classList.remove("held"));
+  }
+  window.addEventListener("keydown", event => {
+    if (event.code === "Escape" && !event.repeat && !document.querySelector("dialog").open) {
+      event.preventDefault();
+      pause();
+      return;
+    }
+    if (event.metaKey || event.altKey || event.ctrlKey || event.target?.matches?.("input, select, textarea")) return;
+    keys.forEach((list, id) => {
+      let index = list.indexOf(event.code);
+      if (index < 0 && id === 1) index = alt.indexOf(event.code);
+      if (index < 0 && id === 0 && event.code === "Space") index = 2;
+      if (index < 0 || !event.code) return;
+      if (!event.repeat) set("key:" + event.code, id, actions[index], true);
+      if (sources.has("key:" + event.code)) event.preventDefault();
     });
-  for (const b of document.querySelectorAll("[data-press]")) {
-    b.onpointerdown = (e) => {
-      e.preventDefault();
-      b.setPointerCapture(e.pointerId);
-      const [id, k] = b.dataset.press.split(":");
-      touches.set(e.pointerId, b);
-      send(+id, k, true);
-      b.classList.add("held");
-    };
-    b.onlostpointercapture =
-      b.onpointercancel =
-      b.onpointerup =
-        (e) => {
-          if (!touches.delete(e.pointerId) || [...touches.values()].includes(b))
-            return;
-          const [id, k] = b.dataset.press.split(":");
-          send(+id, k, false);
-          b.classList.remove("held");
-        };
-    b.oncontextmenu = (e) => e.preventDefault();
-  }
-}
+  });
+  window.addEventListener("keyup", event => {
+    const source = "key:" + event.code;
+    const value = sources.get(source);
+    if (value && set(source, value.id, value.action, false)) event.preventDefault();
+  });
+  function capture(element, event, release) {
+    event.preventDefault();
+    pointers.set(event.pointerId, release);
+    try { element.setPointerCapture(event.pointerId); } catch {}
 
-function bindStick(stick, send) {
-  const id = Number(stick.dataset.stick),
-    thumb = stick.firstElementChild;
-  let pointer = null,
-    dir = null,
-    up = false;
-  function update(e) {
-    if (e.pointerId !== pointer) return;
-    const b = stick.getBoundingClientRect(),
-      r = b.width / 2;
-    const x = (e.clientX - b.left) / r - 1,
-      y = (e.clientY - b.top) / r - 1;
-    const reach = (r * 0.52) / Math.max(1, Math.hypot(x, y));
-    thumb.style.transform =
-      "translate(" + x * reach + "px," + y * reach + "px)";
-    const next =
-      Math.abs(x) < (dir ? 0.18 : 0.28) ? null : x < 0 ? "left" : "right";
-    if (next !== dir) {
-      if (dir) send(id, dir, false);
-      if (next) send(id, next, true);
-      dir = next;
-    }
-    if (!up && y < -0.45) {
-      up = true;
-      send(id, "jump", true);
-      send(id, "jump", false);
-    }
-    if (y > -0.22) up = false;
   }
-  function release(e) {
-    if (pointer === null || (e && pointer !== e.pointerId)) return;
-    if (dir) send(id, dir, false);
-    pointer = dir = null;
-    up = false;
-    thumb.style.transform = "";
-    stick.classList.remove("held");
+  for (const button of document.querySelectorAll("[data-press]")) {
+    button.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || pointers.has(event.pointerId)) return;
+      const [id, action] = button.dataset.press.split(":");
+      const source = "pointer:" + event.pointerId;
+      capture(button, event, () => {
+        set(source, +id, action, false);
+        if (![...pointers.values()].some(release => release.button === button)) button.classList.remove("held");
+      });
+      pointers.get(event.pointerId).button = button;
+      set(source, +id, action, true);
+      button.classList.add("held");
+    });
+    button.addEventListener("lostpointercapture", event => releasePointer(event.pointerId));
+    button.addEventListener("contextmenu", event => event.preventDefault());
   }
-  stick.onpointerdown = (e) => {
-    if (pointer !== null) return;
-    e.preventDefault();
-    pointer = e.pointerId;
-    stick.setPointerCapture(pointer);
-    stick.classList.add("held");
-    update(e);
-  };
-  stick.onpointermove = update;
-  stick.onpointercancel =
-    stick.onlostpointercapture =
-    stick.onpointerup =
-      release;
-  stick.oncontextmenu = (e) => e.preventDefault();
-  window.addEventListener("blur", () => release());
-  stick.resetStick = () => release();
+  for (const stick of document.querySelectorAll(".stick")) {
+    const id = Number(stick.dataset.stick);
+    const thumb = stick.firstElementChild;
+    let pointer = null, direction = null, up = false;
+    function update(event) {
+      if (event.pointerId !== pointer) return;
+      const bounds = stick.getBoundingClientRect(), radius = bounds.width / 2;
+      if (!radius) return;
+      const x = (event.clientX - bounds.left) / radius - 1;
+      const y = (event.clientY - bounds.top) / radius - 1;
+      const reach = radius * 0.52 / Math.max(1, Math.hypot(x, y));
+      thumb.style.transform = "translate(" + x * reach + "px," + y * reach + "px)";
+      const next = Math.abs(x) < (direction ? 0.18 : 0.28) ? null : x < 0 ? "left" : "right";
+      if (next !== direction) {
+        if (direction) set("stick:" + id, id, direction, false);
+        if (next) set("stick:" + id, id, next, true);
+        direction = next;
+      }
+      if (!up && y < -0.45) {
+        up = true;
+        set("jump:" + id, id, "jump", true);
+        set("jump:" + id, id, "jump", false);
+      }
+      if (y > -0.22) up = false;
+    }
+    function release() {
+      if (direction) set("stick:" + id, id, direction, false);
+      pointer = direction = null;
+      up = false;
+      thumb.style.transform = "";
+      stick.classList.remove("held");
+    }
+    stick.resetStick = release;
+    sticks.push(stick);
+    stick.addEventListener("pointerdown", event => {
+      if (pointer !== null || event.button !== 0) return;
+      pointer = event.pointerId;
+      capture(stick, event, release);
+      stick.classList.add("held");
+      update(event);
+    });
+    stick.addEventListener("pointermove", update);
+    stick.addEventListener("lostpointercapture", event => releasePointer(event.pointerId));
+    stick.addEventListener("contextmenu", event => event.preventDefault());
+  }
+  for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(type, event => releasePointer(event.pointerId), true);
+  }
+  window.addEventListener("blur", reset);
+  window.addEventListener("pagehide", reset);
+  window.addEventListener("orientationchange", reset);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
+  return reset;
 }

@@ -240,7 +240,9 @@ $('board').addEventListener('pointerup',e=>{
  if(!end||!allowed())return;
  if(start!==end&&game.g.get(start)?.color===game.g.turn()){selected=start;void tap(end)}else void tap(end);
 });
-$('board').addEventListener('pointercancel',()=>pointer=null);
+for(const type of ['pointercancel','lostpointercapture'])$('board').addEventListener(type,()=>pointer=null);
+window.addEventListener('blur',()=>pointer=null);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pointer=null});
 $('board').addEventListener('click',e=>{if(e.detail!==0||!allowed())return;let s=e.target.closest('[data-square]')?.dataset.square;if(s)void tap(s)});
 async function tap(s){
  if(!allowed())return;let g=game.g;

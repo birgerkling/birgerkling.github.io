@@ -252,7 +252,7 @@ function foodTalk(input){
 function foodHint(n){return n===0?L('Vad vill du äta?','What would you like to eat?'):n===5?L('Vad gillar du att äta?','What do you like to eat?'):n>=6?'':L('Svara ja eller nej, eller med en hel mening.','Answer yes or no, or use a full sentence.')}
 
 function hearts(r){return '❤️'.repeat(r.hp)+'🤍'.repeat(3-r.hp)}
-function stopRain(){if(run?.i===20){run.running=false;if(run.frame!=null)cancelAnimationFrame(run.frame);run.frame=null}}
+function stopRain(){if(run?.i===20){run.clearDirections?.();run.running=false;if(run.frame!=null)cancelAnimationFrame(run.frame);run.frame=null}}
 function rainResult(r){
  stopRain();if(r.hp){finish();return}
  r.finished=true;view='result';shell('<div class="panel result rain-end"><h1>'+L('Matregn – underkänt','Food Rain – Not passed')+'</h1><p>🤍🤍🤍</p><div class="score">'+r.step+'/12</div><h2>🍌 0 BU</h2><div class="actions"><button class="primary" data-lesson="20">'+L('Börja om','Try Again')+'</button><button class="outline" data-go="map">'+L('Tillbaka till vägen','Back to Path')+'</button></div></div>','map');window.scrollTo(0,0)
@@ -281,11 +281,49 @@ function foodRain(r){
  }
  function steer(v){if(r.running&&dir!==v){dir=v;hold=0;if(v)move(v)}}
  r.steer=steer;
- for(const [id,v] of [['#left4',-1],['#right4',1]]){let b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);steer(v)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(dir===v)steer(0)};b.oncontextmenu=e=>e.preventDefault();b.onclick=e=>{if(e.detail===0&&!e.pointerType&&r.running)move(v)}}
+ const held=new Map();
+ function refreshDirection(){
+  const values=[...held.values()];
+  steer(values.length?values[values.length-1]:0);
+ }
+ function holdDirection(source,v){if(held.has(source))return;held.set(source,v);refreshDirection()}
+ function release(source){if(held.delete(source))refreshDirection()}
+ function clear(){held.clear();refreshDirection()}
+ r.setDirection=hold;
+ r.releaseDirection=release;
+ r.clearDirections=clear;
+ for(const [id,v] of [['#left4',-1],['#right4',1]]){
+  const button=$(id);
+  button.onpointerdown=e=>{
+   if(e.button!==0)return;
+   e.preventDefault();
+   holdDirection('pointer:'+e.pointerId,v);
+   try{button.setPointerCapture(e.pointerId)}catch{}
+  };
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+   button.addEventListener(type,e=>release('pointer:'+e.pointerId));
+  }
+  button.oncontextmenu=e=>e.preventDefault();
+  button.onclick=e=>{if(e.detail===0&&!e.pointerType&&r.running)move(v)};
+ }
  $('#play4').onclick=()=>{if(r.running)return;$('#ready4').remove();r.running=true;spawn();r.frame=requestAnimationFrame(tick)}
 }
-for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{if(!run?.running||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();run.steer(type==='keyup'?0:e.key==='ArrowLeft'?-1:1)});
-window.addEventListener('blur',()=>run?.steer?.(0));
+window.addEventListener('keydown',e=>{
+ if(!run?.running||!['ArrowLeft','ArrowRight'].includes(e.code))return;
+ if(e.altKey||e.ctrlKey||e.metaKey)return;
+ e.preventDefault();
+ if(!e.repeat)run.setDirection?.('key:'+e.code,e.code==='ArrowLeft'?-1:1);
+});
+window.addEventListener('keyup',e=>{
+ if(!['ArrowLeft','ArrowRight'].includes(e.code))return;
+ run?.releaseDirection?.('key:'+e.code);
+});
+function clearRainDirections(){run?.clearDirections?.()}
+window.addEventListener('blur',clearRainDirections);
+window.addEventListener('pagehide',clearRainDirections);
+window.addEventListener('orientationchange',clearRainDirections);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearRainDirections});
+
 function market(){
 let a='<svg class="market" viewBox="0 0 400 830" preserveAspectRatio="none"><defs><pattern id="cobbles" width="32" height="22" patternUnits="userSpaceOnUse"><rect width="32" height="22" fill="#ad8c73"/><rect width="30" height="10" rx="4" fill="#efcfaa"/><rect x="10" y="11" width="20" height="10" rx="3" fill="#ffe4c1"/><rect y="11" width="9" height="10" rx="2" fill="#dec2ab"/></pattern></defs><rect width="400" height="830" fill="#ffda91"/>';
 for(let i=0;i<10;i++){

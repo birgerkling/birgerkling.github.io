@@ -404,7 +404,7 @@ tiles.forEach((tile,i)=>{
       cancelHold();
     }
   });
-  shape.addEventListener("pointercancel",()=>{dragged=true;finger=null;});
+  for(const type of ["pointercancel","lostpointercapture"]) shape.addEventListener(type,()=>{dragged=true;finger=null;cancelHold();});
   shape.addEventListener("pointerdown",event=>{
     cancelHold();
     touch=event.pointerType==="touch";

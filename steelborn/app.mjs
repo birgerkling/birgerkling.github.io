@@ -4,7 +4,7 @@ import { arena, X, F, U, brush } from "./arena.mjs";
 import { drawKnight } from "./knight.mjs";
 import { Effects } from "./effects.mjs";
 import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs?v=2";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=3";
 import { think, levels } from "./ai.mjs?v=2";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
@@ -38,6 +38,7 @@ function dialog(title, body, buttons) {
 }
 function pause() {
   if (!game || paused || game.result !== null) return;
+  resetInputs();
   paused = true;
   for (const p of game.p) {
     p.keys.clear();
@@ -120,6 +121,7 @@ function help() {
   );
 }
 function home() {
+  resetInputs();
   game = null;
   mode = null;
   paused = false;
@@ -146,7 +148,7 @@ function pickLevel() {
   );
 }
 function start(m) {
-  document.querySelectorAll(".stick").forEach((s) => s.resetStick());
+  resetInputs();
   mode = m;
   brain = { next: 0.25, level: difficulty };
   paused = false;
@@ -327,7 +329,7 @@ $("#pads").innerHTML = [0, 1]
       "</div>",
   )
   .join("");
-bind((i, k, d) => {
+const resetInputs = bind((i, k, d) => {
   if (!game || paused || (i && mode !== "local")) return false;
   if (!delay || !d || ["left", "right", "guard"].includes(k)) game.key(i, k, d);
   return true;
