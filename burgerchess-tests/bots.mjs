@@ -19,3 +19,26 @@ for(const [name,groups] of Object.entries(VOICES)){
  assert.equal(new Set(lines).size,21,name+' duplicate lines');
 }
 console.log('168 unique per-bot voice lines verified');
+
+import {moveVoiceEvent,voiceLinesFor,spokenText,selectSpeechVoice} from '../burgerchess-assets/voice-events.js';
+assert.equal(moveVoiceEvent({byBot:false,check:true}), 'inCheck');
+assert.equal(moveVoiceEvent({byBot:true,check:true}), 'givingCheck');
+assert.equal(moveVoiceEvent({byBot:false,check:false,capture:'q'}), 'opponentGood');
+assert.equal(moveVoiceEvent({byBot:true,check:true,finished:true}), null);
+assert.equal(moveVoiceEvent({byBot:true,check:false,ply:3}), 'normal');
+assert.equal(moveVoiceEvent({byBot:false,check:false,capture:'p'}), null);
+for(const [name,set] of Object.entries(VOICES)){
+ for(const event of ['inCheck','opponentGood']){
+  const lines=voiceLinesFor(set,event);
+  assert(lines.length>0,name+' '+event);
+  assert(lines.every(line=>!(set.normal||[]).includes(line)),name+' self praise');
+ }
+}
+assert(!voiceLinesFor(VOICES['MINI POTATO'],'opponentGood').includes("WAIT... I'M SMART?!"));
+assert(!voiceLinesFor(VOICES['MINI POTATO'],'givingCheck').includes('Wait wait wait!!'));
+assert.equal(spokenText('OH NOOOO! 😳'),'Oh Noo!');
+const voices=[{name:'Basic',lang:'en-US',localService:true},{name:'Natural',lang:'en-US',localService:true},{name:'French',lang:'fr-FR'}];
+assert.equal(selectSpeechVoice(voices,0).name,'Natural');
+assert.equal(selectSpeechVoice(voices,7).lang,'en-US');
+assert.equal(selectSpeechVoice([],0),null);
+console.log('Voice perspective and speech selection verified');

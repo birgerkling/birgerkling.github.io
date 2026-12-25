@@ -5,6 +5,7 @@ import {chooseBotMove} from './bot-policy.js';
 import {pieceSVG} from './pieces.js';
 import {openStore,setSettings,saveGame,listGames,getProfile} from './storage.js';
 import {VOICES,VOICE_PROFILES,CLASS_ICONS} from './voices.js';
+import {moveVoiceEvent,voiceLinesFor,spokenText,selectSpeechVoice} from './voice-events.js';
 // Support older WebViews that lack ParentNode.replaceChildren.
 for(const prototype of [Element.prototype,DocumentFragment.prototype]){
  if(!prototype.replaceChildren)Object.defineProperty(prototype,'replaceChildren',{configurable:true,writable:true,value:function(...nodes){
@@ -18,6 +19,11 @@ let profile,screen='menu',botIndex=0,game=null,selected=null,engine=null,serial=
 let music=new Audio(asset('lounge.mp3'));music.loop=true;music.volume=.18;
 const effects=Object.fromEntries(['move','capture','check','win','loss'].map(n=>{let a=new Audio(asset(n+'.mp3'));a.volume=.34;return [n,a]}));
 let audioUnlocked=false,activeEffect=null,lastVoicePly=-10;
+// Some browsers populate their voice list asynchronously.
+if('speechSynthesis' in window){
+ speechSynthesis.getVoices();
+ speechSynthesis.addEventListener('voiceschanged',()=>speechSynthesis.getVoices());
+}
 function notice(message){$('notice').textContent=message;$('notice').hidden=!message}
 function audioSettings(){
  if(!profile)return;
@@ -34,17 +40,22 @@ function effect(name){
 function say(event){
  if(!game||game.mode!=='bot')return;
  const ply=game.g.history().length;
- if(['normal','capture','opponentGood','check'].includes(event)&&ply-lastVoicePly<3)return;
+ if(['normal','capture','opponentGood','givingCheck','inCheck'].includes(event)&&ply-lastVoicePly<3)return;
  const set=VOICES[BOTS[game.bot][0]]||{};
- const lines=set[event]||((event==='mate'||event==='draw')?[]:set.normal)||[];
+ const lines=voiceLinesFor(set,event);
  if(!lines.length)return;
  let choices=lines.filter(x=>x!==voiceLast);if(!choices.length)return;
  const line=choices[Math.floor(Math.random()*choices.length)];voiceLast=line;lastVoicePly=ply;
  $('voiceText').textContent=BOTS[game.bot][0]+' · '+line;$('voiceText').hidden=false;
  if(!profile.settings['Bot Voices']||!audioUnlocked||!('speechSynthesis' in window))return;
- speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(line),p=VOICE_PROFILES[game.bot];u.lang=p.lang||'en-US';u.pitch=p.pitch;u.rate=p.rate;u.volume=.8;
- let voices=speechSynthesis.getVoices(),matching=voices.filter(v=>v.lang.toLowerCase().startsWith(u.lang.slice(0,2).toLowerCase()));
- if(matching.length)u.voice=matching[(game.bot%matching.length)];speechSynthesis.speak(u);
+ // Do not cut off a sentence or queue a backlog of reactions.
+ if(speechSynthesis.speaking||speechSynthesis.pending)return;
+ let u=new SpeechSynthesisUtterance(spokenText(line)),p=VOICE_PROFILES[game.bot];
+ u.lang='en-US';u.pitch=Math.max(.92,Math.min(1.12,1+(p.pitch-1)*.25));
+ u.rate=Math.max(.92,Math.min(1.04,p.rate));u.volume=.85;
+ let voice=selectSpeechVoice(speechSynthesis.getVoices(),game.bot);
+ if(voice){u.voice=voice;u.lang=voice.lang}
+ speechSynthesis.speak(u);
 }
 function show(id){
  screen=id;for(const s of screens)$(s).hidden=s!==id;
@@ -200,11 +211,14 @@ async function playMove(move){
  let m;try{m=game.g.move(move)}catch{return}
  selected=null;addPosition(game.g,game.counts);game.tickAt=Date.now();
  effect(game.g.isCheck()?'check':m.captured?'capture':'move');
- if(game.mode==='bot'&&m.color===opposite(game.playerColor)){
-  voiceCount++;if(game.g.isCheck())say('check');else if(m.captured)say('capture');else if(voiceCount%3===0)say('normal');
+ const result=automaticResult(game.g,game.counts);
+ if(game.mode==='bot'&&!result){
+  const byBot=m.color!==game.playerColor;
+  if(byBot)voiceCount++;
+  const event=moveVoiceEvent({byBot,check:game.g.isCheck(),capture:m.captured,ply:voiceCount,finished:!!result});
+  if(event)say(event);
  }
- if(game.mode==='bot'&&m.color===game.playerColor&&(m.san.includes('+')||m.captured==='q'))say('opponentGood');
- const result=automaticResult(game.g,game.counts);render();
+ render();
  if(result){await finish(result.winner,result.reason);return}
  if(game.mode==='bot'&&game.g.turn()!==game.playerColor)void botTurn();
 }
