@@ -239,10 +239,8 @@ async function finish(winner,reason){
  }
  try{
   const saved=await saveGame(result);profile=saved.profile;rating();
-  if(current.mode==='bot'){
-   $('status').textContent=reason+' · '+outcome+' · '+(saved.change>=0?'+':'')+saved.change+' BR';
-   if(winner===current.playerColor&&current.bot<7)notice(BOTS[current.bot+1][0]+' unlocked!');
-  }
+  $('status').textContent=reason+' · '+outcome+' · '+(saved.change>=0?'+':'')+saved.change+' BR';
+  if(current.mode==='bot'&&winner===current.playerColor&&current.bot<7)notice(BOTS[current.bot+1][0]+' unlocked!');
  }catch(e){notice('Game could not be saved. Check browser storage. '+e.message)}
 }
 function confetti(){
