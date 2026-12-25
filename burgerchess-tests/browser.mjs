@@ -69,6 +69,7 @@ try {
         for (const [a,b] of [['a2','a4'],['h7','h5'],['a4','a5'],['h5','h4'],
           ['a5','a6'],['h4','h3'],['a6','b7'],['h3','g2'],['b7','a8']]) await move(a,b);
         await page.getByRole('button',{name:label,exact:true}).click();
+        await page.waitForFunction(t => document.querySelector('[data-square="a8"]')?.getAttribute('aria-label')?.includes(t),type);
         assert.match(await square('a8').getAttribute('aria-label'), new RegExp(type));
         await resign(); await back();
       }
