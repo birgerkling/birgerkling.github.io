@@ -1,5 +1,5 @@
 import {Chess} from './chess.js';
-import {BOTS,SETTINGS,CLASS_NAMES,CLASS_COLORS,opposite,colorName,positionKey,halfmoves,rebuildCounts,addPosition,automaticResult,claimOptions,canPossiblyMate,scoreValue,classify,moveExplanation,reviewMetrics} from './logic.js';
+import {BOTS,SETTINGS,CLASS_NAMES,CLASS_COLORS,opposite,colorName,positionKey,halfmoves,rebuildCounts,addPosition,automaticResult,claimOptions,canPossiblyMate,scoreValue,classify,engineLine,moveExplanation,reviewMetrics} from './logic.js';
 import {Engine,complexity} from './engine.js';
 import {chooseBotMove} from './bot-policy.js';
 import {pieceSVG} from './pieces.js';
@@ -336,7 +336,7 @@ async function analyzeGame(h){
    let best=before.lines[0]?.score||{type:'cp',value:0},played=c.isCheckmate()?{type:'mate',value:1}:invertScore(after.lines[0]?.score)||{type:'cp',value:0};
    let bestMove=sanFor(fen,before.move),known=i<24?book[positionKey(c)]:null;
    let classification=classify({best,played,bestMove,move:m.san,second:before.lines[1]?.score,position:fen,book:known});
-   review.rows.push({color,move:m.san,best,played,bestMove,bestUci:before.move,classification,book:known,legalCount,capture:m.captured});
+   review.rows.push({color,move:m.san,best,played,bestMove,bestUci:before.move,classification,book:known,legalCount,capture:m.captured,position:fen,bestLine:engineLine(fen,before.lines[0]?.pv)});
    review.positions.push(afterFen);
    drawGraph();
   }
