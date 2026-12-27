@@ -95,9 +95,14 @@ export function bind(send, pause) {
   }
   const pads = [null, null];
   function pollPads(playerCount, onOptions) {
-    const connected = document.hasFocus() && !document.hidden
-      ? Array.from(navigator.getGamepads?.() ?? []).filter(pad => pad?.mapping === "standard")
-      : [];
+    let connected = [];
+    if (document.hasFocus() && !document.hidden && navigator.getGamepads) {
+      try {
+        connected = Array.from(navigator.getGamepads()).filter(pad => pad?.mapping === "standard");
+      } catch (error) {
+        if (error.name !== "SecurityError") throw error;
+      }
+    }
     const releasePad = (id, slot) => {
       for (const action of slot.held) set("pad:" + id + ":" + action, id, action, false);
     };
