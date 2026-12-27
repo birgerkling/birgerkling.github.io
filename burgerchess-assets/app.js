@@ -1,4 +1,4 @@
-import {initMilitaryChess} from "./military-chess/ui.mjs?v=4";
+import {initMilitaryChess} from "./military-chess/ui.mjs?v=100";
 import {Chess} from './chess.js';
 import {BOTS,SETTINGS,CLASS_NAMES,CLASS_COLORS,opposite,colorName,positionKey,halfmoves,rebuildCounts,addPosition,automaticResult,claimOptions,canPossiblyMate,scoreValue,classify,engineLine,moveExplanation,reviewMetrics} from './logic.js';
 import {Engine,complexity} from './engine.js';

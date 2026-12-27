@@ -25,18 +25,18 @@
 <section id="special" class="screen mc-special" hidden>
 <div class="section-head"><div><div class="eyebrow">BURGERCHESS</div><h2>Special Modes</h2></div><button class="quiet" data-go="menu">Back</button></div>
 <article class="mc-mode-card"><div id="mc-card-icon" class="mc-card-icon" aria-hidden="true"></div>
-<div><div class="eyebrow">LOCAL MULTIPLAYER</div><h3>Military Chess</h3><p>Command your forces on a 10 × 10 battlefield.</p></div>
+<div><div class="eyebrow">LOCAL &amp; 13 BOTS</div><h3>Military Chess</h3><p>Command your forces on a 10 × 10 battlefield.</p></div>
 <div class="actions"><button id="mc-play" class="primary">Local play</button><button id="mc-bots">Play vs bots</button><button id="mc-new">New local match</button><button id="mc-rules">Rules</button></div></article>
 </section>
 <section id="militaryBots" class="screen" hidden>
 <div class="section-head"><div><div class="eyebrow">MILITARY CHESS</div><h2>Choose your opponent</h2></div><button id="mc-bots-back" class="quiet">Back</button></div>
-<div class="carousel"><button id="mc-prev-bot" class="arrow" aria-label="Previous bot">‹</button><div class="bot-card"><img id="mc-portrait" alt=""><div class="badge">Military Chess</div><h3 id="mc-bot-name"></h3><p id="mc-bot-rating"></p><p id="mc-bot-style"></p></div><button id="mc-next-bot" class="arrow" aria-label="Next bot">›</button></div>
+<div class="carousel"><button id="mc-prev-bot" class="arrow" aria-label="Previous bot">‹</button><div class="bot-card"><img id="mc-portrait" style="display:block;width:100%;height:clamp(125px,25vh,245px);object-fit:contain;margin:0 auto 10px;border-radius:16px" alt=""><div class="badge">Military Chess</div><h3 id="mc-bot-name"></h3><p id="mc-bot-rating"></p><p id="mc-bot-style"></p></div><button id="mc-next-bot" class="arrow" aria-label="Next bot">›</button></div>
 <div class="bot-footer"><label>Play as <select id="mc-player-side"><option value="blue">Blue</option><option value="red">Red</option></select></label><button id="mc-start-bot" class="primary">Play against bot</button></div>
 </section>
 <section id="militaryRules" class="screen" hidden>
 <div class="section-head"><div><div class="eyebrow">MILITARY CHESS</div><h2>Rules &amp; pieces</h2></div><button id="mc-rules-back" class="quiet">Back</button></div>
 <div class="mc-legend"><span>🟡 Move &amp; capture</span><span>🟢 Move only</span><span>🔴 Attack only</span><span>🛡 Protection</span></div>
-<p class="muted">Blue moves first, toward higher row numbers. Red moves toward lower row numbers. Take every enemy piece to win. A player with pieces but no legal moves draws. Medics never protect each other.</p>
+<p class="muted">Blue moves first, toward higher row numbers. Red moves toward lower row numbers. Take every enemy piece to win. A player with pieces but no legal moves draws. Medics never protect each other.</p><p class="muted">Bot matches only: moving back and forth A → B → A → B → A → B on five consecutive turns of your own loses the match. Your opponent’s moves do not reset this sequence. After 300 moves the game ends in a draw.</p>
 <div id="mc-guide" class="mc-guide"></div></section>
 <section id="military" class="screen" hidden>
 <div class="section-head"><div><div id="mc-mode-label" class="eyebrow">BURGERCHESS · LOCAL MULTIPLAYER</div><h2>Military Chess</h2></div><strong id="mc-turn" class="mc-turn" aria-live="polite"></strong></div>
@@ -76,6 +76,6 @@
 <dialog id="licenseDialog"><h2>Third-party licenses</h2><p>Stockfish.js 17.1 and Stockfish are distributed under GPLv3. <a href="https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f" target="_blank" rel="noopener">Corresponding Stockfish.js source and build scripts</a>.</p><p><a href="https://github.com/official-stockfish/Stockfish/tree/sf_17.1" target="_blank" rel="noopener">Stockfish 17.1 source</a> · <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">Opening database, CC0</a></p><pre id="licenseText"></pre><form method="dialog"><button>Close</button></form></dialog>
 <div id="confetti" aria-hidden="true"></div>
 </main>
-<script type="module" src="./burgerchess-assets/app.js?v=artillery-2"></script>
+<script type="module" src="./burgerchess-assets/app.js?v=general-100"></script>
 </body></html>
 
