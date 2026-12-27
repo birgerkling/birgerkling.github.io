@@ -102,9 +102,9 @@ export function playMove(state, from, to) {
   const entry = {from,to,side:state.turn,type:piece.type,captured:captured?.type ?? null,shot:piece.type === "artillery" && move.attack};
   return {...state, board, turn, history:[...state.history,entry], last:entry, result:outcome(board,turn)};
 }
-export function resign(state) {
+export function resign(state,side=state.turn) {
   if (state.result) return state;
-  return {...state,result:{winner:state.turn === "blue" ? "red" : "blue",reason:"Resignation"}};
+  return {...state,result:{winner:side === "blue" ? "red" : "blue",reason:"Resignation"}};
 }
 export function loadGame(storage) {
   try {
@@ -116,10 +116,12 @@ export function loadGame(storage) {
       state = playMove(state,move.from,move.to);
       if (!state) return null;
     }
-    if (value.result?.reason === "Resignation") state = resign(state);
+    if (value.result?.reason === "Resignation" && ["blue","red"].includes(value.result.winner))
+      state = resign(state,value.result.winner === "blue" ? "red" : "blue");
     return state;
   } catch { return null; }
 }
 export function saveGame(storage,state) {
   try { storage.setItem(STORAGE_KEY,JSON.stringify(state)); return true; } catch { return false; }
 }
+

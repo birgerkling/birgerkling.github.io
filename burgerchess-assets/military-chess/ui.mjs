@@ -1,4 +1,5 @@
-import {TYPES, LABELS, square, coordinate, newGame, legalMoves, protectedAt, playMove, resign, loadGame, saveGame} from "./engine.mjs";
+import {TYPES, LABELS, square, coordinate, newGame, legalMoves, protectedAt, playMove, resign, loadGame, saveGame} from "./engine.mjs?v=2";
+import {chooseBotMove} from "./bot.mjs?v=1";
 
 const symbols = {
   soldier:'<path d="M12 38c0-15 8-24 20-24s20 9 20 24l5 4v5H7v-5z"/><path d="M12 39h40"/>',
@@ -38,9 +39,57 @@ function diagram(type) {
   }
   return '<div class="mc-diagram" aria-label="Movement diagram">'+cells+'</div>';
 }
-export function initMilitaryChess({show, settings}) {
+export function initMilitaryChess({show, settings, bots, asset}) {
   const $=id=>document.getElementById(id);
   let state=null, selected=null, rulesReturn="special", pending=null, pointer=null;
+  let mode="local", botIndex=0, matchBot=0, active=false, botTimer=null;
+  const botKey="burgerchess.military.bot.v1";
+  const botStorage={
+    getItem:()=>localStorage.getItem(botKey),
+    setItem:(_,value)=>localStorage.setItem(botKey,value)
+  };
+  function storedBot(){
+    try{
+      const meta=JSON.parse(localStorage.getItem(botKey));
+      const game=loadGame(botStorage);
+      return game&&Number.isInteger(meta?.botIndex)&&meta.botIndex>=0&&meta.botIndex<bots.length
+        ?{game,index:meta.botIndex}:null;
+    }catch{return null}
+  }
+  function stopBot(){active=false;clearTimeout(botTimer);botTimer=null;}
+  function scheduleBot(){
+    clearTimeout(botTimer);
+    if(!active||mode!=="bot"||!state||state.result||state.turn!=="red")return;
+    botTimer=setTimeout(()=>{
+      if(!active||mode!=="bot"||state.result||state.turn!=="red")return;
+      const move=chooseBotMove(state,matchBot);
+      if(move)commitMove(move.from,move.to);
+    },180);
+  }
+  function renderBotChoice(){
+    const [name,br,pic,style]=bots[botIndex];
+    $("mc-portrait").src=asset(pic+".webp");$("mc-portrait").alt=name;
+    $("mc-bot-name").textContent=name;
+    $("mc-bot-rating").textContent=br+" BR · "+br*2.5+" Elo";
+    $("mc-bot-style").textContent=style;
+    const saved=storedBot();
+    $("mc-start-bot").textContent=saved&&!saved.game.result&&saved.index===botIndex?"Resume game":"Play against bot";
+  }
+  $("mc-bots").onclick=()=>{botIndex=storedBot()?.index??0;renderBotChoice();show("militaryBots")};
+  $("mc-bots-back").onclick=()=>show("special");
+  $("mc-prev-bot").onclick=()=>{botIndex=(botIndex+bots.length-1)%bots.length;renderBotChoice()};
+  $("mc-next-bot").onclick=()=>{botIndex=(botIndex+1)%bots.length;renderBotChoice()};
+  $("mc-start-bot").onclick=()=>{
+    const index=botIndex, saved=storedBot();
+    if(saved&&!saved.game.result&&saved.index!==index){
+      confirmAction("Start a new match?","Your unfinished Military Chess bot match will be replaced.",()=>startBotMatch(index,true));
+    }else startBotMatch(index,!saved||!!saved.game.result);
+  };
+  function startBotMatch(index,fresh){
+    mode="bot";matchBot=index;
+    state=(!fresh&&storedBot()?.game)||newGame();
+    selected=null;pointer=null;active=true;persist();show("military");render();scheduleBot();
+  }
   const dialog=$("mc-dialog");
   function confirmAction(title,message,action){
     $("mc-dialog-title").textContent=title;
@@ -54,7 +103,7 @@ export function initMilitaryChess({show, settings}) {
   function stored(){try{return loadGame(localStorage)}catch{return null}}
   function persist(){
     let ok=false;
-    try{ok=saveGame(localStorage,state)}catch{}
+    try{ok=mode==="bot"?saveGame(botStorage,{...state,botIndex:matchBot}):saveGame(localStorage,state)}catch{}
     $("mc-save-status").textContent=ok?"Saved on this device":"Storage unavailable · progress is temporary";
   }
   function tone(freq=440){
@@ -69,6 +118,7 @@ export function initMilitaryChess({show, settings}) {
     }catch{}
   }
   function start(fresh=false){
+    stopBot();mode="local";
     state=(!fresh&&stored())||newGame();
     selected=null;pointer=null;persist();show("military");render();
   }
@@ -78,7 +128,7 @@ export function initMilitaryChess({show, settings}) {
       confirmAction("Start a new match?","Your unfinished Military Chess match will be replaced.",()=>start(true));
     }else start(true);
   }
-  function openRules(from){rulesReturn=from;show("militaryRules");}
+  function openRules(from){stopBot();rulesReturn=from;show("militaryRules");}
   $("mc-play").onclick=()=>{
     const saved=stored();
     if(saved&&!saved.result)start(false);else start(true);
@@ -86,22 +136,29 @@ export function initMilitaryChess({show, settings}) {
   $("mc-new").onclick=newMatch;
   $("mc-rules").onclick=()=>openRules("special");
   $("mc-in-game-rules").onclick=()=>openRules("military");
-  $("mc-rules-back").onclick=()=>{show(rulesReturn);if(rulesReturn==="military")render()};
-  $("mc-restart").onclick=newMatch;
-  $("mc-resign").onclick=()=>confirmAction("Resign?","The other player will win this match.",()=>{
-    state=resign(state);selected=null;persist();render();celebrate();tone(220);
+  $("mc-rules-back").onclick=()=>{show(rulesReturn);if(rulesReturn==="military"){active=true;render();scheduleBot()}};
+  $("mc-restart").onclick=()=>{
+    if(mode==="bot")confirmAction("Restart match?","Your current bot match will be replaced.",()=>{stopBot();startBotMatch(matchBot,true)});
+    else newMatch();
+  };
+  $("mc-resign").onclick=()=>confirmAction("Resign?","The opponent will win this match.",()=>{
+    stopBot();
+    state=resign(state,mode==="bot"?"blue":state.turn);selected=null;persist();render();celebrate();tone(220);
   });
   $("mc-leave").onclick=()=>confirmAction("Leave Military Chess?","Your match will be saved on this device.",()=>{
-    persist();selected=null;pointer=null;show("special");
+    stopBot();persist();selected=null;pointer=null;show("special");
   });
   function act(index){
-    if(!state||state.result||index<0||index>=100)return;
+    if(!state||state.result||(mode==="bot"&&state.turn==="red")||index<0||index>=100)return;
     const piece=state.board[index];
     if(piece?.side===state.turn){
       selected=selected===index?null:index;tone(360);render();return;
     }
     if(selected===null)return;
-    const from=selected, next=playMove(state,from,index);
+    commitMove(selected,index);
+  }
+  function commitMove(from,index){
+    const next=playMove(state,from,index);
     if(!next)return;
     const before=$("mc-board").querySelector('[data-square="'+from+'"]');
     const rect=before?.getBoundingClientRect();
@@ -109,7 +166,7 @@ export function initMilitaryChess({show, settings}) {
     state=next;selected=null;persist();render();
     animateMove(rect,from,index,pieceType,side,entry);
     tone(state.result?740:entry.captured?190:480);
-    if(state.result)celebrate();
+    if(state.result)celebrate();else scheduleBot();
   }
   function animateMove(rect,from,to,type,side,entry){
     if(!rect||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -167,6 +224,8 @@ export function initMilitaryChess({show, settings}) {
     board.replaceChildren(fragment);
     if(focused!=null)board.querySelector('[data-square="'+focused+'"]')?.focus({preventScroll:true});
     const winner=state.result?.winner;
+    $("mc-mode-label").textContent=mode==="bot"?"BURGERCHESS · VS "+bots[matchBot][0]:"BURGERCHESS · LOCAL MULTIPLAYER";
+    $("mc-red-name").textContent=mode==="bot"?bots[matchBot][0]:"Red";
     $("mc-turn").textContent=state.result?(winner?winner.toUpperCase()+" WINS":"DRAW"):state.turn.toUpperCase()+" TO MOVE";
     $("mc-turn").className=state.result?"mc-turn":("mc-turn "+state.turn);
     $("mc-result").textContent=state.result?state.result.reason:"";
@@ -185,7 +244,7 @@ export function initMilitaryChess({show, settings}) {
   }
   const board=$("mc-board");
   board.addEventListener("pointerdown",e=>{
-    if(e.button!==0||pointer!==null)return;
+    if(e.button!==0||pointer!==null||(mode==="bot"&&state?.turn==="red"))return;
     const cell=e.target.closest("[data-square]");
     if(!cell)return;
     pointer={id:e.pointerId,from:Number(cell.dataset.square)};
@@ -220,3 +279,4 @@ export function initMilitaryChess({show, settings}) {
   const cardIcon=$("mc-card-icon");
   cardIcon.innerHTML=["soldier","tank","artillery"].map(t=>'<span class="mc-disc blue">'+symbol(t)+'</span>').join("");
 }
+
