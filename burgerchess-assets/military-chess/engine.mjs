@@ -1,3 +1,4 @@
+import {newGame as legacyNewGame, playMove as legacyPlayMove} from "./legacy-v1.mjs";
 export const TYPES = ["soldier", "elite", "medic", "tank", "truck", "artillery"];
 export const LABELS = {soldier:"Soldier", elite:"Elite", medic:"Medic", tank:"Tank", truck:"Truck", artillery:"Artillery"};
 export const STORAGE_KEY = "burgerchess.military.v1";
@@ -19,7 +20,7 @@ export function newGame() {
   for (const side of ["blue","red"]) for (const type of TYPES) {
     for (const name of opening[side][type]) board[square(name)] = {side,type};
   }
-  return {version:1, board, turn:"blue", history:[], last:null, result:null};
+  return {version:2, legacyCount:0, board, turn:"blue", history:[], last:null, result:null};
 }
 export function protectedAt(board, index) {
   const piece = board[index];
@@ -75,11 +76,8 @@ export function legalMoves(board, from) {
       ray(-1,0,5); ray(1,0,5); ray(0,forward,2); ray(0,-forward,2);
       break;
     case "artillery":
-      for (const [dx,dy] of [[-1,0],[1,0],[0,-forward],[-1,-forward],[1,-forward]]) target(dx,dy,"move");
-      for (const dx of [-1,0,1]) for (let n=3;n<10;n++) {
-        if (indexAt(x+dx*n,y+forward*n) < 0) break;
-        target(dx*n,forward*n,"attack");
-      }
+      for (const dx of [-1,0,1]) ray(dx,forward,9);
+      for (const [dx,dy] of [[-1,0],[1,0],[0,-forward],[-1,-forward],[1,-forward]]) target(dx,dy);
       break;
   }
   return moves;
@@ -96,10 +94,9 @@ export function playMove(state, from, to) {
   const move = legalMoves(state.board,from).find(m => m.to === to);
   if (!move) return null;
   const board = state.board.slice(), piece = board[from], captured = board[to];
-  if (!move.attack || piece.type !== "artillery") { board[to] = piece; board[from] = null; }
-  else board[to] = null;
+  board[to] = piece; board[from] = null;
   const turn = state.turn === "blue" ? "red" : "blue";
-  const entry = {from,to,side:state.turn,type:piece.type,captured:captured?.type ?? null,shot:piece.type === "artillery" && move.attack};
+  const entry = {from,to,side:state.turn,type:piece.type,captured:captured?.type ?? null};
   return {...state, board, turn, history:[...state.history,entry], last:entry, result:outcome(board,turn)};
 }
 export function resign(state,side=state.turn) {
@@ -109,13 +106,18 @@ export function resign(state,side=state.turn) {
 export function loadGame(storage) {
   try {
     const value = JSON.parse(storage.getItem(STORAGE_KEY));
-    if (!value || value.version !== 1 || !Array.isArray(value.history) || value.history.length > 10000) return null;
-    let state = newGame();
-    for (const move of value.history) {
+    if (!value || ![1,2].includes(value.version) || !Array.isArray(value.history) || value.history.length > 10000) return null;
+    const legacyCount=value.version===1?value.history.length:value.legacyCount;
+    if (!Number.isInteger(legacyCount) || legacyCount<0 || legacyCount>value.history.length) return null;
+    let state = legacyCount ? legacyNewGame() : newGame();
+    for (let i=0;i<value.history.length;i++) {
+      if(i===legacyCount) state={...state,version:2,legacyCount};
+      const move=value.history[i];
       if (!Number.isInteger(move.from) || !Number.isInteger(move.to)) return null;
-      state = playMove(state,move.from,move.to);
+      state = (i<legacyCount?legacyPlayMove:playMove)(state,move.from,move.to);
       if (!state) return null;
     }
+    state={...state,version:2,legacyCount};
     if (value.result?.reason === "Resignation" && ["blue","red"].includes(value.result.winner))
       state = resign(state,value.result.winner === "blue" ? "red" : "blue");
     return state;

@@ -38,8 +38,8 @@
 .mc-diagram .mc-diag-move{background:#91bf77}.mc-diagram .mc-diag-attack{background:#f68173}.mc-diagram .mc-diag-shield{background:#91d8f6}
 #mc-dialog{max-width:min(420px,calc(100% - 24px));border:1px solid #829365;border-radius:18px;background:#29372b;color:#fff0d6;padding:22px}
 #mc-dialog::backdrop{background:#101a13b8}#mc-dialog p{margin:12px 0}#mc-dialog .actions{justify-content:flex-end}
-.mc-flying,.mc-projectile,.mc-capture-burst{position:fixed;z-index:100;pointer-events:none}
-.mc-projectile{display:grid;place-items:center;color:#ffe299;font-size:clamp(15px,3vw,35px);text-shadow:0 0 10px #fa8c3f}
+.mc-flying,.mc-capture-burst{position:fixed;z-index:100;pointer-events:none}
+.mc-diagram-full{grid-template-columns:repeat(10,1fr)}
 .mc-capture-burst{border:3px solid #ffe3a2;border-radius:50%;box-shadow:0 0 12px #f7a64e}
 #mc-confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:101}
 #mc-confetti i{position:absolute;top:-15px;width:8px;height:13px;background:var(--mc-blue);animation:mc-fall 2.2s ease-in forwards}
@@ -49,3 +49,4 @@
 @media(max-width:760px){.mc-layout{grid-template-columns:1fr}.mc-guide{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-mode-card .actions{margin-left:0}.mc-cell.move .mc-target{width:30%;height:30%}}
 @media(max-width:440px){.mc-guide{grid-template-columns:1fr}.mc-coord{font-size:6px}.mc-board{border-width:2px}.mc-cell.attack .mc-target{border-width:2px}}
 @media(prefers-reduced-motion:reduce){.mc-shield,#mc-confetti i{animation:none}}
+

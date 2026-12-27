@@ -1,5 +1,5 @@
-import {TYPES, LABELS, square, coordinate, newGame, legalMoves, protectedAt, playMove, resign, loadGame, saveGame} from "./engine.mjs?v=2";
-import {chooseBotMove} from "./bot.mjs?v=1";
+import {TYPES, LABELS, square, coordinate, newGame, legalMoves, protectedAt, playMove, resign, loadGame, saveGame} from "./engine.mjs?v=3";
+import {chooseBotMove} from "./bot.mjs?v=2";
 
 const symbols = {
   soldier:'<path d="M12 38c0-15 8-24 20-24s20 9 20 24l5 4v5H7v-5z"/><path d="M12 39h40"/>',
@@ -18,9 +18,21 @@ const descriptions = {
   medic:"Move or capture one forward, two forward, two forward and one sideways, one sideways, or one backward. Two-forward moves require the square directly ahead to be empty. Protection covers all eight neighboring squares for friendly pieces other than Medics. Protected pieces cannot be captured, even by Artillery.",
   tank:"Move or capture one to five squares forward, one backward, one sideways, or one diagonally in any direction. Intervening pieces block the path.",
   truck:"Move or capture one to five squares sideways or one to two squares forward or backward. No diagonal movement. Intervening pieces block the path.",
-  artillery:"Move one square sideways, backward, or diagonally backward to an empty square. Attack an unprotected enemy three or more squares forward or diagonally forward, to the edge of the board. The two nearest squares are a blind zone. Shots pass over any pieces. Artillery stays in place after firing."
+  artillery:"Move or capture any distance forward or diagonally forward to the board edge. Move or capture one square sideways, backward or diagonally backward. The first piece blocks the path. Artillery must land on the enemy's square to capture and cannot capture Medic-protected pieces."
 };
 function diagram(type) {
+  if(type==="artillery"){
+    const center=square("E3"), board=Array(100).fill(null);
+    board[center]={side:"blue",type};
+    const targets=new Set(legalMoves(board,center).map(m=>m.to));
+    let cells="";
+    for(let row=9;row>=0;row--)for(let col=0;col<10;col++){
+      const i=row*10+col, dx=col-4, dy=row-2;
+      const arrow=dy>0?(dx<0?"↖":dx>0?"↗":"↑"):dy<0?(dx<0?"↙":dx>0?"↘":"↓"):dx<0?"←":"→";
+      cells+='<span class="mc-diag-'+(i===center?"origin":targets.has(i)?"both":"empty")+'">'+(i===center?"●":targets.has(i)?arrow:"")+'</span>';
+    }
+    return '<div class="mc-diagram mc-diagram-full" aria-label="Artillery moves and captures on a ten by ten board">'+cells+'</div>';
+  }
   const center=square("E5"), board=Array(100).fill(null);
   board[center]={side:"blue",type};
   const moves=new Set(legalMoves(board,center).map(m=>m.to));
@@ -35,7 +47,7 @@ function diagram(type) {
   for(let row=8;row>=2;row--)for(let col=1;col<=7;col++){
     const i=row*10+col, adjacent=Math.max(Math.abs(col-4),Math.abs(row-4))===1;
     const cls=i===center?"origin":moves.has(i)&&attacks.has(i)?"both":moves.has(i)?"move":attacks.has(i)?"attack":type==="medic"&&adjacent?"shield":"empty";
-    cells+='<span class="mc-diag-'+cls+'">'+(i===center?"●":cls==="shield"?"🛡":type==="artillery"&&cls==="attack"?(col<4?"↖":col>4?"↗":"↑"):"")+'</span>';
+    cells+='<span class="mc-diag-'+cls+'">'+(i===center?"●":cls==="shield"?"🛡":"")+'</span>';
   }
   return '<div class="mc-diagram" aria-label="Movement diagram">'+cells+'</div>';
 }
@@ -176,11 +188,9 @@ export function initMilitaryChess({show, settings, bots, asset}) {
     const ghost=document.createElement("span");
     ghost.className="mc-flying mc-disc "+side;
     ghost.innerHTML=symbol(type);
-    const shot=entry.shot;
-    if(shot){ghost.className="mc-projectile";ghost.textContent="✦";}
     Object.assign(ghost.style,{left:rect.left+"px",top:rect.top+"px",width:rect.width+"px",height:rect.height+"px"});
     document.body.append(ghost);
-    const animation=ghost.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+(dest.left-rect.left)+"px,"+(dest.top-rect.top)+"px)",opacity:shot ? .15 : 1}],{duration:shot?300:180,easing:"ease-out"});
+    const animation=ghost.animate([{transform:"translate(0,0)",opacity:1},{transform:"translate("+(dest.left-rect.left)+"px,"+(dest.top-rect.top)+"px)",opacity:1}],{duration:180,easing:"ease-out"});
     animation.finished.catch(()=>{}).finally(()=>ghost.remove());
     if(entry.captured){
       const burst=document.createElement("span");
@@ -239,7 +249,7 @@ export function initMilitaryChess({show, settings, bots, asset}) {
     }
     $("mc-history").replaceChildren(...state.history.map((m,i)=>{
       const line=document.createElement("li");
-      line.textContent=(i+1)+". "+m.side+" · "+LABELS[m.type]+" "+coordinate(m.from)+(m.shot?" ⇢ ":m.captured?" × ":" → ")+coordinate(m.to);
+      line.textContent=(i+1)+". "+m.side+" · "+LABELS[m.type]+" "+coordinate(m.from)+(m.shot?" ⇢ ":m.captured?" × ":" → ")+coordinate(m.to)+(m.shot?" (legacy shot)":"");
       return line;
     }));
     $("mc-resign").disabled=!!state.result;
