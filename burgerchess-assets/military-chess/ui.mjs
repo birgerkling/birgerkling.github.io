@@ -42,7 +42,7 @@ function diagram(type) {
 export function initMilitaryChess({show, settings, bots, asset}) {
   const $=id=>document.getElementById(id);
   let state=null, selected=null, rulesReturn="special", pending=null, pointer=null;
-  let mode="local", botIndex=0, matchBot=0, active=false, botTimer=null;
+  let mode="local", botIndex=0, matchBot=0, playerSide="blue", active=false, botTimer=null;
   const botKey="burgerchess.military.bot.v1";
   const botStorage={
     getItem:()=>localStorage.getItem(botKey),
@@ -53,15 +53,15 @@ export function initMilitaryChess({show, settings, bots, asset}) {
       const meta=JSON.parse(localStorage.getItem(botKey));
       const game=loadGame(botStorage);
       return game&&Number.isInteger(meta?.botIndex)&&meta.botIndex>=0&&meta.botIndex<bots.length
-        ?{game,index:meta.botIndex}:null;
+        ?{game,index:meta.botIndex,side:meta.playerSide==="red"?"red":"blue"}:null;
     }catch{return null}
   }
   function stopBot(){active=false;clearTimeout(botTimer);botTimer=null;}
   function scheduleBot(){
     clearTimeout(botTimer);
-    if(!active||mode!=="bot"||!state||state.result||state.turn!=="red")return;
+    if(!active||mode!=="bot"||!state||state.result||state.turn===playerSide)return;
     botTimer=setTimeout(()=>{
-      if(!active||mode!=="bot"||state.result||state.turn!=="red")return;
+      if(!active||mode!=="bot"||state.result||state.turn===playerSide)return;
       const move=chooseBotMove(state,matchBot);
       if(move)commitMove(move.from,move.to);
     },180);
@@ -73,20 +73,21 @@ export function initMilitaryChess({show, settings, bots, asset}) {
     $("mc-bot-rating").textContent=br+" BR · "+br*2.5+" Elo";
     $("mc-bot-style").textContent=style;
     const saved=storedBot();
-    $("mc-start-bot").textContent=saved&&!saved.game.result&&saved.index===botIndex?"Resume game":"Play against bot";
+    $("mc-start-bot").textContent=saved&&!saved.game.result&&saved.index===botIndex&&saved.side===$("mc-player-side").value?"Resume game":"Play against bot";
   }
-  $("mc-bots").onclick=()=>{botIndex=storedBot()?.index??0;renderBotChoice();show("militaryBots")};
+  $("mc-bots").onclick=()=>{const saved=storedBot();botIndex=saved?.index??0;$("mc-player-side").value=saved?.side??"blue";renderBotChoice();show("militaryBots")};
+  $("mc-player-side").onchange=renderBotChoice;
   $("mc-bots-back").onclick=()=>show("special");
   $("mc-prev-bot").onclick=()=>{botIndex=(botIndex+bots.length-1)%bots.length;renderBotChoice()};
   $("mc-next-bot").onclick=()=>{botIndex=(botIndex+1)%bots.length;renderBotChoice()};
   $("mc-start-bot").onclick=()=>{
-    const index=botIndex, saved=storedBot();
-    if(saved&&!saved.game.result&&saved.index!==index){
-      confirmAction("Start a new match?","Your unfinished Military Chess bot match will be replaced.",()=>startBotMatch(index,true));
-    }else startBotMatch(index,!saved||!!saved.game.result);
+    const index=botIndex, side=$("mc-player-side").value, saved=storedBot();
+    if(saved&&!saved.game.result&&(saved.index!==index||saved.side!==side)){
+      confirmAction("Start a new match?","Your unfinished Military Chess bot match will be replaced.",()=>startBotMatch(index,true,side));
+    }else startBotMatch(index,!saved||!!saved.game.result,side);
   };
-  function startBotMatch(index,fresh){
-    mode="bot";matchBot=index;
+  function startBotMatch(index,fresh,side=playerSide){
+    mode="bot";matchBot=index;playerSide=side;
     state=(!fresh&&storedBot()?.game)||newGame();
     selected=null;pointer=null;active=true;persist();show("military");render();scheduleBot();
   }
@@ -103,7 +104,7 @@ export function initMilitaryChess({show, settings, bots, asset}) {
   function stored(){try{return loadGame(localStorage)}catch{return null}}
   function persist(){
     let ok=false;
-    try{ok=mode==="bot"?saveGame(botStorage,{...state,botIndex:matchBot}):saveGame(localStorage,state)}catch{}
+    try{ok=mode==="bot"?saveGame(botStorage,{...state,botIndex:matchBot,playerSide}):saveGame(localStorage,state)}catch{}
     $("mc-save-status").textContent=ok?"Saved on this device":"Storage unavailable · progress is temporary";
   }
   function tone(freq=440){
@@ -138,18 +139,18 @@ export function initMilitaryChess({show, settings, bots, asset}) {
   $("mc-in-game-rules").onclick=()=>openRules("military");
   $("mc-rules-back").onclick=()=>{show(rulesReturn);if(rulesReturn==="military"){active=true;render();scheduleBot()}};
   $("mc-restart").onclick=()=>{
-    if(mode==="bot")confirmAction("Restart match?","Your current bot match will be replaced.",()=>{stopBot();startBotMatch(matchBot,true)});
+    if(mode==="bot")confirmAction("Restart match?","Your current bot match will be replaced.",()=>{stopBot();startBotMatch(matchBot,true,playerSide)});
     else newMatch();
   };
   $("mc-resign").onclick=()=>confirmAction("Resign?","The opponent will win this match.",()=>{
     stopBot();
-    state=resign(state,mode==="bot"?"blue":state.turn);selected=null;persist();render();celebrate();tone(220);
+    state=resign(state,mode==="bot"?playerSide:state.turn);selected=null;persist();render();celebrate();tone(220);
   });
   $("mc-leave").onclick=()=>confirmAction("Leave Military Chess?","Your match will be saved on this device.",()=>{
     stopBot();persist();selected=null;pointer=null;show("special");
   });
   function act(index){
-    if(!state||state.result||(mode==="bot"&&state.turn==="red")||index<0||index>=100)return;
+    if(!state||state.result||(mode==="bot"&&state.turn!==playerSide)||index<0||index>=100)return;
     const piece=state.board[index];
     if(piece?.side===state.turn){
       selected=selected===index?null:index;tone(360);render();return;
@@ -225,7 +226,8 @@ export function initMilitaryChess({show, settings, bots, asset}) {
     if(focused!=null)board.querySelector('[data-square="'+focused+'"]')?.focus({preventScroll:true});
     const winner=state.result?.winner;
     $("mc-mode-label").textContent=mode==="bot"?"BURGERCHESS · VS "+bots[matchBot][0]:"BURGERCHESS · LOCAL MULTIPLAYER";
-    $("mc-red-name").textContent=mode==="bot"?bots[matchBot][0]:"Red";
+    $("mc-red-name").textContent=mode==="bot"&&playerSide==="blue"?bots[matchBot][0]:"Red";
+    $("mc-blue-name").textContent=mode==="bot"&&playerSide==="red"?bots[matchBot][0]:"Blue";
     $("mc-turn").textContent=state.result?(winner?winner.toUpperCase()+" WINS":"DRAW"):state.turn.toUpperCase()+" TO MOVE";
     $("mc-turn").className=state.result?"mc-turn":("mc-turn "+state.turn);
     $("mc-result").textContent=state.result?state.result.reason:"";
@@ -244,7 +246,7 @@ export function initMilitaryChess({show, settings, bots, asset}) {
   }
   const board=$("mc-board");
   board.addEventListener("pointerdown",e=>{
-    if(e.button!==0||pointer!==null||(mode==="bot"&&state?.turn==="red"))return;
+    if(e.button!==0||pointer!==null||(mode==="bot"&&state?.turn!==playerSide))return;
     const cell=e.target.closest("[data-square]");
     if(!cell)return;
     pointer={id:e.pointerId,from:Number(cell.dataset.square)};
