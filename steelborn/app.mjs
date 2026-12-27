@@ -4,7 +4,7 @@ import { arena, X, F, U, brush } from "./arena.mjs";
 import { drawKnight } from "./knight.mjs";
 import { Effects } from "./effects.mjs";
 import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs?v=3";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=4";
 import { think, levels } from "./ai.mjs?v=2";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
@@ -116,6 +116,7 @@ function help() {
             "</span></div>",
         )
         .join("") +
+      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Awakening, L1 Block / Parry, R1 Dash, L2 Rising Blade, R2 Crimson Tornado, OPTIONS Pause / Resume. A second controller controls P2 in Local Multiplayer.</small>" +
       "<small>P2 alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again. Blue controls belong to P2.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. Jump over Crimson Tornado. Chain a light into Rising Blade, then jump to follow up. Awaken on the ground at 750 total damage dealt and taken.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
     [["Back", back]],
   );
@@ -329,7 +330,7 @@ $("#pads").innerHTML = [0, 1]
       "</div>",
   )
   .join("");
-const resetInputs = bind((i, k, d) => {
+const { reset: resetInputs, pollPads } = bind((i, k, d) => {
   if (!game || paused || (i && mode !== "local")) return false;
   if (!delay || !d || ["left", "right", "guard"].includes(k)) game.key(i, k, d);
   return true;
@@ -360,7 +361,15 @@ document.addEventListener("visibilitychange", () => {
 });
 document.addEventListener("pointerdown", audio, { once: true });
 document.addEventListener("keydown", audio, { once: true });
+function controllerOptions() {
+  if (!modal.open) pause();
+  else if (paused && modal.querySelector("h2")?.textContent === "Paused") {
+    modal.close();
+    paused = false;
+  }
+}
 function frame(now) {
+  pollPads(game && !paused && !modal.open ? (mode === "local" ? 2 : 1) : 0, controllerOptions);
   const elapsed = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (!paused) clock += elapsed;

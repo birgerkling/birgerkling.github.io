@@ -93,6 +93,54 @@ export function bind(send, pause) {
     }
     return true;
   }
+  const pads = [null, null];
+  function pollPads(playerCount, onOptions) {
+    const connected = document.hasFocus() && !document.hidden
+      ? Array.from(navigator.getGamepads?.() ?? []).filter(pad => pad?.mapping === "standard")
+      : [];
+    const releasePad = (id, slot) => {
+      for (const action of slot.held) set("pad:" + id + ":" + action, id, action, false);
+    };
+    for (const [id, slot] of pads.entries()) {
+      if (slot && !connected.some(pad => pad.index === slot.index)) {
+        releasePad(id, slot);
+        pads[id] = null;
+      }
+    }
+    for (const pad of connected) {
+      if (pads.some(slot => slot?.index === pad.index)) continue;
+      const id = pads.indexOf(null);
+      if (id < 0) break;
+      pads[id] = { index: pad.index, held: new Set(), options: false };
+    }
+    for (const [id, slot] of pads.entries()) {
+      if (!slot) continue;
+      const pad = connected.find(pad => pad.index === slot.index);
+      const pressed = index => Boolean(pad.buttons[index]?.pressed);
+      const x = pad.axes[0] ?? 0;
+      const direction = pressed(14) === pressed(15)
+        ? x < -(slot.held.has("left") ? 0.2 : 0.32) ? -1
+          : x > (slot.held.has("right") ? 0.2 : 0.32) ? 1 : 0
+        : pressed(14) ? -1 : 1;
+      const down = [
+        direction < 0, direction > 0, pressed(0), pressed(5), pressed(4),
+        pressed(2), pressed(3), pressed(6), pressed(7), pressed(1),
+      ];
+      const next = new Set(actions.filter((_, index) => down[index]));
+      for (const action of slot.held) {
+        if (!next.has(action)) set("pad:" + id + ":" + action, id, action, false);
+      }
+      if (id < playerCount) {
+        for (const action of next) {
+          if (!slot.held.has(action)) set("pad:" + id + ":" + action, id, action, true);
+        }
+      }
+      slot.held = next;
+      const options = pressed(9);
+      if (options && !slot.options && id === 0) onOptions();
+      slot.options = options;
+    }
+  }
   function releasePointer(id) {
     const release = pointers.get(id);
     if (!release) return;
@@ -200,5 +248,5 @@ export function bind(send, pause) {
   window.addEventListener("pagehide", reset);
   window.addEventListener("orientationchange", reset);
   document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
-  return reset;
+  return { reset, pollPads };
 }
