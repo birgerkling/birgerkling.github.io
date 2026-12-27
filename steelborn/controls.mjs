@@ -136,8 +136,8 @@ export function bind(send, pause) {
           : x > (slot.held.has("right") ? 0.2 : 0.32) ? 1 : 0
         : pressed(14) ? -1 : 1;
       const down = [
-        direction < 0, direction > 0, pressed(0), pressed(5), pressed(4),
-        pressed(2), pressed(3), pressed(6), pressed(7), pressed(1),
+        direction < 0, direction > 0, pressed(0), pressed(1), pressed(4),
+        pressed(2), pressed(3), pressed(6), pressed(7), pressed(5),
       ];
       const next = new Set(actions.filter((_, index) => down[index]));
       for (const action of slot.held) {

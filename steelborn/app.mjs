@@ -4,7 +4,7 @@ import { arena, X, F, U, brush } from "./arena.mjs";
 import { drawKnight } from "./knight.mjs";
 import { Effects } from "./effects.mjs";
 import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs?v=6";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=7";
 import { think, levels } from "./ai.mjs?v=2";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
@@ -117,7 +117,7 @@ function help() {
         )
         .join("") +
       '<small id="controller-status">Press a button on your controller to connect.</small>' +
-      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Awakening, L1 Block / Parry, R1 Dash, L2 Rising Blade, R2 Crimson Tornado, OPTIONS Pause / Resume. A second controller controls P2 in Local Multiplayer. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
+      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block / Parry, R1 Awakening, L2 Rising Blade, R2 Crimson Tornado, OPTIONS Pause / Resume. A second controller controls P2 in Local Multiplayer. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
       "<small>P2 alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again. Blue controls belong to P2.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. Jump over Crimson Tornado. Chain a light into Rising Blade, then jump to follow up. Awaken on the ground at 750 total damage dealt and taken.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
     [["Back", back]],
   );
