@@ -95,14 +95,18 @@ export function bind(send, pause) {
   }
   const pads = [null, null];
   function pollPads(playerCount, onOptions) {
-    let connected = [];
+    let detected = [];
+    let blocked = false;
     if (document.hasFocus() && !document.hidden && navigator.getGamepads) {
       try {
-        connected = Array.from(navigator.getGamepads()).filter(pad => pad?.mapping === "standard");
+        detected = Array.from(navigator.getGamepads()).filter(pad => pad?.connected);
       } catch (error) {
         if (error.name !== "SecurityError") throw error;
+        blocked = true;
       }
     }
+    const isDualShock = pad => /dualshock|054c.*(?:05c4|09cc|0ba0)/i.test(pad.id);
+    const connected = detected.filter(pad => pad.mapping === "standard" || isDualShock(pad));
     const releasePad = (id, slot) => {
       for (const action of slot.held) set("pad:" + id + ":" + action, id, action, false);
     };
@@ -121,7 +125,11 @@ export function bind(send, pause) {
     for (const [id, slot] of pads.entries()) {
       if (!slot) continue;
       const pad = connected.find(pad => pad.index === slot.index);
-      const pressed = index => Boolean(pad.buttons[index]?.pressed);
+      // Chromium can expose an unmapped DS4 with Square, Cross, Circle, Triangle
+      // as its first four buttons. Normalize those to the standard face layout.
+      const raw = pad.mapping !== "standard";
+      const face = raw ? [1, 2, 0, 3] : [0, 1, 2, 3];
+      const pressed = index => Boolean(pad.buttons[index < 4 ? face[index] : index]?.pressed);
       const x = pad.axes[0] ?? 0;
       const direction = pressed(14) === pressed(15)
         ? x < -(slot.held.has("left") ? 0.2 : 0.32) ? -1
@@ -137,7 +145,8 @@ export function bind(send, pause) {
       }
       if (id < playerCount) {
         for (const action of next) {
-          if (!slot.held.has(action)) set("pad:" + id + ":" + action, id, action, true);
+          const continuous = action === "left" || action === "right" || action === "guard";
+          if (continuous || !slot.held.has(action)) set("pad:" + id + ":" + action, id, action, true);
         }
       }
       slot.held = next;
@@ -145,6 +154,10 @@ export function bind(send, pause) {
       if (options && !slot.options && id === 0) onOptions();
       slot.options = options;
     }
+    if (connected.length) return "Controller detected: " + connected.map(pad => pad.id).join(" / ");
+    if (blocked) return "Controller access is blocked here. Open Steelborn directly.";
+    if (detected.length) return "Controller detected, but its button layout is unsupported.";
+    return "No controller detected. Press a button with the game tab active.";
   }
   function releasePointer(id) {
     const release = pointers.get(id);
