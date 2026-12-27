@@ -404,7 +404,14 @@ tiles.forEach((tile,i)=>{
       cancelHold();
     }
   });
-  for(const type of ["pointercancel","lostpointercapture"]) shape.addEventListener(type,()=>{dragged=true;finger=null;cancelHold();});
+  // Touch releases implicit capture after pointerup, before click.
+  shape.addEventListener("pointerup",()=>{finger=null;cancelHold();});
+  shape.addEventListener("pointercancel",()=>{dragged=true;finger=null;cancelHold();});
+  shape.addEventListener("lostpointercapture",()=>{
+    if(finger) dragged=true;
+    finger=null;
+    cancelHold();
+  });
   shape.addEventListener("pointerdown",event=>{
     cancelHold();
     touch=event.pointerType==="touch";
@@ -427,7 +434,7 @@ tiles.forEach((tile,i)=>{
       byId("split-dialog").showModal();
     },500);
   });
-  for(const name of ["pointerup","pointerleave","pointercancel"]) shape.addEventListener(name,cancelHold);
+  shape.addEventListener("pointerleave",cancelHold);
   shape.addEventListener("contextmenu",event=>{if(canCommand(i)) event.preventDefault();});
   shape.addEventListener("click",event=>{
     event.stopPropagation();
