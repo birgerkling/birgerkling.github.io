@@ -1,3 +1,4 @@
+import {initMilitaryChess} from "./military-chess/ui.mjs?v=1";
 import {Chess} from './chess.js';
 import {BOTS,SETTINGS,CLASS_NAMES,CLASS_COLORS,opposite,colorName,positionKey,halfmoves,rebuildCounts,addPosition,automaticResult,claimOptions,canPossiblyMate,scoreValue,classify,engineLine,moveExplanation,reviewMetrics} from './logic.js';
 import {Engine,complexity} from './engine.js';
@@ -16,7 +17,7 @@ for(const prototype of [Element.prototype,DocumentFragment.prototype]){
   for(const node of nodes)this.appendChild(node instanceof Node?node:document.createTextNode(String(node)));
  }});
 }
-const $=id=>document.getElementById(id),screens=['menu','bots','local','settings','history','game'];
+const $=id=>document.getElementById(id),screens=['menu','bots','local','settings','history','game','special','military','militaryRules'];
 const asset=name=>new URL(name,import.meta.url).href;
 let profile,screen='menu',botIndex=0,game=null,selected=null,engine=null,serial=0,clockTimer=null,reviewEngine=null,review=null,voiceLast='',voiceCount=0,voiceSeq=0,mutedSnapshot=null,bookPromise=null;
 let music=new Audio(asset('lounge.mp3'));music.loop=true;music.volume=.18;
@@ -486,6 +487,7 @@ $('licenses').onclick=async()=>{
  }catch{$('licenseText').textContent='License text could not be loaded.'}
 };
 async function init(){
+ initMilitaryChess({show,settings:()=>profile?.settings});
  try{profile=await openStore();rating();audioSettings();show('menu')}
  catch(e){notice('Storage is unavailable. BurgerChess needs browser storage to preserve progress. '+e.message)}
 }
