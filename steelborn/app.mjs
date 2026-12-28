@@ -158,21 +158,25 @@ function choose(m,i=0){
  modal.close();
  if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier I</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop")}],["Cancel",()=>choose("shop")]]);return}
  picks[i]=id;
- if(!i)choose(m,1);else if(m==="bot")pickLevel();else start(m);
+ if(m==="bot")pickLevel();else if(!i)choose(m,1);else start(m);
  };
  $(".fighters").append(b);
  }
 }
 $("#shop").onclick=()=>choose("shop");
 function pickLevel(){
- dialog("Bot difficulty","<small>Coins awarded per victory</small>",[
+ dialog("Bot difficulty","<small>Random opponent · Coins awarded per victory</small>",[
  ...Object.entries(levels).map(([level,v])=>[level+" · "+v.reward+" ◈",()=>{difficulty=level;start("bot")}]),
- ["Back",()=>choose("bot",1)]]);
+ ["Back",()=>choose("bot")]]);
 }
 for(const level of ["Super Easy","Super Hard","Nightmare"]){
  const o=new Option("Duel · "+level,"Duel");o.dataset.level=level;$("select").add(o);
 }
 function start(m) {
+  if(m==="bot"){
+    const pool=Object.keys(roster);
+    picks[1]=pool[Math.floor(Math.random()*pool.length)];
+  }
   resetInputs();
   mode = m;
   brain = { next: 0.25, level: difficulty };
