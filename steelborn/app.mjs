@@ -1,14 +1,15 @@
-import { Duel } from "./combat.mjs?v=four1";
-import { dt } from "./physics.mjs?v=four1";
+import {status} from "./visuals.mjs?v=gen2";
+import { Duel } from "./combat.mjs?v=gen2";
+import { dt } from "./physics.mjs?v=gen2";
 import { arena, X, F, U, brush } from "./arena.mjs";
-import {actor,field} from "./art.mjs?v=four1";
-import {roster,classes} from "./data.mjs?v=four1";
-import {Progress} from "./progress.mjs?v=four1";
-import {giant,timeWarp} from "./powers.mjs?v=four1";
-import { Effects } from "./effects.mjs?v=four1";
+import {actor,field} from "./art.mjs?v=gen2";
+import {roster,classes,opponent} from "./data.mjs?v=gen2";
+import {Progress,prize} from "./progress.mjs?v=gen2";
+import {giant,timeWarp} from "./powers.mjs?v=gen2";
+import { Effects } from "./effects.mjs?v=gen2";
 import { audio, play, settings } from "./audio.mjs";
 import { bind, keys, actions, names, short } from "./controls.mjs?v=touchfix2";
-import { think, levels } from "./ai.mjs?v=four1";
+import { think, levels } from "./ai.mjs?v=gen2";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
   modal = $("dialog");
@@ -143,20 +144,26 @@ function balance(){
  $("#shop").textContent="Character Shop · "+account.coins+" ◈";
 }
 balance();
-function choose(m,i=0){
+function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
  const shop=m==="shop",cpu=i===1&&m!=="local";
  dialog(shop?"Character Shop":cpu?"Choose opponent":"Player "+(i+1)+" · Choose fighter",
- '<div class="tier">TIER I &nbsp; / &nbsp; '+account.coins+' Coins</div><div class="fighters"></div>'+
+ '<div class="tier">'+account.coins+' Coins</div><div class="tiers"><button data-tier="1">Tier I</button><button data-tier="2">Tier II</button></div><div class="fighters"></div>'+
  (account.saved?"":"<small>Storage unavailable. Progress is temporary.</small>"),
  [[shop?"Done":"Back",()=>{if(i)choose(m)}]]);
+ for(const tab of modal.querySelectorAll("[data-tier]")){
+   tab.setAttribute("aria-pressed",String(+tab.dataset.tier===tier));
+   tab.onclick=()=>{modal.close();choose(m,i,+tab.dataset.tier)};
+ }
+ modal.scrollTop=0;
  for(const [id,f] of Object.entries(roster)){
+ if(f.tier!==tier)continue;
  const owned=account.owned.includes(id), b=document.createElement("button");
  b.className="fighter";b.style.setProperty("--accent",classes[f.type]);
- b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":cpu||owned?"Select":"Locked · "+f.price)+'</b>';
+ b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+(f.passive?'<em>'+f.passive+'</em>':'')+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":cpu||owned?"Select":"Locked · "+f.price)+'</b>';
  b.disabled=shop?owned||account.coins<f.price:!cpu&&!owned;
  b.onclick=()=>{
  modal.close();
- if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier I</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop")}],["Cancel",()=>choose("shop")]]);return}
+ if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier "+(tier===2?"II":"I")+"</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop",0,tier)}],["Cancel",()=>choose("shop",0,tier)]]);return}
  picks[i]=id;
  if(m==="bot")pickLevel();else if(!i)choose(m,1);else start(m);
  };
@@ -165,17 +172,16 @@ function choose(m,i=0){
 }
 $("#shop").onclick=()=>choose("shop");
 function pickLevel(){
- dialog("Bot difficulty","<small>Random opponent · Coins awarded per victory</small>",[
- ...Object.entries(levels).map(([level,v])=>[level+" · "+v.reward+" ◈",()=>{difficulty=level;start("bot")}]),
- ["Back",()=>choose("bot")]]);
+ dialog("Bot difficulty","<small>Random opponent · Tier "+(roster[picks[0]].tier===2?"II":"I")+" · Coins awarded per victory</small>",[
+ ...Object.entries(levels).map(([level,v])=>[level+" · "+prize(level,roster[picks[0]].tier)+" ◈",()=>{difficulty=level;start("bot")}]),
+ ["Back",()=>choose("bot",0,roster[picks[0]].tier)]]);
 }
 for(const level of ["Super Easy","Super Hard","Nightmare"]){
  const o=new Option("Duel · "+level,"Duel");o.dataset.level=level;$("select").add(o);
 }
 function start(m) {
   if(m==="bot"){
-    const pool=Object.keys(roster);
-    picks[1]=pool[Math.floor(Math.random()*pool.length)];
+    picks[1]=opponent(picks[0]);
   }
   resetInputs();
   mode = m;
@@ -188,7 +194,7 @@ function start(m) {
   fx = new Effects();
   reward=0;
   game = new Duel((e) => {
-    if(e.type==="end"){reward=account.win(mode,e.id,difficulty);balance()}
+    if(e.type==="end"){reward=account.win(mode,e.id,difficulty,roster[picks[0]].tier);balance()}
     fx.add(e);
     play(
       e.type === "end"
@@ -333,7 +339,7 @@ function hud() {
             : short[actions.indexOf(skills[i])];
       const ability=i===1||i===2;
       item.classList.toggle("sealed",!!(ability&&p.curse));
-      set(item.lastChild,ability&&p.curse?"𓋹":ability&&p.busy[skills[i]]?"ON":ability&&!v?"A"+i:text);
+      set(item.lastChild,!i&&p.chain?"LOCK":ability&&p.curse?"𓋹":ability&&p.busy[skills[i]]?"ON":ability&&!v?"A"+i:text);
       item.classList.toggle("charged", i === 3 && !!active);
     });
     if (p.combo >= 2)
@@ -476,14 +482,14 @@ function frame(now) {
   if(settings.shake&&!paused&&game.p.some(giant))c.translate(0,Math.round(Math.sin(game.t*24)));
   arena(c, clock, blood);field(c,game,clock);
   for (const p of game.p) {
-    p.grey=timeWarp(game.p[1-p.id]);actor(c,p,game.t+ended,game.result);
+    p.grey=timeWarp(game.p[1-p.id]);actor(c,p,game.t+ended,game.result);status(c,p,game.t);
     c.fillStyle = p.id ? "#71d9ff" : "#ff5380";
     c.textAlign = "center";
     c.font = "bold 7px monospace";
     c.fillText(
       p.id ? (mode === "local" ? "P2" : "CPU") : "P1",
       X(p.x),
-      F - p.y * U - (giant(p)?114:58),
+      F - p.y * U - (giant(p)?114:p.c.tier===2?76:58),
     );
   }
   fx.draw(c, game, clock, paused ? 0 : elapsed);

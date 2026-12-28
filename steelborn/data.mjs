@@ -110,4 +110,36 @@ export const glyphs=Array.from("𓋹𓆣𓇳𓃭𓊽𓆫𓉳𓉴"), randomGlyph=
 export const pharaoh={name:"PHARAOH",type:"CONTROL",price:600,hp:1200,speed:2.7,dash:{distance:1.8,cd:2,time:.23},jump:{height:1.45,time:.82},gain:[1,1],skills:["Ancient Curse","Mummy Army","Eclipse of Ra"],ult:ult(900,10,1,1,1,1),attacks:{
 light:basic(1,50,4,.4,.29,.15,{projectile:{speed:9,w:.25,h:.7}}),heavy:basic(2,85,5,.65,.48,.5,{projectile:{speed:4,w:.45,h:.85}}),
 rise:skill("curse",20),storm:skill("army",25,0,.2,{ground:true})}};
-export const roster={knight,titan,volt,pharaoh};
+for(const f of [knight,titan,volt,pharaoh])f.tier=1;
+function second(name,type,price,hp,speed,dash,jump,passive,skills,attacks,need,duration,gain,damage=1){
+ return {tier:2,name,type,price,hp,speed,dash:{distance:dash[0],time:dash[1],cd:dash[2]},
+ jump:{height:jump[0],time:jump[1]},passive,skills,attacks,gain,ult:ult(need,duration,1,damage,1,1)};
+}
+export const inferno=second("INFERNO","DAMAGE",1200,1400,3.2,[2,.2,2],[1.55,.8],
+ "Burning Blade",["Infernal Pact","Lava Floor","Devil’s Doom"],{
+ light:basic(1,110,1.7,.36,.38,.28),heavy:basic(2,180,2.1,.68,.6,.7),
+ rise:skill("pact",15,0,0),storm:skill("lava",18,0,.2)
+},1200,10,[1.5,.5],2);
+export const ogre=second("OGRE","TANK",1400,3500,2.2,[1.5,.25,3],[1.3,.9],
+ "Thick Skin",["Groundbreaker","Feast","Brutal Wrath"],{
+ light:basic(1,80,1.55,.42,.4,.32),heavy:basic(2,150,2.05,.74,.62,.9),
+ rise:skill("quake",12,60,.8,{ground:true,parry:false,shake:6}),
+ storm:skill("feast",20,50,2,{ground:true,projectile:{speed:6,w:.4,h:.77},reach:Infinity})
+},2000,8,[.5,1.5],1.5);
+export const cyburai=second("CYBURAI","SPEED",1100,1200,4.6,[3,.16,1],[1.9,.68],
+ "Momentum",["Phantom Slash","Cyber Cross","Phantom Orbit"],{
+ light:basic(1,65,1.45,.15,.19,.15),heavy:basic(2,120,1.85,.30,.34,.38),
+ rise:skill("phantom",8,140,.13,{stun:.42,push:.5}),
+ storm:skill("cross",10,100,.18,{projectile:{speed:10,w:.52,h:.88},reach:Infinity})
+},1000,10,[1.5,.5]);
+export const warden=second("WARDEN","CONTROL",1300,1800,3,[2,.22,2],[1.5,.8],
+ "Prison Rules",["Chain Curse","Soul Swap","Chain Apocalypse"],{
+ light:basic(1,85,3,.4,.36,.22),heavy:basic(2,145,4,.63,.54,.56),
+ rise:skill("chain",15,75,.18,{reach:Infinity,projectile:{speed:9,w:.42,h:.86}}),
+ storm:skill("swap",10,50,0,{parry:false,push:0})
+},1500,12.5,[1,1]);
+export const roster={knight,titan,volt,pharaoh,inferno,ogre,cyburai,warden};
+export function opponent(id,random=Math.random){
+ const pool=Object.keys(roster).filter(key=>roster[key].tier===roster[id].tier);
+ return pool[Math.floor(random()*pool.length)];
+}

@@ -684,3 +684,21 @@ button, #pads, #pads *, #stage canvas, #menu img {
 @media (hover:none) {
   #pads button:hover:not(.held){filter:none}
 }
+.tiers{display:flex;justify-content:center;gap:6px;margin:6px auto 12px}
+.tiers button{flex:1;margin:0;padding:8px;min-height:40px;border-radius:6px}
+.tiers button[aria-pressed=true]{background:linear-gradient(#aa344b,#701930);border-color:#ffda91;color:#fff4db}
+.fighter em{display:block;color:#ffda91;font:600 12px/1.5 system-ui}
+dialog:has(.tiers){width:min(96vw,590px);padding:clamp(10px,2vw,22px)}
+@media(orientation:landscape) and (min-width:720px){
+ dialog:has(.tiers){width:min(96vw,880px)}
+ .fighters{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .fighter .portrait{height:clamp(90px,23dvh,190px)}
+}
+@media(max-height:500px){
+ dialog:has(.tiers){padding:8px}
+ dialog:has(.tiers) h2{font-size:18px;margin:0}
+ .tiers{margin:4px 0}
+ .tiers button{min-height:32px;padding:3px}
+ .fighter .portrait{height:72px}
+ .fighter span,.fighter small,.fighter em{font-size:11px}
+}

@@ -39,13 +39,19 @@ export function think(game, mode, brain) {
   if(game.rain.some(z=>z.owner===q&&Math.abs(z.x-p.x)<.75)&&r<ai.dodge){
     key(p.x<5.2?"right":"left",true);tap("dash");return
   }
+  if(p.c.tier===2&&!p.at&&r<ai.dodge){
+    if(game.chains.some(z=>z.owner===q&&!z.burst&&Math.abs(z.x-p.x)<.7)){
+      key(p.x<5.2?"right":"left",true);if(!p.chain)tap("dash");return;
+    }
+    if((q.lava&&p.c.name!=="INFERNO"||q.at?.a.kind==="quake"&&q.at.t>.35)&&!p.y){tap("jump");return}
+  }
   if (r < ai.wait) return;
   if (p.charge >= p.c.ult.need && !p.y) {
     tap("ult");
     return;
   }
   if (p.at) {
-    if (p.at.k === "light" && p.at.used && r < ai.chain) tap("rise");
+    if (p.c.tier!==2&&p.at.k === "light" && p.at.used && r < ai.chain) tap("rise");
     return;
   }
   if (
@@ -57,6 +63,30 @@ export function think(game, mode, brain) {
   }
   if (q.at && q.at.k !== "storm" && !q.at.used && d < 1.75 && r < ai.guard) {
     key("guard", true);
+    return;
+  }
+  if(p.c.tier===2){
+    const ready=k=>!p.curse&&!p.cd[k]&&!p.busy[k], name=p.c.name;
+    const light=p.c.attacks.light.reach*(p.ult&&name==="INFERNO"?2:1);
+    const heavy=p.c.attacks.heavy.reach*(p.ult&&name==="INFERNO"?2:1);
+    if(d>light*.8)key(dir,true);
+    if(r<.26+ai.aggression*.005){
+      if(name==="INFERNO"){
+        if(ready("rise")&&!p.ult&&p.hp>300&&d<3)return tap("rise");
+        if(ready("storm")&&q.c.name!=="INFERNO")return tap("storm");
+      }else if(name==="OGRE"){
+        if(ready("storm")&&p.hp<=p.c.hp-250&&d>2)return tap("storm");
+        if(ready("rise")&&!q.y&&d>1.3)return tap("rise");
+      }else if(name==="CYBURAI"){
+        if(ready("rise")&&d>2)return tap("rise");
+        if(ready("storm")&&d>1.25)return tap("storm");
+      }else{
+        if(ready("rise")&&!q.y)return tap("rise");
+        if(ready("storm")&&d<heavy)return tap("storm");
+      }
+    }
+    if(d<=heavy)return tap(q.guard||d>light||r<.3?"heavy":"light");
+    if(!p.chain&&!p.cd.dash&&d>4&&name!=="CYBURAI"&&r<.3)tap("dash");
     return;
   }
   if (d > 1.1) key(dir, true);

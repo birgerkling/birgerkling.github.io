@@ -42,7 +42,7 @@ export class Effects {
     const { box, glow, line } = brush(c);
     this.shake = Math.max(0, this.shake - dt * 33);
     for (const s of g.shots) {
-      if(s.glyph||s.a.kind==="rock")continue;
+      if(s.glyph||s.a.kind)continue;
       let x = X(s.x);
       glow(x, F - 18, 24, "#fe124a90");
       for (let j = 0; j < 36; j++) {

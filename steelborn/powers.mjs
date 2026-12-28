@@ -1,5 +1,6 @@
-import {dt,dec,clamp} from "./physics.mjs?v=four1";
-import {rules,titan,volt,pharaoh,randomGlyph} from "./data.mjs?v=four1";
+import {cdFor} from "./generation.mjs?v=gen2";
+import {dt,dec,clamp} from "./physics.mjs?v=gen2";
+import {rules,titan,volt,pharaoh,randomGlyph} from "./data.mjs?v=gen2";
 export const timeWarp=p=>p.c===volt&&p.ult>0;
 export const giant=p=>p.c===titan&&p.ult>0;
 export function begin(g,p,q,s){
@@ -18,7 +19,7 @@ export function begin(g,p,q,s){
  return true;
 }
 export function prep(g,p,q){
- p.factor=(timeWarp(q)?.5:1)*(1-.2*p.stacks);
+ p.factor=(timeWarp(q)?.5:1)*(1-.2*p.stacks)*(p.chain?.5:1)*(p.swap?.25:1);
  if(giant(p)){p.hp=Math.min(p.c.hp,p.hp+50*dt);p.pushTime=0}
  if(p.roll){
  const dir=+p.keys.has("right")-p.keys.has("left");
@@ -26,7 +27,7 @@ export function prep(g,p,q){
  p.spin+=clamp(p.aim*8-p.spin,-36*dt,36*dt);
  }
  if(p.at){
- const s=p.at,rate=(p.ult?p.c.ult.haste:1)*(timeWarp(q)?.5:1);
+ const s=p.at,rate=s.a.kind==="feast"||s.a.kind==="quake"?1:(p.ult?p.c.ult.haste:1)*(timeWarp(q)?.5:1)*(p.chain?.5:1);
  s.t*=s.rate/rate;s.rate=rate;s.total=(s.a.start+s.a.active+s.a.recovery)/rate;
  }
 }
@@ -64,12 +65,12 @@ export function expire(g,p,q){
  for(const k of ["roll","bolt","bump","mark","curse","miss","escape"]){
  if(!p[k]||(p[k]=dec(p[k])))continue;
  if(k==="mark")p.stacks=0;
- if(k==="curse")for(const a of ["rise","storm"])p.cd[a]=p.c.attacks[a].cd;
+ if(k==="curse")for(const a of ["rise","storm"])p.cd[a]=cdFor(p,q,a);
  }
  for(const k of ["rise","storm"]){
  if(!p.busy[k])continue;
  const kind=p.c.attacks[k].kind;
- if(p.at?.k===k||p.roll&&kind==="roll"||p.bolt&&kind==="bolt"||q.mark&&kind==="mark"||q.curse&&kind==="curse"||kind==="army"&&g.army.some(m=>m.owner===p)||g.shots.some(s=>s.id===p.id&&s.k===k))continue;
- p.busy[k]=false;p.cd[k]=p.c.attacks[k].cd;
+ if(kind==="pact"&&p.pact||kind==="lava"&&p.lava||kind==="chain"&&q.chain||kind==="swap"&&q.swap||p.at?.k===k||p.roll&&kind==="roll"||p.bolt&&kind==="bolt"||q.mark&&kind==="mark"||q.curse&&kind==="curse"||kind==="army"&&g.army.some(m=>m.owner===p)||g.shots.some(s=>s.id===p.id&&s.k===k))continue;
+ p.busy[k]=false;p.cd[k]=cdFor(p,q,k);
  }
 }

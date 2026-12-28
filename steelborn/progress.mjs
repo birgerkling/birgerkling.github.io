@@ -1,6 +1,7 @@
-import {roster} from './data.mjs?v=four1';
-import {levels} from './ai.mjs?v=four1';
+import {roster} from './data.mjs?v=gen2';
+import {levels} from './ai.mjs?v=gen2';
 const key="steelborn.tier1.v1";
+export const prize=(level,tier=1)=>Math.round(levels[level].reward*(tier===2?1.5:1));
 export class Progress{
  constructor(){
  this.coins=0;this.owned=["knight"];this.saved=true;
@@ -14,9 +15,9 @@ export class Progress{
  save(){
  try{localStorage.setItem(key,JSON.stringify({coins:this.coins,owned:this.owned}));this.saved=true}catch{this.saved=false}
  }
- win(mode,result,level){
+ win(mode,result,level,tier=1){
  if(mode!=="bot"||result!==0)return 0;
- const n=levels[level].reward;this.coins+=n;this.save();return n
+ const n=prize(level,tier);this.coins+=n;this.save();return n
  }
  buy(id){
  const price=roster[id]?.price;

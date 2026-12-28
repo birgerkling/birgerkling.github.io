@@ -1,6 +1,7 @@
+import {secondActor,scenery} from "./visuals.mjs?v=gen2";
 import {brush,F,X,U} from "./arena.mjs";
 import {drawKnight} from "./knight.mjs";
-import {giant,timeWarp} from "./powers.mjs?v=four1";
+import {giant,timeWarp} from "./powers.mjs?v=gen2";
 const gold="#ffd264",blue="#3d93fc",ink="#100e20",light="#fff3ba";
 function stone(b,x,y,w,h,shine){
  b(x+2,y-1,w-4,h+2,ink);b(x,y+1,w,h-2,ink);
@@ -28,6 +29,7 @@ export function actor(c,p,t,result){
    c.globalAlpha=1;
  }else p.trail=[];
  if(p.grey)c.filter="grayscale(85%)";
+ if(p.c.tier===2){secondActor(c,p,t);c.restore();mark(c,p);return}
  if(p.c.name==="KNIGHT"){drawKnight(c,p,t,result);c.restore();mark(c,p);return}
  const {box:b,line:l,glow}=brush(c),a=p.at,k=a?.k,f=a?Math.sin(Math.PI*Math.min(1,a.t/a.total)):0,
  step=p.walk?Math.round(Math.sin(t*16)*4):0,hand=p.guard?-30:-19;
@@ -91,6 +93,7 @@ function glyph(c,g,x,y,n){
  c.save();c.font=n+"px Hiero, serif";c.fillStyle=gold;c.textAlign="center";c.shadowColor="#ff8d00";c.shadowBlur=6;c.fillText(g,x,y+n*.3);c.restore()
 }
 export function field(c,g,t){
+ scenery(c,g,t);
  const {box:b,glow}=brush(c);
  if(g.p.some(timeWarp))b(0,0,480,220,"#07113185");
  if(g.p.some(p=>p.ult&&p.c.name==="PHARAOH")||g.rain.length){

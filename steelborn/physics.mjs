@@ -1,4 +1,4 @@
-import { rules } from "./data.mjs?v=four1";
+import { rules } from "./data.mjs?v=gen2";
 export const dt = 1 / rules.tick,
   clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
   dec = (t) => (t <= dt + 1e-8 ? 0 : t - dt);
@@ -8,7 +8,7 @@ export function launch(p, height) {
 export function move(p, dir) {
   const c = p.c;
   const speed =
-    c.speed *
+    c.speed * (1+.7*(p.momentum||0)/4) *
     (p.ult ? c.ult.speed : 1) *
     (p.guard ? 0.5 : (p.at?.a.move ?? 1)) *
     (p.slow ? p.slowFactor : 1);
