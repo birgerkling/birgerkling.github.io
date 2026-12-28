@@ -1,4 +1,4 @@
-import { rules } from "./data.mjs?v=gen2";
+import { rules } from "./data.mjs?v=pharaoh1";
 export const dt = 1 / rules.tick,
   clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
   dec = (t) => (t <= dt + 1e-8 ? 0 : t - dt);

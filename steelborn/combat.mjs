@@ -1,9 +1,9 @@
-import {fire,phased,shot,runEffects,chainTick,moving,reach} from "./generation.mjs?v=gen2";
-import {warden,ogre,cyburai,inferno} from "./data.mjs?v=gen2";
-import {prep,begin,world,special,expire,timeWarp,giant} from "./powers.mjs?v=gen2";
-import {pharaoh,randomGlyph} from "./data.mjs?v=gen2";
-import { rules, knight } from "./data.mjs?v=gen2";
-import { dt, dec, move, separate, launch } from "./physics.mjs?v=gen2";
+import {fire,phased,shot,runEffects,chainTick,moving,reach} from "./generation.mjs?v=pharaoh1";
+import {warden,ogre,cyburai,inferno} from "./data.mjs?v=pharaoh1";
+import {prep,begin,world,special,expire,timeWarp,giant} from "./powers.mjs?v=pharaoh1";
+import {pharaoh,randomGlyph} from "./data.mjs?v=pharaoh1";
+import { rules, knight } from "./data.mjs?v=pharaoh1";
+import { dt, dec, move, separate, launch } from "./physics.mjs?v=pharaoh1";
 export const scale = (n) => Math.max(0.2, 1 - 0.05 * (n - 1));
 function fighter(id, c) {
   return {
@@ -195,8 +195,9 @@ export class Duel {
       broken ? "break" : "hit",
     );
     if(p.combo>=6){q.escape=.45;this.event("breakout",q)}
-    q.push = a.push * dir;
-    q.pushTime = a.push && !giant(q) ? rules.pushTime : 0;
+    const push = broken ? (a.blockedPush ?? a.push) : a.push;
+    q.push = push * dir;
+    q.pushTime = push && !giant(q) ? rules.pushTime : 0;
     q.wall = a.wall || 0;
     q.bounce = a.bounce || 0;
     if (a.slow) {

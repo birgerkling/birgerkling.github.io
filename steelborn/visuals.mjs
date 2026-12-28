@@ -1,6 +1,6 @@
 import {brush,X,F,U} from "./arena.mjs";
-import {inferno,ogre,cyburai,warden} from "./data.mjs?v=gen2";
-import {phased,reach} from "./generation.mjs?v=gen2";
+import {inferno,ogre,cyburai,warden} from "./data.mjs?v=pharaoh1";
+import {phased,reach} from "./generation.mjs?v=pharaoh1";
 const images=new Map(),green="#62ffad",violet="#de83ff",gold="#ffcb4b";
 for(const f of [inferno,ogre,cyburai,warden]){
  const img=new Image();img.src="steelborn/"+f.name.toLowerCase()+".webp";images.set(f,img);

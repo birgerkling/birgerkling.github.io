@@ -1,4 +1,4 @@
-import {roster} from './data.mjs?v=gen2';
+import {roster} from './data.mjs?v=pharaoh1';
 import {levels} from './ai.mjs?v=gen2';
 const key="steelborn.tier1.v1";
 export const prize=(level,tier=1)=>Math.round(levels[level].reward*(tier===2?1.5:1));

@@ -108,7 +108,7 @@ light:basic(1,40,1.5,.2,.24,.14),heavy:basic(2,90,2,.4,.42,.45),
 rise:skill("bolt",5,50,0,{parry:false}),storm:skill("mark",12)}};
 export const glyphs=Array.from("𓋹𓆣𓇳𓃭𓊽𓆫𓉳𓉴"), randomGlyph=()=>glyphs[Math.floor(Math.random()*8)];
 export const pharaoh={name:"PHARAOH",type:"CONTROL",price:600,hp:1200,speed:2.7,dash:{distance:1.8,cd:2,time:.23},jump:{height:1.45,time:.82},gain:[1,1],skills:["Ancient Curse","Mummy Army","Eclipse of Ra"],ult:ult(900,10,1,1,1,1),attacks:{
-light:basic(1,50,4,.4,.29,.15,{projectile:{speed:9,w:.25,h:.7}}),heavy:basic(2,85,5,.65,.48,.5,{projectile:{speed:4,w:.45,h:.85}}),
+light:basic(1,50,4,.4,.29,0,{projectile:{speed:9,w:.25,h:.7}}),heavy:basic(2,85,5,.65,.48,.25,{blockedPush:0,projectile:{speed:4,w:.45,h:.85}}),
 rise:skill("curse",20),storm:skill("army",25,0,.2,{ground:true})}};
 for(const f of [knight,titan,volt,pharaoh])f.tier=1;
 function second(name,type,price,hp,speed,dash,jump,passive,skills,attacks,need,duration,gain,damage=1){
