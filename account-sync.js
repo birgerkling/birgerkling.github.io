@@ -3,7 +3,8 @@
   const api='https://burgerblox-accounts.birger-kling.chatgpt.site';
   const sessionKey='burgerblox:cloud-account:v1', syncKey='burgerblox:cloud-revision:v1', guestKey='burgerblox:guest-backup:v1';
   const displayKey='burgerblox:display-name';
-  const keys=['burgerblox:advent:2026','burgerblox:christmas-skins','burgerblox:bongo-progress:v1','burgerblox:bongo-settings:v1',
+  const steel='steelborn.tier1.v1';
+  const keys=[steel,'burgerblox:advent:2026','burgerblox:christmas-skins','burgerblox:bongo-progress:v1','burgerblox:bongo-settings:v1',
     'garden-defense.profile.v1','garden-defense.match.v1','garden-defense.cucumber-owned','garden-defense.juice-owned',
     'legend-of-bloo.accounts.v1','legend-of-bloo.seeds','legend-of-bloo.progress','gilowise.save','snackdown-save','snackdown-accounts-v1','burgerblox:advent:2026:snackdown:2'];
   function read(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
@@ -27,7 +28,7 @@
     const headers={};
     if(body!==undefined)headers['Content-Type']='application/json';
     if(token)headers.Authorization='Bearer '+token;
-    const response=await fetch(api+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{}),credentials:'omit'});
+    const response=await fetch(api+path,{method,headers,keepalive:method==='PATCH'&&JSON.stringify(body).length<12000,signal:globalThis.AbortSignal?.timeout?.(15000),...(body!==undefined?{body:JSON.stringify(body)}:{}),credentials:'omit'});
     const data=await response.json();
     if(!response.ok&&response.status!==409)throw Error(data.error||'Kontotjänsten svarade inte.');
     return {ok:response.ok,data};
@@ -54,6 +55,10 @@
               return true;
             }
             const conflicts=Object.keys(changes).filter(key=>(data.saves[key]??null)!==(baseline.saves[key]??null));
+            if(conflicts.includes(steel)&&!form){
+              if(!window.steelWarned)alert('STEELBORN har olika sparningar här och på kontot. Din lokala sparning finns kvar. Öppna BurgerBlox-menyn för att kontrollera synkningen.');
+              window.steelWarned=true;
+            }
             if(conflicts.length){
               if(form)show('Kontot har nya sparningar från en annan enhet. Dina lokala sparningar finns kvar. Logga in igen för att hämta molnversionen.');
               return false;
@@ -113,8 +118,12 @@
         if(create)body.saves=localSaves();
         const {ok,data}=await request(create?'/api/register':'/api/login','POST',body);
         if(!ok)throw Error(data.error);
-        write(guestKey,localSaves());
-        if(!create)installSaves(data.saves);
+        const guest=localSaves();
+        write(guestKey,guest);
+        if(!create){
+          const transfer=guest[steel]&&!data.saves[steel]&&confirm('Det finns en lokal STEELBORN-sparning på den här enheten. Vill du kopiera den till '+data.name+'?');
+          installSaves(transfer?{...data.saves,[steel]:guest[steel]}:data.saves);
+        }
         session={name:data.name,token:data.token};
         write(sessionKey,session);
         write(syncKey,{token:session.token,revision:data.revision,saves:data.saves});
@@ -141,6 +150,10 @@
     addEventListener('storage',event=>{
       if(event.key===sessionKey && read(sessionKey)?.token!==session?.token)location.reload();
     });
+  }
+  if(document.querySelector('script[data-steel-sync]')){
+    window.steelReady=session?sync(true):Promise.resolve();
+    window.steelSave=()=>{if(session)void sync()};
   }
   if(session){
     setInterval(()=>{void sync();},3000);

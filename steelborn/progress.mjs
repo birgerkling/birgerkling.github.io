@@ -13,7 +13,7 @@ export class Progress{
  }catch{this.saved=false}
  }
  save(){
- try{localStorage.setItem(key,JSON.stringify({coins:this.coins,owned:this.owned}));this.saved=true}catch{this.saved=false}
+ try{localStorage.setItem(key,JSON.stringify({coins:this.coins,owned:this.owned}));this.saved=true;globalThis.steelSave?.()}catch{this.saved=false}
  }
  win(mode,result,level,tier=1){
  if(mode!=="bot"||result!==0)return 0;

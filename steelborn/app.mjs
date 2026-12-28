@@ -4,7 +4,7 @@ import { dt } from "./physics.mjs?v=pharaoh1";
 import { arena, X, F, U, brush } from "./arena.mjs";
 import {actor,field} from "./art.mjs?v=pharaoh1";
 import {roster,classes,opponent} from "./data.mjs?v=pharaoh1";
-import {Progress,prize} from "./progress.mjs?v=pharaoh1";
+import {Progress,prize} from "./progress.mjs?v=steel1";
 import {giant,timeWarp} from "./powers.mjs?v=pharaoh1";
 import { Effects } from "./effects.mjs?v=gen2";
 import { audio, play, settings } from "./audio.mjs";
@@ -137,6 +137,10 @@ function home() {
   $("#hint").textContent = "";
 }
 let difficulty = "Medium";
+await window.steelReady;
+window.addEventListener("storage",e=>{
+  if(e.key==="steelborn.tier1.v1"){Object.assign(account,new Progress());balance()}
+});
 const account=new Progress(), picks=["knight","knight"];
 let reward=0;
 document.fonts?.load("18px Hiero").catch(()=>{});
