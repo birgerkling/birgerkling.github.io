@@ -7,7 +7,7 @@ import {Progress} from "./progress.mjs?v=four1";
 import {giant,timeWarp} from "./powers.mjs?v=four1";
 import { Effects } from "./effects.mjs?v=four1";
 import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs?v=7";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=touchfix2";
 import { think, levels } from "./ai.mjs?v=four1";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),

@@ -192,14 +192,65 @@ export function bind(send, pause) {
     const value = sources.get(source);
     if (value && set(source, value.id, value.action, false)) event.preventDefault();
   });
+  const surface = document.querySelector("#pads");
+  const touchEvents = "ontouchstart" in window;
+  const starts = new Map();
   function capture(element, event, release) {
     event.preventDefault();
     pointers.set(event.pointerId, release);
+    if (event.nativeTouch) return;
     try { element.setPointerCapture(event.pointerId); } catch {}
-
   }
+  function bindStart(element, start) {
+    starts.set(element, start);
+    element.addEventListener("pointerdown", event => {
+      if (touchEvents && event.pointerType === "touch") return;
+      if (event.button !== 0) return;
+      releasePointer(event.pointerId);
+      start(event);
+    });
+  }
+  function track(event) {
+    const release = pointers.get(event.pointerId);
+    if (!release) return;
+    if (event.buttons === 0) return releasePointer(event.pointerId);
+    if (release.button) {
+      const r = release.button.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX >= r.right ||
+          event.clientY < r.top || event.clientY >= r.bottom)
+        releasePointer(event.pointerId);
+    } else release.update?.(event);
+  }
+  window.addEventListener("pointermove", track, true);
+  // A touch identifier stays with its finger even if pointer capture disappears.
+  if (touchEvents) {
+    const idOf = touch => "finger:" + touch.identifier;
+    function touches(event) {
+      const live = new Set(Array.from(event.touches, idOf));
+      for (const id of pointers.keys())
+        if (typeof id === "string" && !live.has(id)) releasePointer(id);
+      for (const touch of event.changedTouches) {
+        const pointerId = idOf(touch);
+        const point = {pointerId, button:0, buttons:1, nativeTouch:true,
+          clientX:touch.clientX, clientY:touch.clientY, preventDefault(){}};
+        if (event.type === "touchstart") {
+          releasePointer(pointerId);
+          const element = touch.target.closest?.("[data-press],.stick");
+          starts.get(element)?.(point);
+        } else if (event.type === "touchmove") track(point);
+        else releasePointer(pointerId);
+      }
+      if (event.cancelable && surface.contains(event.target)) event.preventDefault();
+    }
+    for (const type of ["touchstart","touchmove","touchend","touchcancel"])
+      window.addEventListener(type,touches,{capture:true,passive:false});
+  }
+  for(const type of ["contextmenu","selectstart","dragstart"])
+    document.addEventListener(type,event=>{
+      if(event.target.closest?.("#pads,button,#stage canvas,#menu img")) event.preventDefault();
+    },true);
   for (const button of document.querySelectorAll("[data-press]")) {
-    button.addEventListener("pointerdown", event => {
+    bindStart(button, event => {
       if (event.button !== 0 || pointers.has(event.pointerId)) return;
       const [id, action] = button.dataset.press.split(":");
       const source = "pointer:" + event.pointerId;
@@ -208,7 +259,7 @@ export function bind(send, pause) {
         if (![...pointers.values()].some(release => release.button === button)) button.classList.remove("held");
       });
       pointers.get(event.pointerId).button = button;
-      set(source, +id, action, true);
+      if (!set(source, +id, action, true)) return releasePointer(event.pointerId);
       button.classList.add("held");
     });
     button.addEventListener("lostpointercapture", event => releasePointer(event.pointerId));
@@ -246,25 +297,29 @@ export function bind(send, pause) {
       thumb.style.transform = "";
       stick.classList.remove("held");
     }
+    release.update = update;
     stick.resetStick = release;
     sticks.push(stick);
-    stick.addEventListener("pointerdown", event => {
+    bindStart(stick, event => {
       if (pointer !== null || event.button !== 0) return;
       pointer = event.pointerId;
       capture(stick, event, release);
       stick.classList.add("held");
       update(event);
     });
-    stick.addEventListener("pointermove", update);
+
     stick.addEventListener("lostpointercapture", event => releasePointer(event.pointerId));
     stick.addEventListener("contextmenu", event => event.preventDefault());
   }
   for (const type of ["pointerup", "pointercancel"]) {
     window.addEventListener(type, event => releasePointer(event.pointerId), true);
   }
+  window.addEventListener("pageshow", reset);
+  document.addEventListener("freeze",reset);
   window.addEventListener("blur", reset);
   window.addEventListener("pagehide", reset);
   window.addEventListener("orientationchange", reset);
   document.addEventListener("visibilitychange", () => { if (document.hidden) reset(); });
   return { reset, pollPads };
 }
+
