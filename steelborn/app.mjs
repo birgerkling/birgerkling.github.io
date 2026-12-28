@@ -1,11 +1,14 @@
-import { Duel } from "./combat.mjs";
-import { dt } from "./physics.mjs";
+import { Duel } from "./combat.mjs?v=four1";
+import { dt } from "./physics.mjs?v=four1";
 import { arena, X, F, U, brush } from "./arena.mjs";
-import { drawKnight } from "./knight.mjs";
-import { Effects } from "./effects.mjs";
+import {actor,field} from "./art.mjs?v=four1";
+import {roster,classes} from "./data.mjs?v=four1";
+import {Progress} from "./progress.mjs?v=four1";
+import {giant,timeWarp} from "./powers.mjs?v=four1";
+import { Effects } from "./effects.mjs?v=four1";
 import { audio, play, settings } from "./audio.mjs";
 import { bind, keys, actions, names, short } from "./controls.mjs?v=7";
-import { think, levels } from "./ai.mjs?v=2";
+import { think, levels } from "./ai.mjs?v=four1";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
   modal = $("dialog");
@@ -108,7 +111,7 @@ function help() {
         .map(
           (n, j) =>
             '<div class="control"><span>' +
-            n +
+            (j>=7?["Ability 1","Ability 2","Ultimate"][j-7]:n) +
             "</span><span>" +
             key(0, j) +
             "</span><span>" +
@@ -117,8 +120,8 @@ function help() {
         )
         .join("") +
       '<small id="controller-status">Press a button on your controller to connect.</small>' +
-      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block / Parry, R1 Awakening, L2 Rising Blade, R2 Crimson Tornado, OPTIONS Pause / Resume. A second controller controls P2 in Local Multiplayer. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
-      "<small>P2 alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again. Blue controls belong to P2.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. Jump over Crimson Tornado. Chain a light into Rising Blade, then jump to follow up. Awaken on the ground at 750 total damage dealt and taken.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
+      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block / Parry, R1 Ultimate, L2 Ability 1, R2 Ability 2, OPTIONS Pause / Resume. A second controller controls P2 in Local Multiplayer. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
+      "<small>P2 alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again. Blue controls belong to P2.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. After six hits, jump, block or dash to escape. Activate your Ultimate on the ground when ready.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
     [["Back", back]],
   );
 }
@@ -133,21 +136,43 @@ function home() {
   $("#hint").textContent = "";
 }
 let difficulty = "Medium";
-function pickLevel() {
-  dialog(
-    "Bot difficulty",
-    "<small>Same Knight stats. Faster reactions and stronger defense at higher levels.</small>",
-    [
-      ...Object.keys(levels).map((level) => [
-        level,
-        () => {
-          difficulty = level;
-          start("bot");
-        },
-      ]),
-      ["Back", () => {}],
-    ],
-  );
+const account=new Progress(), picks=["knight","knight"];
+let reward=0;
+document.fonts?.load("18px Hiero").catch(()=>{});
+function balance(){
+ $("#shop").textContent="Character Shop · "+account.coins+" ◈";
+}
+balance();
+function choose(m,i=0){
+ const shop=m==="shop",cpu=i===1&&m!=="local";
+ dialog(shop?"Character Shop":cpu?"Choose opponent":"Player "+(i+1)+" · Choose fighter",
+ '<div class="tier">TIER I &nbsp; / &nbsp; '+account.coins+' Coins</div><div class="fighters"></div>'+
+ (account.saved?"":"<small>Storage unavailable. Progress is temporary.</small>"),
+ [[shop?"Done":"Back",()=>{if(i)choose(m)}]]);
+ for(const [id,f] of Object.entries(roster)){
+ const owned=account.owned.includes(id), b=document.createElement("button");
+ b.className="fighter";b.style.setProperty("--accent",classes[f.type]);
+ b.innerHTML='<canvas width="96" height="66"></canvas><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":cpu||owned?"Select":"Locked · "+f.price)+'</b>';
+ const ctx=b.querySelector("canvas").getContext("2d");ctx.translate(48-X(0),61-F);
+ actor(ctx,{...new Duel(()=>{},f).p[0],x:0},0,null);
+ b.disabled=shop?owned||account.coins<f.price:!cpu&&!owned;
+ b.onclick=()=>{
+ modal.close();
+ if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier I</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop")}],["Cancel",()=>choose("shop")]]);return}
+ picks[i]=id;
+ if(!i)choose(m,1);else if(m==="bot")pickLevel();else start(m);
+ };
+ $(".fighters").append(b);
+ }
+}
+$("#shop").onclick=()=>choose("shop");
+function pickLevel(){
+ dialog("Bot difficulty","<small>Coins awarded per victory</small>",[
+ ...Object.entries(levels).map(([level,v])=>[level+" · "+v.reward+" ◈",()=>{difficulty=level;start("bot")}]),
+ ["Back",()=>choose("bot",1)]]);
+}
+for(const level of ["Super Easy","Super Hard","Nightmare"]){
+ const o=new Option("Duel · "+level,"Duel");o.dataset.level=level;$("select").add(o);
 }
 function start(m) {
   resetInputs();
@@ -159,7 +184,9 @@ function start(m) {
   delay = m === "training" ? 0 : 1.35;
   ready = 0;
   fx = new Effects();
+  reward=0;
   game = new Duel((e) => {
+    if(e.type==="end"){reward=account.win(mode,e.id,difficulty);balance()}
     fx.add(e);
     play(
       e.type === "end"
@@ -168,7 +195,16 @@ function start(m) {
           : "lose"
         : e.type,
     );
-  });
+  },...picks.map(id=>roster[id]));
+  for(const p of game.p){
+    $(".p"+p.id+" .fighter-name").textContent=p.c.name;
+    p.c.skills.forEach((name,j)=>{
+      const k=actions[j+7],btn=document.querySelector('[data-press="'+p.id+':'+k+'"]');
+      btn.textContent=j===2?"Ult":name.split(" ").at(-1).slice(0,5);
+      btn.setAttribute("aria-label",name);
+      $(".p"+p.id+" .skills").children[j+1].title=name;
+    })
+  }
   if (mode === "training") {
     game.p[0].x = 4.7;
     game.p[1].x = 5.7;
@@ -244,7 +280,7 @@ $("#hud").innerHTML = [0, 1]
     (i) =>
       '<div class="player p' +
       i +
-      '"><div class="title"><span class="tag"></span>KNIGHT <span class="hp"></span></div><div class="track"><i></i></div><div class="track charge"><i></i></div><div class="skills">' +
+      '"><div class="title"><span class="tag"></span><span class="fighter-name"></span> <span class="hp"></span></div><div class="track"><i></i></div><div class="track charge"><i></i></div><div class="skills">' +
       skills
         .map(
           (k) =>
@@ -293,7 +329,9 @@ function hud() {
           : v
             ? Math.ceil(v * 10) / 10 + "s"
             : short[actions.indexOf(skills[i])];
-      set(item.lastChild, text);
+      const ability=i===1||i===2;
+      item.classList.toggle("sealed",!!(ability&&p.curse));
+      set(item.lastChild,ability&&p.curse?"𓋹":ability&&p.busy[skills[i]]?"ON":ability&&!v?"A"+i:text);
       item.classList.toggle("charged", i === 3 && !!active);
     });
     if (p.combo >= 2)
@@ -344,7 +382,7 @@ document
   .forEach(
     (b) =>
       (b.onclick = () =>
-        b.dataset.mode === "bot" ? pickLevel() : start(b.dataset.mode)),
+        choose(b.dataset.mode)),
   );
 $("#fill").onclick = () => {
   const p = game.p[0];
@@ -356,6 +394,7 @@ $("select").onchange = () => {
   start("training");
 };
 window.addEventListener("blur", pause);
+window.addEventListener("orientationchange",pause);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pause();
   audio();
@@ -398,7 +437,7 @@ function frame(now) {
               : game.result
                 ? "Defeat"
                 : "Victory",
-            "",
+            mode==="bot"?"<p>+"+reward+" Coins · Balance "+account.coins+"</p>"+(account.saved?"":"Storage unavailable"):"",
             [
               ["Rematch", () => start(mode)],
               ["Main menu", home],
@@ -419,11 +458,11 @@ function frame(now) {
       }
       if (mode === "training" && game.result === null)
         for (const p of game.p)
-          if (!p.stun && game.t - game.p[1 - p.id].last > 1.5) p.hp = p.c.hp;
+          if (!p.stun && !game.army.length && game.t - game.p[1 - p.id].last > 1.5) p.hp = p.c.hp;
     }
     hud();
   }
-  const blood = game.p.some((p) => p.ult);
+  const blood = game.p.some((p) => p.ult&&p.c===roster.knight);
   c.save();
   if (fx.shake && settings.shake && !paused) {
     const a = fx.shake;
@@ -432,16 +471,17 @@ function frame(now) {
       Math.round((Math.random() * 2 - 1) * a),
     );
   }
-  arena(c, clock, blood);
+  if(settings.shake&&!paused&&game.p.some(giant))c.translate(0,Math.round(Math.sin(game.t*24)));
+  arena(c, clock, blood);field(c,game,clock);
   for (const p of game.p) {
-    drawKnight(c, p, game.t + ended, game.result);
+    p.grey=timeWarp(game.p[1-p.id]);actor(c,p,game.t+ended,game.result);
     c.fillStyle = p.id ? "#71d9ff" : "#ff5380";
     c.textAlign = "center";
     c.font = "bold 7px monospace";
     c.fillText(
       p.id ? (mode === "local" ? "P2" : "CPU") : "P1",
       X(p.x),
-      F - p.y * U - 51,
+      F - p.y * U - (giant(p)?114:58),
     );
   }
   fx.draw(c, game, clock, paused ? 0 : elapsed);
@@ -449,3 +489,4 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+

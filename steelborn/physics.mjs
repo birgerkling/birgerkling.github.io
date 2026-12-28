@@ -1,4 +1,4 @@
-import { rules } from "./data.mjs";
+import { rules } from "./data.mjs?v=four1";
 export const dt = 1 / rules.tick,
   clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
   dec = (t) => (t <= dt + 1e-8 ? 0 : t - dt);
@@ -18,7 +18,7 @@ export function move(p, dir) {
     dx += (p.push * (2 * p.pushTime - dt)) / rules.pushTime ** 2;
     p.pushTime = dec(p.pushTime);
   }
-  p.x += dt * dx;
+  p.x += dt * (p.roll ? p.spin : p.bolt ? p.boltDir*20 : dx*p.factor);
   if (p.x < 0 || p.x > rules.width) {
     if (p.wall) {
       p.push = -Math.sign(dx) * p.wall;
@@ -52,3 +52,4 @@ export function separate(a, b) {
     b.x = a.x + 0.56;
   }
 }
+

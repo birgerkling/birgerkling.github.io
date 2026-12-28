@@ -5,7 +5,7 @@ export class Effects {
   labels = [];
   add(e) {
     if (
-      !["block", "parry", "clash", "hit", "awake", "moon", "dash"].includes(
+      !["bonk","breakout","escape","block", "parry", "clash", "hit", "awake", "moon", "dash"].includes(
         e.type,
       )
     )
@@ -14,8 +14,9 @@ export class Effects {
       y = F - e.y * U;
     const name = e.broken
       ? "GUARD BREAK"
-      : { parry: "PARRY", block: "BLOCK", clash: "CLASH" }[e.type];
+      : { bonk:"BONK",breakout:"ESCAPE!",escape:"FREE",parry: "PARRY", block: "BLOCK", clash: "CLASH" }[e.type];
     if (name) this.labels.push({ x, y: y - 30, name, time: 0.52 });
+    if(e.type==="bonk")this.shake=4;
     if (e.shake) this.shake = e.shake;
     for (let i = 0; i < (e.type === "moon" ? 70 : 24); i++) {
       let a = Math.random() * 6.28,
@@ -25,7 +26,7 @@ export class Effects {
         y,
         vx: Math.cos(a) * v,
         vy: Math.sin(a) * v - (e.attack === "rise" ? 95 : 15),
-        color:
+        color: e.type==="bonk"?"#a39c81":
           i % 3 === 0
             ? "#fff"
             : name
@@ -41,6 +42,7 @@ export class Effects {
     const { box, glow, line } = brush(c);
     this.shake = Math.max(0, this.shake - dt * 33);
     for (const s of g.shots) {
+      if(s.glyph||s.a.kind==="rock")continue;
       let x = X(s.x);
       glow(x, F - 18, 24, "#fe124a90");
       for (let j = 0; j < 36; j++) {
@@ -87,3 +89,4 @@ export class Effects {
     });
   }
 }
+

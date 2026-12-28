@@ -1,29 +1,12 @@
-export const levels = {
-  Easy: {
-    delay: 0.3,
-    jitter: 0.24,
-    guard: 0.09,
-    dodge: 0.15,
-    chain: 0.08,
-    wait: 0.35,
-  },
-  Medium: {
-    delay: 0.09,
-    jitter: 0.09,
-    guard: 0.43,
-    dodge: 0.7,
-    chain: 0.6,
-    wait: 0,
-  },
-  Hard: {
-    delay: 0.05,
-    jitter: 0.04,
-    guard: 0.83,
-    dodge: 0.95,
-    chain: 0.94,
-    wait: 0,
-  },
-};
+const rows=[
+ ["Super Easy",10,10,15,20,.48,.32,.035,.05,.03,.55],
+ ["Easy",25,25,30,40,.3,.24,.09,.15,.08,.35],
+ ["Medium",45,45,50,75,.09,.09,.43,.7,.6,0],
+ ["Hard",65,65,65,150,.05,.04,.83,.95,.94,0],
+ ["Super Hard",85,85,80,250,.035,.025,.91,.98,.97,0],
+ ["Nightmare",100,100,100,500,.017,0,1,1,1,0]
+];
+export const levels=Object.fromEntries(rows.map(([name,reaction,precision,aggression,reward,delay,jitter,guard,dodge,chain,wait])=>[name,{reaction,precision,aggression,reward,delay,jitter,guard,dodge,chain,wait}]));
 export function think(game, mode, brain) {
   const [q, p] = game.p;
   if (game.t < brain.next) return;
@@ -50,7 +33,12 @@ export function think(game, mode, brain) {
   const d = Math.abs(p.x - q.x),
     r = Math.random(),
     dir = p.x > q.x ? "left" : "right";
+  if(p.escape){tap("jump");return}
+  if(p.roll){key(dir,true);return}
   if (p.stun || p.wind) return;
+  if(game.rain.some(z=>z.owner===q&&Math.abs(z.x-p.x)<.75)&&r<ai.dodge){
+    key(p.x<5.2?"right":"left",true);tap("dash");return
+  }
   if (r < ai.wait) return;
   if (p.charge >= p.c.ult.need && !p.y) {
     tap("ult");
@@ -72,12 +60,18 @@ export function think(game, mode, brain) {
     return;
   }
   if (d > 1.1) key(dir, true);
+  if(p.c.name==="PHARAOH"&&d<=5){
+    if(!p.cd.storm&&!p.busy.storm&&r<.2)tap("storm");
+    else if(!p.cd.rise&&!p.busy.rise&&r<.35)tap("rise");
+    else tap(d>4||r<.52?"heavy":"light");
+    return;
+  }
   if (d > 2.5) {
-    if (!p.cd.storm && r < 0.17) tap("storm");
+    if (!p.cd.storm && r < .17*ai.aggression/50) tap("storm");
     else if (!p.cd.dash && r < 0.42) tap("dash");
   } else if (d <= 1.7) {
     if (q.y > 0.7) tap("jump");
-    if (brain.level === "Hard" && d <= 1.23) {
+    if (ai.precision >= 65 && d <= 1.23) {
       if (q.guard) tap(p.cd.rise ? "heavy" : "rise");
       else if (q.stun && q.stun > 0.3) tap("heavy");
       else tap("light");
@@ -88,3 +82,4 @@ export function think(game, mode, brain) {
     else tap(d > 1.22 || q.guard || r < 0.51 ? "heavy" : "light");
   }
 }
+
