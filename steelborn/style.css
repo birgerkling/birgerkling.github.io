@@ -702,3 +702,57 @@ dialog:has(.tiers){width:min(96vw,590px);padding:clamp(10px,2vw,22px)}
  .fighter .portrait{height:72px}
  .fighter span,.fighter small,.fighter em{font-size:11px}
 }
+
+/* Portrait fighting surface. Each local player gets a separate coordinate system. */
+@media (orientation:portrait) {
+  body.touch {
+    --safe:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 8px);
+    --arena:min(100vw,calc(var(--safe) * .59));
+    height:100dvh;
+    min-height:0;
+    padding:calc(env(safe-area-inset-top,0px) + 4px) env(safe-area-inset-right,0px) calc(env(safe-area-inset-bottom,0px) + 4px) env(safe-area-inset-left,0px);
+    justify-content:flex-start;
+    overflow:hidden;
+    touch-action:none;
+  }
+  body.touch #stage {flex:none;width:var(--arena);margin-top:calc(var(--arena) * .18)}
+  body.touch #hud {top:-18cqw;height:20cqw}
+  body.touch #pause {top:-17cqw;min-height:min(36px,16cqw)}
+  body.touch #stage:has(#training:not([hidden])) {margin-bottom:calc(var(--arena) * .11)}
+  .touch #pads {
+    flex:1;min-height:0;width:100%;padding:0;gap:0;container-type:size;
+    grid-template-columns:100%;grid-template-rows:100%;justify-items:center;
+    background:radial-gradient(ellipse at 50% 20%,#21182b,transparent 76%);
+  }
+  .touch.local #pads {grid-template-rows:50% 50%}
+  .touch #pads .pad {
+    position:relative;display:block;width:min(100%,95cqh);height:100%;
+    container-type:inline-size;
+  }
+  .touch.local #pads .pad {width:min(100%,47.5cqh)}
+  #pads .pad > * {
+    position:absolute;left:var(--x);top:var(--y);width:var(--diameter);height:auto;
+    min-height:0;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+    grid-area:auto;
+  }
+  #pads .stick {--x:25%;--y:63%;--diameter:40%;--stick:40cqw}
+  #pads [data-press$=":dash"] {--x:16%;--y:32%;--diameter:19%}
+  #pads [data-press$=":light"] {--x:83%;--y:40%;--diameter:30%}
+  #pads [data-press$=":heavy"] {--x:47%;--y:38%;--diameter:22%}
+  #pads [data-press$=":guard"] {--x:68%;--y:72%;--diameter:25%}
+  #pads [data-press$=":rise"] {--x:33%;--label:"A1"}
+  #pads [data-press$=":storm"] {--x:59%;--label:"A2"}
+  #pads [data-press$=":ult"] {--x:84%;--label:"ULT";color:#ffda91}
+  #pads .pad button {
+    font:800 clamp(10px,4cqw,24px) system-ui;
+    text-transform:uppercase;display:grid;place-content:center;
+    background:radial-gradient(at 45% 20%,#433954,#171526 76%);
+    border:2px solid var(--ring,#d1ab83);
+  }
+  #pads .pad button:nth-child(n+6) {
+    --y:15%;--diameter:20%;font-size:0;background:radial-gradient(at 45% 20%,#913850,#361127 76%);
+    border-color:var(--ring,#ef977f)
+  }
+  #pads .pad button:nth-child(n+6)::before {content:var(--label);font-size:clamp(11px,5cqw,26px)}
+  #pads .pad button.held {background:#ae3851;box-shadow:inset 0 0 12px #280b24,0 0 12px var(--ring,#fa815698)}
+}
