@@ -1,10 +1,7 @@
 import {brush,X,F,U} from "./arena.mjs";
 import {inferno,ogre,cyburai,warden} from "./data.mjs?v=pharaoh1";
 import {phased,reach} from "./generation.mjs?v=pharaoh1";
-const images=new Map(),green="#62ffad",violet="#de83ff",gold="#ffcb4b";
-for(const f of [inferno,ogre,cyburai,warden]){
- const img=new Image();img.src="steelborn/"+f.name.toLowerCase()+".webp";images.set(f,img);
-}
+const green="#62ffad",violet="#de83ff",gold="#ffcb4b";
 function links(c,x,y,u,v){
  const n=Math.ceil(Math.hypot(u-x,v-y)/6);
  c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
@@ -32,15 +29,13 @@ export function status(c,p,t){
  if(p.portal)sparks(c,x,y,t,green,36)
 }
 export function secondActor(c,p,t){
- const {line:l,box:b,glow}=brush(c),img=images.get(p.c),x=X(p.x),y=F-Math.round(p.y*U);
+ const {line:l,box:b,glow}=brush(c),x=X(p.x),y=F-Math.round(p.y*U);
  const fire=p.c===inferno,orc=p.c===ogre,cy=p.c===cyburai;
  const color=fire?"#ff5d10":orc?"#ff3539":cy?violet:green;
  if(p.flash)sparks(c,X(p.fadeX),y,t,violet,30);
  if(phased(p)){sparks(c,x,y,t,violet,40);return}
  const s=p.at,f=s?Math.min(1,s.t/s.total):0,hit=s?.a.basic;
  const thrust=hit?Math.sin(Math.PI*Math.min(1,f*1.35)):0;
- const h=orc?66:cy?53:61,w=img.naturalWidth?Math.round(h*img.naturalWidth/img.naturalHeight):50;
- const offset=orc?.52:cy?.56:fire?.58:.55;
  c.save();c.translate(x,y);c.scale(p.face,1);
  if(!p.hp)c.rotate(-1.5);else if(p.stun)c.rotate(-.16);
  if(p.ult||p.pact)glow(0,-26,45,color+"96");
@@ -50,15 +45,97 @@ export function secondActor(c,p,t){
      l(0,v,-(p.running||p.dd)*p.face*(p.dash?60:12*p.momentum)*(1+.3*Math.sin(i+t*20)),v,"#af5aff99",2)
    }
  }
- if(img.naturalWidth){
-   const stride=p.walk&&!p.y?Math.abs(Math.sin(t*16)):0;
-   c.save();c.translate(thrust*6,-Math.round(3*stride));c.rotate(thrust*.16+(p.guard?-.12:0));
-   c.drawImage(img,-Math.round(w*offset),-h,w,h);c.restore();
- }else b(-9,-42,18,42,color);
- if(p.guard){l(19,-43,19,-9,"#a4f5ff",2);glow(19,-25,17,"#80cfff77")}
- if(orc&&p.ult){glow(4,-49,12,"#ff0000");b(0,-49,8,2,"#ff2638")}
+ const ink="#100e20", metal=fire?"#633348":orc?"#788833":cy?"#40365f":"#344555",
+ edge=fire?"#ffb74b":orc?"#bfd05e":cy?"#cfbbff":"#dcc3bf",
+ cloth=fire?"#a51e39":orc?"#a63a2e":cy?"#882ab8":"#176350",
+ shine=fire?"#fff050":orc?p.ult?"#ff2034":"#ffcb42":cy?"#ffafff":green;
+ const phase=t*(orc?11:cy?21:15),stride=p.walk&&!p.stun&&!p.dash;
+ function plate(x,y,w,h,base=metal,rim=edge){
+   b(x+1,y-1,w-2,h+2,ink);b(x-1,y+1,w+2,h-2,ink);
+   b(x,y,w,h,base);b(x+1,y,w-2,1,rim);b(x,y+1,2,h-3,rim);
+   b(x+2,y+h-3,w-2,3,"#100e2066");
+ }
+ function limb(x,y,u,v,n){
+   l(x-n/2-1,y-n/2-1,u-n/2-1,v-n/2-1,ink,n+2);
+   l(x-n/2,y-n/2,u-n/2,v-n/2,metal,n);
+ }
+ for(const d of [-1,1]){
+   const step=p.y?d*4:p.dash?d*7:stride?Math.sin(phase)*6:0;
+   const foot=d*((orc?9:5)+step),lift=p.y?(d>0?7:2):stride?Math.max(0,d*Math.cos(phase)*5):0;
+   limb(d*4,-16,foot,-5-lift,orc?9:6);
+   plate(foot-(orc?5:3),-7-lift,orc?13:9,6,orc?"#5e3a32":metal);
+   b(foot-2,-5-lift,5,1,orc?edge:color)
+ }
+ c.translate(Math.round(p.dash?6:thrust*4),p.land?3:p.guard?2:stride?Math.round(Math.abs(Math.cos(phase))*2):0);
+ const wind=Math.round(Math.sin(t*7)*2),shoulder=orc?14:9;
+ if(!orc){
+   for(const d of [0,1]){
+     const u=-21-d*6-(p.walk||p.dash?7:0),v=(cy?-34:-11)+wind+d*5;
+     l(-6,-33,u/2,v-4,ink,6);l(u/2,v-4,u,v,ink,5);
+     l(-6,-32,u/2,v-3,cloth,4);l(u/2,v-3,u,v+1,cloth,3);
+     b(u,v+1,4,1,color)
+   }
+ }
+ const w=orc?15:cy?8:10;
+ plate(-w,-34,2*w,20);
+ for(const d of [-1,1]){
+   l(d*7,-31,d*2,-26,orc?"#623426":edge,2);
+   if(fire)l(d*6,-21,0,-26,color,2);
+   if(!orc)plate(d*6-3,-17,6,8,cloth);
+ }
+ b(-w,-19,2*w,4,ink);b(-2,-19,6,4,gold);b(0,-18,2,2,cloth);
+ if(orc){
+   for(let i=-3;i<=3;i++)b(i*4-2,-38,5,7+Math.abs(i)%2*3,i%2?"#af897a":"#f5d6ab");
+   plate(-10,-50,21,17);
+   for(const d of [-1,1]){
+     l(d*9,-45,d*15,-48,metal,4);
+     b(d*6-1,-40,3,6,"#fff3c9");b(d*6,-42,2,3,"#fff3c9");
+     b(d*5,-45,5,3,ink);b(d*5+1,-44,3,2,shine)
+   }
+   b(0,-42,5,4,"#df7440");b(-4,-35,12,4,"#e8c89f");b(-1,-32,6,4,"#bc9681");
+   if(p.ult)glow(3,-43,12,"#ff000088")
+ }else{
+   plate(-8,-47,18,14);b(-6,-43,16,8,ink);
+   for(const d of [-1,1]){
+     if(fire||cy){
+       const a=d*10;
+       l(d*6,-45,a,-51,ink,5);l(a,-51,d*7,-56,ink,3);
+       l(d*6+1,-45,a+1,-51,fire?color:edge,3);l(a+1,-51,d*7+1,-55,edge,1)
+     }else{
+       b(d*7,-52,3,7,edge);b(d*7,-53,2,2,ink);
+       b(d*5+1,-43,2,7,green)
+     }
+   }
+   if(cy){l(-6,-43,3,-39,violet,2);l(3,-39,9,-43,shine,2);b(2,-40,3,2,"#fff")}
+   if(fire){b(0,-49,3,8,color);b(-4,-41,5,2,shine);b(5,-41,4,2,shine);b(1,-37,5,1,color)}
+   if(p.c===warden){b(1,-43,2,8,green);plate(-2,-53,7,7,edge);b(0,-51,3,3,ink);b(1,-48,1,2,ink);links(c,-8,-31,5,-22)}
+   b(-9,-34,19,4,cloth);b(-6,-33,12,1,color);b(0,-27,4,4,shine)
+ }
+ for(const d of [-1,1]){
+   const swing=hit&&(!cy||hit===2||d===(p.blade?1:-1));
+   const x=p.guard?12+d*3:d*(shoulder+4)+(swing?thrust*(d<0?22:9):0);
+   const v=p.guard?-30+d*5:swing?-21-8*thrust:orc&&d>0?-29:-20+(stride?d*Math.sin(phase)*3:0);
+   limb(d*shoulder,-29,x,v,orc?9:5);
+   plate(d*shoulder-5,-35,orc?13:10,9,orc?"#655367":metal,orc?"#dbc8b7":edge);
+   if(orc||fire)b(d*shoulder,-38,3,5,orc?"#ffeac9":gold);
+   if(!swing&&!(s?.a.kind==="quake"||s?.a.kind==="phantom")){
+     if(cy)sword(c,x,v,d>0?(p.guard?-1.35:-.53):2.76,21,violet);
+     if(d>0&&fire){
+       const len=p.ult?75:32;
+       sword(c,x,v,-1.05,len,color);sword(c,x+2,v,-1.05,len-3,gold);b(x-5,v-5,13,3,gold)
+     }
+     if(d>0&&orc&&s?.a.kind!=="feast"){
+       l(x,v,x+6,v-30,ink,6);l(x+1,v,x+7,v-30,"#a06638",4);
+       plate(x+1,v-33,14,20,"#774126","#d89550");
+       for(const y of [v-30,v-20]){b(x+1,y,14,3,"#a2999c");b(x+15,y,4,2,"#fff3ce")}
+     }
+     if(d>0&&p.c===warden){
+       links(c,x,v,x+9,-10+wind);plate(x+5,-14+wind,10,10);b(x+8,-11+wind,4,4,green);glow(x+10,-9,10,"#35ff9955")
+     }
+   }
+   plate(x-3,v-3,orc?9:7,7)
+ }
  if(fire&&(p.pact||p.ult))sparks(c,0,-12,t,color,p.ult?48:15);
- if(fire&&p.ult&&!hit)sword(c,4,-21,-1.05,75,color);
  if(s?.a.kind==="feast"&&!s.used){
    const dy=Math.sin(t*20)*3;l(24,-29,12,-42+dy,"#ffdfb4",4);b(5,-48+dy,15,12,"#bc5424");b(7,-47+dy,9,4,gold)
  }

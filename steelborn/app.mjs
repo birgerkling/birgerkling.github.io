@@ -1,8 +1,8 @@
-import {status} from "./visuals.mjs?v=pharaoh1";
+import {status} from "./visuals.mjs?v=pixel2";
 import { Duel } from "./combat.mjs?v=pharaoh1";
 import { dt } from "./physics.mjs?v=pharaoh1";
 import { arena, X, F, U, brush } from "./arena.mjs";
-import {actor,field} from "./art.mjs?v=pharaoh1";
+import {actor,field} from "./art.mjs?v=pixel2";
 import {roster,classes,opponent} from "./data.mjs?v=pharaoh1";
 import {Progress,prize} from "./progress.mjs?v=tiergate1";
 import {giant,timeWarp} from "./powers.mjs?v=pharaoh1";
@@ -502,4 +502,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
 

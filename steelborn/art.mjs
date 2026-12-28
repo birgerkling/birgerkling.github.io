@@ -1,4 +1,4 @@
-import {secondActor,scenery} from "./visuals.mjs?v=pharaoh1";
+import {secondActor,scenery} from "./visuals.mjs?v=pixel2";
 import {brush,F,X,U} from "./arena.mjs";
 import {drawKnight} from "./knight.mjs";
 import {giant,timeWarp} from "./powers.mjs?v=pharaoh1";
