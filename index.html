@@ -135,7 +135,47 @@
       const cards = new Map(Array.from(games.children, card => [card.dataset.game, card]));
       const storageKey = 'burgerblox.menu.recentGames';
 
+      const sessionKey='burgerblox:cloud-account:v1';
+      function active(){
+        try{return JSON.parse(localStorage.getItem(sessionKey))?.token||null}catch{return null}
+      }
+      const token=active(), cacheKey=storageKey+'.account';
+      function cache(){
+        try{const c=JSON.parse(localStorage.getItem(cacheKey));if(c?.session===token?.slice(-24))return c}catch{}
+        return {session:token?.slice(-24),times:{},pending:{}};
+      }
+      async function refresh(id,at){
+        if(!token||active()!==token)return;
+        try{
+          const headers={Authorization:'Bearer '+token};
+          const options={headers,credentials:'omit',cache:'no-store'};
+          if(id){
+            headers['Content-Type']='application/json';
+            Object.assign(options,{method:'POST',keepalive:true,body:JSON.stringify({id,at})});
+          }
+          const res=await fetch('https://burgerblox-accounts.birger-kling.chatgpt.site/api/recent',options);
+          if(!res.ok)return;
+          const {recent}=await res.json();
+          if(active()!==token)return;
+          const c=cache();
+          if(id&&c.pending[id]===at){delete c.pending[id];delete c.times[id]}
+          for(const [game,time] of Object.entries(recent))if(cards.has(game))c.times[game]=Math.max(c.times[game]||0,time);
+          localStorage.setItem(cacheKey,JSON.stringify(c));sortGames();
+        }catch{/* Retry pending game launches when the menu returns. */}
+      }
+      function restore(){
+        if(active()!==token){location.reload();return}
+        sortGames();
+        if(!token)return;
+        const pending=Object.entries(cache().pending);
+        if(!pending.length)void refresh();
+        else for(const [id,at] of pending)void refresh(id,at);
+      }
       function recentGames() {
+        if(token){
+          const {times}=cache();
+          return Object.keys(times).filter(id=>cards.has(id)).sort((a,b)=>times[b]-times[a]);
+        }
         try {
           const saved = JSON.parse(localStorage.getItem(storageKey));
           if (Array.isArray(saved)) {
@@ -160,6 +200,13 @@
         const card = event.target.closest('.game-card');
         if (!card) return;
         const id = card.dataset.game;
+        if(active()!==token)return;
+        if(token){
+          const c=cache(),at=Date.now();
+          c.pending[id]=c.times[id]=at;
+          try{localStorage.setItem(cacheKey,JSON.stringify(c))}catch{}
+          void refresh(id,at);return;
+        }
         const order = [id, ...recentGames().filter(game => game !== id)];
         try {
           localStorage.setItem(storageKey, JSON.stringify(order));
@@ -173,9 +220,15 @@
         if (event.button === 1) rememberGame(event);
       });
       window.addEventListener('pageshow', event => {
-        if (event.persisted) sortGames();
+        if (event.persisted) restore();
       });
-      sortGames();
+      addEventListener('online',restore);
+      addEventListener('storage',e=>{
+        if(e.key===sessionKey&&active()!==token)location.reload();
+        else if(e.key===cacheKey||e.key===storageKey)sortGames();
+      });
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)restore()});
+      restore();
     })();
   </script>
 <script src="./advent-wallet.js?v=18"></script>
