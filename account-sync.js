@@ -30,7 +30,14 @@
     if(token)headers.Authorization='Bearer '+token;
     const response=await fetch(api+path,{method,headers,keepalive:method==='PATCH'&&JSON.stringify(body).length<12000,signal:globalThis.AbortSignal?.timeout?.(15000),...(body!==undefined?{body:JSON.stringify(body)}:{}),credentials:'omit'});
     const data=await response.json();
-    if(!response.ok&&response.status!==409)throw Error(data.error||'Kontotjänsten svarade inte.');
+    if(!response.ok&&response.status!==409){
+      if(response.status===401&&path==='/api/account'&&read(sessionKey)?.token===token){
+        write('burgerblox:offline:'+session.name,localSaves());
+        localStorage.removeItem(sessionKey);localStorage.removeItem(syncKey);
+        installSaves(read(guestKey)||{});localStorage.removeItem(guestKey);location.reload();
+      }
+      throw Error(data.error||'Kontotjänsten svarade inte.');
+    }
     return {ok:response.ok,data};
   }
   async function sync(pull=false){
@@ -96,6 +103,33 @@
       if(session)show('Inloggad som '+session.name);
     }
     render();
+    const edit=document.querySelector('#edit-profile'),panel=document.querySelector('#profile');
+    if(edit&&panel&&session){
+      const f=panel.querySelector('form'),msg=f.querySelector('[role=alert]');
+      edit.hidden=false;
+      edit.onclick=()=>{f.reset();f.elements.nextName.value=session.name;msg.textContent='';panel.showModal()};
+      f.querySelector('[type=button]').onclick=()=>panel.close();
+      panel.onclose=()=>f.reset();
+      panel.oncancel=e=>{if(f.querySelector('button').disabled)e.preventDefault()};
+      f.onsubmit=async e=>{
+        e.preventDefault();
+        const {nextName,currentPin,newPin,repeatPin}=f.elements;
+        if(newPin.value!==repeatPin.value){msg.textContent='De nya koderna är olika.';return}
+        if(nextName.value.trim()===session.name&&!newPin.value){msg.textContent='Välj ett nytt namn eller en ny kod.';return}
+        const body={name:nextName.value.trim(),currentPin:currentPin.value,newPin:newPin.value};
+        const busy=v=>f.querySelectorAll('button,input').forEach(b=>b.disabled=v);
+        busy(true);msg.textContent='Sparar…';
+        try{
+          if(read(sessionKey)?.token!==session.token)throw Error('Logga in igen.');
+          const {ok,data}=await request('/api/profile','POST',body,session.token);
+          if(!ok)throw Error(data.error);
+          if(read(sessionKey)?.token!==session.token){location.reload();return}
+          session.name=data.name;write(sessionKey,session);localStorage.setItem(displayKey,data.name);
+          panel.close();render();show('Ändringar sparade · Inloggad som '+data.name);
+        }catch(error){msg.textContent=error.message}
+        finally{busy(false)}
+      };
+    }
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(session)return;

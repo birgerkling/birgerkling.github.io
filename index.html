@@ -34,9 +34,32 @@
         <button type="submit" value="register">Skapa konto</button>
       </div>
       <button type="button" id="burger-account-save" hidden>Spara i molnet</button>
+      <button type="button" id="edit-profile" hidden>Ändra namn och kod</button>
       <button type="button" id="burger-account-logout" hidden>Logga ut</button>
       <p id="burger-name-status" role="status" hidden></p>
     </form>
+    <style>
+    #profile{width:min(380px,92vw);box-sizing:border-box;background:#170e0c;color:#fff4ea;border:1px solid #92462c;border-radius:20px;padding:20px}
+    #profile::backdrop{background:#000b}
+    #profile h2{margin:0 0 16px;font-size:1.3rem}
+    #profile input,#profile button{box-sizing:border-box;border-radius:10px;border:1px solid #714032;background:#090707;color:inherit;padding:10px;min-height:44px;font:inherit}
+    #profile input{display:block;width:100%;margin:5px 0 12px}
+    #profile button[type=submit]{background:#ff9a47;color:#170e0c;font-weight:bold}
+    #profile p{font-size:.88rem;color:#ffca99}
+    #burger-name>button{margin-top:6px}
+    </style>
+    <dialog id="profile" aria-labelledby="profile-title">
+      <form>
+        <h2 id="profile-title">Ändra namn och kod</h2>
+        <label>Kontonamn<input name="nextName" autocomplete="username" minlength="2" maxlength="24" required></label>
+        <label>Nuvarande kod<input name="currentPin" autocomplete="current-password" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+        <label>Ny kod (valfritt)<input name="newPin" autocomplete="new-password" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Fyra siffror"></label>
+        <label>Bekräfta ny kod<input name="repeatPin" autocomplete="new-password" type="password" inputmode="numeric" maxlength="4"></label>
+        <p>Lämna båda nya kodfälten tomma för att behålla koden. Vid kodbyte loggas andra enheter ut.</p>
+        <p role="alert"></p>
+        <button type="submit">Spara ändringar</button> <button type="button">Avbryt</button>
+      </form>
+    </dialog>
     </section>
     <h2 class="library-heading" id="games-title">Spel</h2>
     <nav id="games" aria-labelledby="games-title">
@@ -155,7 +178,7 @@
     })();
   </script>
 <script src="./advent-wallet.js?v=18"></script>
-<script src="./account-sync.js?v=steel1"></script>
+<script src="./account-sync.js?v=profile1"></script>
   <script src="./christmas-music.js?v=1" defer></script>
 </body>
 </html>
