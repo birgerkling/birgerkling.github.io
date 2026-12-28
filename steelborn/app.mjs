@@ -162,10 +162,10 @@ function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
  modal.scrollTop=0;
  for(const [id,f] of Object.entries(roster)){
  if(f.tier!==tier)continue;
- const owned=account.owned.includes(id), b=document.createElement("button");
+ const owned=account.owned.includes(id), selectable=m==="training"||owned, b=document.createElement("button");
  b.className="fighter";b.style.setProperty("--accent",classes[f.type]);
- b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+(f.passive?'<em>'+f.passive+'</em>':'')+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":cpu||owned?"Select":"Locked · "+f.price)+'</b>';
- b.disabled=shop?locked||owned||account.coins<f.price:!cpu&&!owned;
+ b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+(f.passive?'<em>'+f.passive+'</em>':'')+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":selectable?"Select":"Locked · "+f.price)+'</b>';
+ b.disabled=shop?locked||owned||account.coins<f.price:!selectable;
  b.onclick=()=>{
  modal.close();
  if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier "+(tier===2?"II":"I")+"</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop",0,tier)}],["Cancel",()=>choose("shop",0,tier)]]);return}
