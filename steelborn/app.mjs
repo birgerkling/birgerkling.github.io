@@ -4,7 +4,7 @@ import { dt } from "./physics.mjs?v=pharaoh1";
 import { arena, X, F, U, brush } from "./arena.mjs";
 import {actor,field} from "./art.mjs?v=pharaoh1";
 import {roster,classes,opponent} from "./data.mjs?v=pharaoh1";
-import {Progress,prize} from "./progress.mjs?v=steel1";
+import {Progress,prize} from "./progress.mjs?v=tiergate1";
 import {giant,timeWarp} from "./powers.mjs?v=pharaoh1";
 import { Effects } from "./effects.mjs?v=gen2";
 import { audio, play, settings } from "./audio.mjs";
@@ -149,9 +149,10 @@ function balance(){
 }
 balance();
 function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
+ const locked=m==="shop"&&!account.canBuyTier(tier);
  const shop=m==="shop",cpu=i===1&&m!=="local";
  dialog(shop?"Character Shop":cpu?"Choose opponent":"Player "+(i+1)+" · Choose fighter",
- '<div class="tier">'+account.coins+' Coins</div><div class="tiers"><button data-tier="1">Tier I</button><button data-tier="2">Tier II</button></div><div class="fighters"></div>'+
+ '<div class="tier">'+account.coins+' Coins'+(locked?' · Tier II locked · Buy 2 Tier I fighters ('+account.purchased(1)+'/2)':'')+'</div><div class="tiers"><button data-tier="1">Tier I</button><button data-tier="2">Tier II</button></div><div class="fighters"></div>'+
  (account.saved?"":"<small>Storage unavailable. Progress is temporary.</small>"),
  [[shop?"Done":"Back",()=>{if(i)choose(m)}]]);
  for(const tab of modal.querySelectorAll("[data-tier]")){
@@ -164,7 +165,7 @@ function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
  const owned=account.owned.includes(id), b=document.createElement("button");
  b.className="fighter";b.style.setProperty("--accent",classes[f.type]);
  b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+(f.passive?'<em>'+f.passive+'</em>':'')+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":cpu||owned?"Select":"Locked · "+f.price)+'</b>';
- b.disabled=shop?owned||account.coins<f.price:!cpu&&!owned;
+ b.disabled=shop?locked||owned||account.coins<f.price:!cpu&&!owned;
  b.onclick=()=>{
  modal.close();
  if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier "+(tier===2?"II":"I")+"</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop",0,tier)}],["Cancel",()=>choose("shop",0,tier)]]);return}

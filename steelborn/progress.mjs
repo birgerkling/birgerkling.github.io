@@ -19,9 +19,15 @@ export class Progress{
  if(mode!=="bot"||result!==0)return 0;
  const n=prize(level,tier);this.coins+=n;this.save();return n
  }
+ purchased(tier){
+ return this.owned.filter(id=>roster[id]?.tier===tier&&roster[id].price>0).length;
+ }
+ canBuyTier(tier){
+ return tier===1||this.purchased(tier-1)>=2;
+ }
  buy(id){
  const price=roster[id]?.price;
- if(!price||this.owned.includes(id)||price>this.coins)return false;
+ if(!price||!this.canBuyTier(roster[id].tier)||this.owned.includes(id)||price>this.coins)return false;
  this.coins-=price;this.owned.push(id);this.save();return true
  }
 }
