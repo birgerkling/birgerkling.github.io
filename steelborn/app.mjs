@@ -152,9 +152,7 @@ function choose(m,i=0){
  for(const [id,f] of Object.entries(roster)){
  const owned=account.owned.includes(id), b=document.createElement("button");
  b.className="fighter";b.style.setProperty("--accent",classes[f.type]);
- b.innerHTML='<canvas width="96" height="66"></canvas><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":cpu||owned?"Select":"Locked · "+f.price)+'</b>';
- const ctx=b.querySelector("canvas").getContext("2d");ctx.translate(48-X(0),61-F);
- actor(ctx,{...new Duel(()=>{},f).p[0],x:0},0,null);
+ b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":cpu||owned?"Select":"Locked · "+f.price)+'</b>';
  b.disabled=shop?owned||account.coins<f.price:!cpu&&!owned;
  b.onclick=()=>{
  modal.close();
