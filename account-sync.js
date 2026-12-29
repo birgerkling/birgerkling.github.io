@@ -62,6 +62,22 @@
               return true;
             }
             const conflicts=Object.keys(changes).filter(key=>(data.saves[key]??null)!==(baseline.saves[key]??null));
+            // A friend may accept during a bot match. Apply only the new win
+            // to the current inventory, never restore fighters already sent away.
+            if(conflicts.length===1&&conflicts[0]===steel&&data.saves[steel]&&changes[steel]){
+              const old=JSON.parse(baseline.saves[steel]||'{"coins":0,"owned":["knight"]}');
+              const local=JSON.parse(changes[steel]),cloud=JSON.parse(data.saves[steel]);
+              const gain=local.coins-old.coins;
+              if(gain>0&&JSON.stringify(old.owned)===JSON.stringify(local.owned)&&localStorage.getItem(steel)===changes[steel]&&Number.isSafeInteger(cloud.coins+gain)){
+                cloud.coins+=gain;
+                changes[steel]=JSON.stringify(cloud);
+                localStorage.setItem(steel,changes[steel]);
+                baseline={token:session.token,revision:data.revision,saves:{...baseline.saves,[steel]:data.saves[steel]}};
+                write(syncKey,baseline);
+                window.dispatchEvent(new Event('storage'));
+                continue;
+              }
+            }
             if(conflicts.includes(steel)&&!form){
               if(!window.steelWarned)alert('STEELBORN har olika sparningar här och på kontot. Din lokala sparning finns kvar. Öppna BurgerBlox-menyn för att kontrollera synkningen.');
               window.steelWarned=true;
@@ -187,12 +203,14 @@
   }
   if(document.querySelector('script[data-steel-sync]')){
     window.steelReady=session?sync(true):Promise.resolve();
+    window.steelSave=()=>{if(session)void sync()};
+  }
+  if(form||document.querySelector('script[data-steel-sync]')){
     window.reloadSteel=async()=>{
       for(let i=0;i<5&&syncing;i++)await new Promise(r=>setTimeout(r,200));
       if(!await sync(true))return false;
       return sync(true);
     };
-    window.steelSave=()=>{if(session)void sync()};
   }
   if(session){
     setInterval(()=>{void sync();},3000);

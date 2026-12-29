@@ -9,6 +9,14 @@ const rows=[
 export const levels=Object.fromEntries(rows.map(([name,reaction,precision,aggression,reward,delay,jitter,guard,dodge,chain,wait])=>[name,{reaction,precision,aggression,reward,delay,jitter,guard,dodge,chain,wait}]));
 export function think(game, mode, brain) {
   const [q, p] = game.p;
+  if(p.escapeTicks&&(mode==="bot"||mode==="Duel")){
+    if(brain.window!==p.escapeId){
+      brain.window=p.escapeId;
+      const chance={"Super Easy":.05,Easy:.18,Medium:.45,Hard:.75,"Super Hard":.96,Nightmare:1}[brain.level]??.45;
+      brain.reactAt=Math.random()<chance?Math.round(300-600*(.06+(1-chance)*.24+Math.random()*.1)):-1;
+    }
+    if(p.escapeTicks<=brain.reactAt){game.tap(1,"escape");return}
+  }
   if (game.t < brain.next) return;
   const ai = levels[brain.level] || levels.Medium;
   brain.next = game.t + ai.delay + Math.random() * ai.jitter;
@@ -33,7 +41,7 @@ export function think(game, mode, brain) {
   const d = Math.abs(p.x - q.x),
     r = Math.random(),
     dir = p.x > q.x ? "left" : "right";
-  if(p.escape){tap("jump");return}
+
   if(p.roll){key(dir,true);return}
   if (p.stun || p.wind) return;
   if(game.rain.some(z=>z.owner===q&&Math.abs(z.x-p.x)<.75)&&r<ai.dodge){

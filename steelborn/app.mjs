@@ -1,17 +1,17 @@
-import {friends} from "../friends.mjs?v=friends1";
-import {connect} from "./online.mjs?v=friends1";
+import {friends} from "../friends.mjs?v=trade1";
+import {connect} from "./online.mjs?v=trade1";
 import {status} from "./visuals.mjs?v=pixel2";
-import { Duel } from "./combat.mjs?v=online1";
+import { Duel } from "./combat.mjs?v=trade1";
 import { dt } from "./physics.mjs?v=pharaoh1";
 import { arena, X, F, U, brush } from "./arena.mjs";
 import {actor,field} from "./art.mjs?v=pixel2";
 import {roster,classes,opponent} from "./data.mjs?v=pharaoh1";
 import {Progress,prize} from "./progress.mjs?v=tiergate1";
 import {giant,timeWarp} from "./powers.mjs?v=online1";
-import { Effects } from "./effects.mjs?v=gen2";
+import { Effects } from "./effects.mjs?v=trade1";
 import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs?v=judge1";
-import { think, levels } from "./ai.mjs?v=gen2";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=trade1";
+import { think, levels } from "./ai.mjs?v=trade1";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
   modal = $("dialog");
@@ -50,7 +50,7 @@ function search(invite){
  const fighter=picks[0];
  dialog(invite?"Friend match":"Searching for players…","<p>"+roster[fighter].name+" · Tier "+(roster[fighter].tier===1?"I":"II")+"</p><small>Same Tier · 50 Coins for a verified win. Both players must compete.</small>",[["Cancel",()=>net?.close()]]);
  if(invite)modal.querySelector("p").prepend(document.createTextNode(invite.name+" · "));
- net=connect(fighter,token,actions,(side,opponent)=>{
+ net=connect(fighter,token,[...actions,"escape"],(side,opponent)=>{
    modal.close();
    picks[side]=fighter;picks[1-side]=opponent;
    start("online");
@@ -156,7 +156,7 @@ function help() {
         .join("") +
       '<small id="controller-status">Press a button on your controller to connect.</small>' +
       "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block / Parry, R1 Ultimate, L2 Ability 1, R2 Ability 2, OPTIONS Pause / Resume. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
-      "<small>Alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. After six hits, jump, block or dash to escape. Activate your Ultimate on the ground when ready.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
+      "<small>Alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. After five hits, press E, R3 or ESCAPE within 0.5 s to push your opponent back 2 CL. Activate your Ultimate on the ground when ready.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
     [["Back", back]],
   );
 }
@@ -173,7 +173,7 @@ function home() {
 let difficulty = "Medium";
 await window.steelReady;
 window.addEventListener("storage",e=>{
-  if(e.key==="steelborn.tier1.v1"){Object.assign(account,new Progress());balance()}
+  if(!e.key||e.key==="steelborn.tier1.v1"){Object.assign(account,new Progress());balance()}
 });
 const account=new Progress(), picks=["knight","knight"];
 let reward=0;
@@ -383,10 +383,10 @@ function hud() {
       set(item.lastChild,!i&&p.chain?"LOCK":ability&&p.curse?"𓋹":ability&&p.busy[skills[i]]?"ON":ability&&!v?"A"+i:text);
       item.classList.toggle("charged", i === 3 && !!active);
     });
-    if (p.combo >= 2)
+    if (p.streak >= 2 && game.t<=p.linkUntil)
       p.readout = {
         until: game.t + 0.75,
-        text: p.combo + " HITS · " + Number(p.sum.toFixed(2)) + " DMG",
+        text: p.streak + " HITS · " + Number(p.streakDamage.toFixed(2)) + " DMG",
       };
     set(
       el.querySelector(".combo"),
@@ -458,6 +458,15 @@ function controllerOptions() {
     paused = false;
   }
 }
+const escapeButton=$("#escape");
+function triggerEscape(){
+ if(!game||paused||!game.p[net?.side??0].escapeTicks)return;
+ if(net){net.input("escape",true);net.input("escape",false)}
+ else game.tap(0,"escape");
+ escapeButton.hidden=true;
+}
+escapeButton.onpointerdown=e=>{e.preventDefault();triggerEscape()};
+escapeButton.onclick=e=>{if(!e.detail)triggerEscape()};
 function frame(now) {
   const controllerStatus = pollPads(game && !paused && !modal.open ? 1 : 0, controllerOptions);
   const controllerHelp = $("#controller-status");
@@ -466,6 +475,7 @@ function frame(now) {
   last = now;
   if (!paused) clock += elapsed;
   if (!game) {
+    escapeButton.hidden=true;
     arena(c, clock, false);
     requestAnimationFrame(frame);
     return;
@@ -527,6 +537,9 @@ function frame(now) {
     }
     hud();
   }
+  const remaining=game.p[net?.side??0].escapeTicks;
+  escapeButton.hidden=paused||game.result!==null||!remaining||net?.requested===game.p[net?.side??0].escapeId;
+  if(!escapeButton.hidden)escapeButton.style.setProperty("--time",remaining/300);
   const blood = game.p.some((p) => p.ult&&p.c===roster.knight);
   c.save();
   if (fx.shake && settings.shake && !paused) {

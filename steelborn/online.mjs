@@ -4,11 +4,11 @@ export function connect(fighter,token,actions,onStart,onExit,invite){
  const ticket=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
  let closed=false,joined=false,started=false,lastOK=performance.now(),duel;
  let origin=0,tick=0,remote=0,sent=0,ack=0,events=[],incoming=[],side=0;
- const time=()=>Math.min(tick+900,Math.max(sent,Math.floor((performance.now()-origin)*.6)));
+ const time=()=>Math.min(tick+150,Math.max(sent,Math.floor((performance.now()-origin)*.6)));
  async function call(action,packet){
    const headers={'Content-Type':'application/json'};
    if(action==='join'||action==='finish')headers.Authorization='Bearer '+token;
-   const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({ticket,action,fighter,packet,invite:action==="join"?invite:undefined}),
+   const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({version:2,ticket,action,fighter,packet,invite:action==="join"?invite:undefined}),
      keepalive:action==='leave',signal:AbortSignal.timeout(4500)});
    if(res.status===401)return {login:true};
    if(!res.ok)throw Error('Network');
@@ -19,10 +19,21 @@ export function connect(fighter,token,actions,onStart,onExit,invite){
    if(closed)return;
    closed=true;if(!duel||duel.result===null)leave();onExit(message);
  }
+ let requested=0;
  function input(k,down){
    if(!started||duel.result!==null||actions.indexOf(k)<0)return false;
    if(events.length>=256){close('Connection interrupted');return false}
-   events.push(time()*20+actions.indexOf(k)*2+Number(down));return true;
+   // The input must be made inside the visible window. Commit it at the
+   // first unsent tick, keeping both lockstep simulations identical.
+   if(k==="escape"){
+     const p=duel.p[side];
+     if(!down||!p.escapeTicks||requested===p.escapeId)return false;
+     requested=p.escapeId;
+     const at=Math.max(sent,Math.floor((events.at(-1)||0)/22));
+     events.push(at*22+21,at*22+20);
+     return true;
+   }
+   events.push(time()*22+actions.indexOf(k)*2+Number(down));return true;
  }
  const stats=[0,1].map(()=>({attacks:0,defense:0,moves:0,active:0,last:-1,damage:0}));
  function count(id,type){
@@ -52,8 +63,8 @@ export function connect(fighter,token,actions,onStart,onExit,invite){
    while(tick<limit&&duel.result===null){
      for(let id=0;id<2;id++){
        for(const v of (id===side?events:incoming)){
-         if(Math.floor(v/20)!==tick)continue;
-         duel.key(id,actions[Math.floor(v%20/2)],Boolean(v%2));
+         if(Math.floor(v/22)!==tick)continue;
+         duel.key(id,actions[Math.floor(v%22/2)],Boolean(v%2),true);
        }
      }
      const before=duel.p.map(p=>[p.hp,p.at,p.walk,p.guard,p.dash,p.y]);
@@ -77,7 +88,7 @@ export function connect(fighter,token,actions,onStart,onExit,invite){
      let packet;
      if(started){
        sent=time();
-       packet=[sent,events.filter(v=>v<sent*20),tick];
+       packet=[sent,events.filter(v=>v<sent*22),tick];
      }
      try{
        const r=await call(action,packet);
@@ -95,8 +106,8 @@ export function connect(fighter,token,actions,onStart,onExit,invite){
          const [until,keys,read]=r.packet;
          if(until<remote||read>sent)return close('Connection interrupted');
          remote=until;ack=Math.min(tick,read);
-         events=events.filter(v=>v>=ack*20);
-         incoming=keys.filter(v=>v>=tick*20);
+         events=events.filter(v=>v>=ack*22);
+         incoming=keys.filter(v=>v>=tick*22);
        }
      }catch{
        if(performance.now()-lastOK>9500)return close('Connection lost');
@@ -106,5 +117,5 @@ export function connect(fighter,token,actions,onStart,onExit,invite){
    }
  }
  run();
- return {close,input,advance,review:()=>review,get side(){return side},get started(){return started}};
+ return {close,input,advance,review:()=>review,get requested(){return requested},get side(){return side},get started(){return started}};
 }

@@ -15,3 +15,20 @@
 #bb-friends p{color:#dfcec5;font-size:15px}
 #steel-friends{color:#ffdc91}
 @media(orientation:portrait){#menu:has(#steel-friends) .copy{top:36%}}
+#escape{position:absolute;z-index:16;left:50%;top:32%;transform:translateX(-50%);padding:7px 18px 10px;overflow:hidden;font:bold clamp(14px,2.1cqw,22px) system-ui;min-height:44px;background:linear-gradient(#12426a,#071527);border:2px solid #96ffff;color:white;box-shadow:0 0 16px #52efff88;border-radius:12px;touch-action:none;user-select:none;-webkit-touch-callout:none}
+#escape small{font-size:.68em;color:#aeffff}
+#escape:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:5px;background:#67ffff;transform-origin:left;transform:scaleX(var(--time))}
+.touch #escape small{display:none}
+#bb-friends section strong,#bb-friends section bdi{flex:1 0 100%;white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+#bb-friends article button,#bb-friends fieldset button{margin:3px}
+#bb-friends fieldset{margin:12px 0;min-width:0;border:1px solid #865344;border-radius:12px;padding:10px}
+#bb-friends fieldset input{display:block;width:100%;margin-bottom:6px}
+#bb-friends legend{color:#ffbd7e;padding:0 6px}
+#bb-friends fieldset [aria-pressed=true],#bb-friends article>button:first-of-type{background:#ffab57;color:#241207}
+#bb-friends button:disabled{opacity:.55}
+#bb-friends article{max-width:100%;overflow-wrap:anywhere}
+#bb-review{box-sizing:border-box;width:min(90vw,390px);max-height:90dvh;overflow:auto;background:#201312;border:1px solid #ff9046;color:#ffefe0;font:17px/1.6 system-ui;border-radius:20px;padding:20px;overflow-wrap:anywhere}
+#bb-review p{white-space:pre-line}
+#bb-review::backdrop{background:#000c}
+#bb-review button{padding:10px 16px;min-height:44px;background:#331e19;border-radius:12px;border:1px solid #ffb36c;font:bold 16px system-ui;color:inherit;margin:4px}
+#bb-review button:last-child{background:#ffab57;color:#241207}

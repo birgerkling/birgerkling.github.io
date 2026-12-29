@@ -150,6 +150,10 @@ export function bind(send, pause) {
         }
       }
       slot.held = next;
+      if(id===0&&playerCount&&pressed(11)&&!slot.r3){
+        send(0,"escape",true);send(0,"escape",false);
+      }
+      slot.r3=pressed(11);
       const options = pressed(9);
       if (options && !slot.options && id === 0) onOptions();
       slot.options = options;
@@ -178,6 +182,9 @@ export function bind(send, pause) {
       return;
     }
     if (event.metaKey || event.altKey || event.ctrlKey || event.target?.matches?.("input, select, textarea")) return;
+    if(event.code==="KeyE"&&!event.repeat){
+      send(0,"escape",true);send(0,"escape",false);return;
+    }
     keys.forEach((list, id) => {
       let index = list.indexOf(event.code);
       if (index < 0 && id === 1) index = alt.indexOf(event.code);

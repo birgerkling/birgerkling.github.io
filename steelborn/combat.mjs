@@ -28,7 +28,7 @@ function fighter(id, c) {
     slow: 0,
     pushTime: 0,
     keys: new Set(),busy:{},cycle:0,stacks:0,factor:1,
-    combo: 0,
+    combo: 0, streak:0, linkUntil:-1, escapeTicks:0,escapeId:0,
     sum: 0,
     last: -10,
     walk: 0,
@@ -43,7 +43,7 @@ export class Duel {
     this.t = this.stop = 0;
     this.result = null;
   }
-  key(id, k, down = true) {
+  key(id, k, down = true, committed = false) {
     const p = this.p[id];
     if (!down) {
       p.keys.delete(k);
@@ -52,8 +52,19 @@ export class Duel {
     }
     if (this.result !== null || p.keys.has(k)) return;
     p.keys.add(k);
-    if(p.escape && ["guard","jump","dash"].includes(k)){
-      p.stun=p.escape=0;this.p[1-id].combo=0;this.event("escape",p);
+    if(k==="escape"){
+      if(!p.escapeTicks&&!(committed&&p.escapeTransit>0))return;
+      p.escapeTransit=0;
+      const attacker=this.p[1-id];
+      p.stun=p.escapeTicks=p.pushTime=p.wall=p.bounce=p.miss=p.lock=0;
+      attacker.streak=attacker.combo=attacker.sum=attacker.pushTime=attacker.dash=0;
+      attacker.linkUntil=attacker.last=-10;attacker.readout=null;
+      attacker.at=attacker.motion=attacker.queue=null;
+      const away=Math.sign(attacker.x-p.x)||p.face;
+      attacker.x=Math.min(rules.width,Math.max(0,attacker.x+2*away));
+      this.stop=0;
+      this.event("escape",p);
+      return;
     }
     if(p.roll||p.bolt||p.miss)return;
     if (k === "guard") {
@@ -160,14 +171,17 @@ export class Duel {
     if (q.wind||q.bolt||phased(q)||this.result!==null) return;
     if (q.guard && a.parry && q.blockAge <= rules.parry + 1e-8) {
       this.stun(p, rules.break, "parried");
-      q.react = 0.21;
+      p.streak=0;q.react = 0.21;
       this.event("parry", q);
       return;
     }
     if (q.guard && a.basic === 1) {
-      this.event("block", q);
+      p.streak=0;this.event("block", q);
       return;
     }
+    // Separate pressure counter keeps damage scaling unchanged across short gaps.
+    if(!q.stun&&this.t>p.linkUntil+1e-8)p.streak=0;
+    q.streak=0;
     const broken = q.guard;
     if (!q.stun || this.t - p.last >= 1 - 1e-8) {
       p.combo = 0;
@@ -194,7 +208,14 @@ export class Duel {
         : a.stun * (1-rules.stunDecay)**(p.combo-1),
       broken ? "break" : "hit",
     );
-    if(p.combo>=6){q.escape=.45;this.event("breakout",q)}
+    p.linkUntil=this.t+q.stun+.16;
+    p.streakDamage=(p.streak?p.streakDamage:0)+damage;
+    if(damage>0&&++p.streak===5){
+      q.escapeTicks=rules.tick/2;
+      q.escapeTransit=q.escapeTicks+150;
+      q.escapeId++;
+      this.event("breakout",q);
+    }
     const push = broken ? (a.blockedPush ?? a.push) : a.push;
     q.push = push * dir;
     q.pushTime = push && !giant(q) ? rules.pushTime : 0;
@@ -234,6 +255,7 @@ export class Duel {
     return s;
   }
   tick() {
+    for(const p of this.p){if(p.escapeTicks)p.escapeTicks--;if(p.escapeTransit)p.escapeTransit--;}
     if (this.stop) {
       this.stop = dec(this.stop);
       return;

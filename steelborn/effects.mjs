@@ -1,6 +1,7 @@
 import { brush, F, X, U } from "./arena.mjs";
 export class Effects {
   parts = [];
+  waves=[];
   shake = 0;
   labels = [];
   add(e) {
@@ -16,6 +17,7 @@ export class Effects {
       ? "GUARD BREAK"
       : { bonk:"BONK",breakout:"ESCAPE!",escape:"FREE",parry: "PARRY", block: "BLOCK", clash: "CLASH" }[e.type];
     if (name) this.labels.push({ x, y: y - 30, name, time: 0.52 });
+    if(e.type==="escape")this.waves.push({x,y,t:0});
     if(e.type==="bonk")this.shake=4;
     if (e.shake) this.shake = e.shake;
     for (let i = 0; i < (e.type === "moon" ? 70 : 24); i++) {
@@ -72,6 +74,12 @@ export class Effects {
             i % 3 ? "#ed1349" : "#ff8294",
           );
         }
+    this.waves=this.waves.filter(w=>{
+      const a=w.t/.28;
+      c.save();c.globalAlpha=1-a;c.strokeStyle="#86faff";c.lineWidth=4-3*a;
+      c.beginPath();c.ellipse(w.x,w.y,10+90*a,8+38*a,0,0,2*Math.PI);c.stroke();c.restore();
+      return (w.t+=dt)<.28;
+    });
     this.parts = this.parts.filter((p) => {
       p.x += dt * p.vx;
       p.y += dt * p.vy;
