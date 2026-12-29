@@ -1,6 +1,6 @@
 const url='https://burgerblox-accounts.birger-kling.chatgpt.site/api/duel';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-export function connect(fighter,token,actions,onStart,onExit){
+export function connect(fighter,token,actions,onStart,onExit,invite){
  const ticket=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
  let closed=false,joined=false,started=false,lastOK=performance.now(),duel;
  let origin=0,tick=0,remote=0,sent=0,ack=0,events=[],incoming=[],side=0;
@@ -8,7 +8,7 @@ export function connect(fighter,token,actions,onStart,onExit){
  async function call(action,packet){
    const headers={'Content-Type':'application/json'};
    if(action==='join'||action==='finish')headers.Authorization='Bearer '+token;
-   const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({ticket,action,fighter,packet}),
+   const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({ticket,action,fighter,packet,invite:action==="join"?invite:undefined}),
      keepalive:action==='leave',signal:AbortSignal.timeout(4500)});
    if(res.status===401)return {login:true};
    if(!res.ok)throw Error('Network');
@@ -84,6 +84,7 @@ export function connect(fighter,token,actions,onStart,onExit){
        if(closed){if(action==='join')leave();return}
        if(duel?.result!=null)return;
        if(r.login)return close('Log in to BurgerBlox first');
+       if(r.expired||r.left&&!started&&invite)return close('Invitation declined or expired');
        if(r.left)return close('Opponent disconnected');
        lastOK=performance.now();joined=true;
        if(!r.waiting&&!started){

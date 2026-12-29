@@ -1,0 +1,17 @@
+#bb-friends{--gold:#ffb063;box-sizing:border-box;width:min(94vw,480px);max-height:88dvh;margin:auto;padding:20px;border-radius:20px;background:linear-gradient(145deg,#2c1813,#100c0d 75%);box-shadow:0 12px 64px #000b;border:1px solid #a34a2c;color:#fff4ea;text-align:left;font:16px/1.35 system-ui;overflow:auto;overscroll-behavior:contain}
+#bb-friends::backdrop{background:#080609c9;backdrop-filter:blur(4px)}
+#bb-friends header,#bb-friends div,#bb-friends form:not([hidden]){display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#bb-friends header{justify-content:space-between;font-size:26px;margin-bottom:16px}
+#bb-friends input,#bb-friends button{box-sizing:border-box;margin:0;min-height:44px;background:#100c0e;color:inherit;font:inherit;border:1px solid #785046;border-radius:12px;padding:8px 11px}
+#bb-friends input{min-width:110px;flex:1}
+#bb-friends button{cursor:pointer;font-size:14px;font-weight:700}
+#bb-friends button:hover{border-color:var(--gold)}
+#bb-friends header button{width:44px}
+#bb-friends form button,#bb-friends div button:first-of-type:not(:last-child){background:linear-gradient(120deg,#ffca80,#ff844b);color:#281208}
+#bb-friends div{border-top:1px solid #ffffff20;padding:10px 0}
+#bb-friends bdi{flex:1;min-width:72px;overflow-wrap:anywhere;font-weight:bold}
+#bb-friends h3,#bb-friends small{display:block;color:var(--gold);font-size:14px;margin:12px 0 6px}
+#bb-friends h3{text-transform:uppercase;letter-spacing:1px;margin-top:20px}
+#bb-friends p{color:#dfcec5;font-size:15px}
+#steel-friends{color:#ffdc91}
+@media(orientation:portrait){#menu:has(#steel-friends) .copy{top:36%}}

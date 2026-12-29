@@ -1,4 +1,5 @@
-import {connect} from "./online.mjs?v=judge1";
+import {friends} from "../friends.mjs?v=friends1";
+import {connect} from "./online.mjs?v=friends1";
 import {status} from "./visuals.mjs?v=pixel2";
 import { Duel } from "./combat.mjs?v=online1";
 import { dt } from "./physics.mjs?v=pharaoh1";
@@ -42,12 +43,13 @@ function dialog(title, body, buttons) {
   modal.showModal();
 }
 let net=null;
-function search(){
+function search(invite){
  let token;
  try{token=JSON.parse(localStorage.getItem('burgerblox:cloud-account:v1'))?.token}catch{}
  if(!token){dialog("Online","<p>Log in to your BurgerBlox account first.</p>",[["BurgerBlox",()=>window.top.location.href='https://burgerblox.se/'],["Back",home]]);return}
  const fighter=picks[0];
- dialog("Searching for players…","<p>"+roster[fighter].name+" · Tier "+(roster[fighter].tier===1?"I":"II")+"</p><small>Same Tier · 50 Coins for a verified win. Both players must compete.</small>",[["Cancel",()=>net?.close()]]);
+ dialog(invite?"Friend match":"Searching for players…","<p>"+roster[fighter].name+" · Tier "+(roster[fighter].tier===1?"I":"II")+"</p><small>Same Tier · 50 Coins for a verified win. Both players must compete.</small>",[["Cancel",()=>net?.close()]]);
+ if(invite)modal.querySelector("p").prepend(document.createTextNode(invite.name+" · "));
  net=connect(fighter,token,actions,(side,opponent)=>{
    modal.close();
    picks[side]=fighter;picks[1-side]=opponent;
@@ -58,7 +60,7 @@ function search(){
  },message=>{
    net=null;modal.close();home();
    if(message)dialog(message,"",[["Main menu",home]]);
- });
+ },invite);
 }
 addEventListener('pagehide',()=>net?.close());
 function leaveOnline(){
@@ -180,16 +182,19 @@ function balance(){
  $("#shop").textContent="Character Shop · "+account.coins+" ◈";
 }
 balance();
-function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
+friends($("#steel-friends"),f=>choose("online",0,f.tier||1,f));
+function choose(m,i=0,tier=i?roster[picks[0]].tier:1,invite){
  const locked=m==="shop"&&!account.canBuyTier(tier);
  const shop=m==="shop",cpu=i===1;
  dialog(shop?"Character Shop":cpu?"Choose opponent":"Player "+(i+1)+" · Choose fighter",
  '<div class="tier">'+account.coins+' Coins'+(locked?' · Tier II locked · Buy 2 Tier I fighters ('+account.purchased(1)+'/2)':'')+'</div><div class="tiers"><button data-tier="1">Tier I</button><button data-tier="2">Tier II</button></div><div class="fighters"></div>'+
  (account.saved?"":"<small>Storage unavailable. Progress is temporary.</small>"),
  [[shop?"Done":"Back",()=>{if(i)choose(m)}]]);
+ if(invite)modal.querySelector('h2').textContent=(invite.room?'Play against ':'Invite ')+invite.name;
  for(const tab of modal.querySelectorAll("[data-tier]")){
+   tab.disabled=!!invite?.room&&tier!==+tab.dataset.tier;
    tab.setAttribute("aria-pressed",String(+tab.dataset.tier===tier));
-   tab.onclick=()=>{modal.close();choose(m,i,+tab.dataset.tier)};
+   tab.onclick=()=>{modal.close();choose(m,i,+tab.dataset.tier,invite)};
  }
  modal.scrollTop=0;
  for(const [id,f] of Object.entries(roster)){
@@ -202,7 +207,7 @@ function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
  modal.close();
  if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier "+(tier===2?"II":"I")+"</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop",0,tier)}],["Cancel",()=>choose("shop",0,tier)]]);return}
  picks[i]=id;
- if(m==="online")search();else if(m==="bot")pickLevel();else if(!i)choose(m,1);else start(m);
+ if(m==="online")search(invite);else if(m==="bot")pickLevel();else if(!i)choose(m,1);else start(m);
  };
  $(".fighters").append(b);
  }

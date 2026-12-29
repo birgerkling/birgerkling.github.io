@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BURGERBLOX</title>
   <link rel="stylesheet" href="./burgerblox-menu.css">
+<link rel="stylesheet" href="./friends.css?v=friends1">
 </head>
 <body id="top">
   <header class="masthead">
@@ -33,6 +34,7 @@
         <button type="submit" value="login">Logga in</button>
         <button type="submit" value="register">Skapa konto</button>
       </div>
+      <button type="button" id="burger-friends" hidden>Friends</button>
       <button type="button" id="burger-account-save" hidden>Spara i molnet</button>
       <button type="button" id="edit-profile" hidden>Ändra namn och kod</button>
       <button type="button" id="burger-account-logout" hidden>Logga ut</button>
@@ -120,7 +122,7 @@
           <span class="play" aria-hidden="true">PLAY <span>▸</span></span>
         </span>
       </a>
-      <a class="game-card" data-game="steelborn" href="./steelborn.html?v=steel1" aria-label="Spela STEELBORN">
+      <a class="game-card" data-game="steelborn" href="./steelborn.html?v=friends1" aria-label="Spela STEELBORN">
         <span class="card-art"><img src="./menu-card-steelborn.webp" width="960" height="540" alt="" decoding="async" loading="lazy"></span>
         <span class="card-info">
           <span class="card-details"><span class="card-title">STEELBORN</span><span class="card-genre">Fantasyfighting</span></span>
@@ -234,8 +236,10 @@
 <script src="./advent-wallet.js?v=18"></script>
 <script src="./account-sync.js?v=profile1"></script>
   <script src="./christmas-music.js?v=1" defer></script>
+<script type="module" src="./friends.mjs?v=friends1"></script>
 </body>
 </html>
+
 
 
 
