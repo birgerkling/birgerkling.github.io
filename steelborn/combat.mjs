@@ -1,6 +1,6 @@
-import {fire,phased,shot,runEffects,chainTick,moving,reach} from "./generation.mjs?v=pharaoh1";
+import {fire,phased,shot,runEffects,chainTick,moving,reach} from "./generation.mjs?v=online1";
 import {warden,ogre,cyburai,inferno} from "./data.mjs?v=pharaoh1";
-import {prep,begin,world,special,expire,timeWarp,giant} from "./powers.mjs?v=pharaoh1";
+import {prep,begin,world,special,expire,timeWarp,giant} from "./powers.mjs?v=online1";
 import {pharaoh,randomGlyph} from "./data.mjs?v=pharaoh1";
 import { rules, knight } from "./data.mjs?v=pharaoh1";
 import { dt, dec, move, separate, launch } from "./physics.mjs?v=pharaoh1";

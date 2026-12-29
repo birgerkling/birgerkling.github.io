@@ -1,4 +1,4 @@
-import {cdFor} from "./generation.mjs?v=pharaoh1";
+import {cdFor} from "./generation.mjs?v=online1";
 import {dt,dec,clamp} from "./physics.mjs?v=pharaoh1";
 import {rules,titan,volt,pharaoh,randomGlyph} from "./data.mjs?v=pharaoh1";
 export const timeWarp=p=>p.c===volt&&p.ult>0;
@@ -41,7 +41,7 @@ export function special(g,p,q){
  if(p.roll)p.bump=1;else p.boltHit=true;
  }
  if(p.ult&&p.c===pharaoh&&p.drops<20&&10-p.ult+1e-8>=p.drops*.5){
- g.rain.push({owner:p,x:clamp(q.x+Math.random()*.42-.21,0,rules.width),time:.6,glyph:randomGlyph()});p.drops++;
+ g.rain.push({owner:p,x:clamp(q.x+(g.random||Math.random)()*.42-.21,0,rules.width),time:.6,glyph:randomGlyph()});p.drops++;
  }
 }
 export function world(g){

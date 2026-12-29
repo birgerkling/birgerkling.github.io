@@ -1,11 +1,12 @@
+import {connect} from "./online.mjs?v=online1";
 import {status} from "./visuals.mjs?v=pixel2";
-import { Duel } from "./combat.mjs?v=pharaoh1";
+import { Duel } from "./combat.mjs?v=online1";
 import { dt } from "./physics.mjs?v=pharaoh1";
 import { arena, X, F, U, brush } from "./arena.mjs";
 import {actor,field} from "./art.mjs?v=pixel2";
 import {roster,classes,opponent} from "./data.mjs?v=pharaoh1";
 import {Progress,prize} from "./progress.mjs?v=tiergate1";
-import {giant,timeWarp} from "./powers.mjs?v=pharaoh1";
+import {giant,timeWarp} from "./powers.mjs?v=online1";
 import { Effects } from "./effects.mjs?v=gen2";
 import { audio, play, settings } from "./audio.mjs";
 import { bind, keys, actions, names, short } from "./controls.mjs?v=touchfix2";
@@ -40,7 +41,37 @@ function dialog(title, body, buttons) {
   }
   modal.showModal();
 }
-function pause() {
+let net=null;
+function search(){
+ let token;
+ try{token=JSON.parse(localStorage.getItem('burgerblox:cloud-account:v1'))?.token}catch{}
+ if(!token){dialog("Online","<p>Log in to your BurgerBlox account first.</p>",[["BurgerBlox",()=>window.top.location.href='https://burgerblox.se/'],["Back",home]]);return}
+ const fighter=picks[0];
+ dialog("Searching for players…","<p>"+roster[fighter].name+" · Tier "+(roster[fighter].tier===1?"I":"II")+"</p><small>Waiting for a real opponent in your tier.</small>",[["Cancel",()=>net?.close()]]);
+ net=connect(fighter,token,actions,(side,opponent)=>{
+   modal.close();
+   picks[side]=fighter;picks[1-side]=opponent;
+   start("online");
+   let seed=812293;
+   game.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   return game;
+ },message=>{
+   net=null;modal.close();home();
+   if(message)dialog(message,"",[["Main menu",home]]);
+ });
+}
+addEventListener('pagehide',()=>net?.close());
+function leaveOnline(){
+ if(modal.open)return;
+ resetInputs();
+ dialog("Leave match?","<p>Online matches keep running.</p>",[["Keep playing",()=>{}],["Leave",()=>net?.close()]]);
+}
+function pause(event) {
+  if(net?.started){
+    if(game.result!==null)return;
+    if(event?.type && event.type!=="click"){resetInputs();return}
+    return leaveOnline();
+  }
   if (!game || paused || game.result !== null) return;
   resetInputs();
   paused = true;
@@ -64,6 +95,7 @@ function back() {
   }
 }
 modal.oncancel = (e) => {
+  if(net&&!net.started){e.preventDefault();net.close();return}
   if (game) {
     e.preventDefault();
     if (game.result === null) {
@@ -170,7 +202,7 @@ function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
  modal.close();
  if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier "+(tier===2?"II":"I")+"</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop",0,tier)}],["Cancel",()=>choose("shop",0,tier)]]);return}
  picks[i]=id;
- if(m==="bot")pickLevel();else if(!i)choose(m,1);else start(m);
+ if(m==="online")search();else if(m==="bot")pickLevel();else if(!i)choose(m,1);else start(m);
  };
  $(".fighters").append(b);
  }
@@ -203,7 +235,7 @@ function start(m) {
     fx.add(e);
     play(
       e.type === "end"
-        ? e.id === 0 || mode === "local"
+        ? e.id === (net?.side??0) || mode === "local"
           ? "win"
           : "lose"
         : e.type,
@@ -212,7 +244,7 @@ function start(m) {
   for(const p of game.p){
     $(".p"+p.id+" .fighter-name").textContent=p.c.name;
     p.c.skills.forEach((name,j)=>{
-      const k=actions[j+7],btn=document.querySelector('[data-press="'+p.id+':'+k+'"]');
+      const k=actions[j+7],btn=document.querySelector('[data-press="'+(net?p.id^net.side:p.id)+':'+k+'"]');
       btn.textContent=j===2?"Ult":name.split(" ").at(-1).slice(0,5);
       btn.setAttribute("aria-label",name);
       $(".p"+p.id+" .skills").children[j+1].title=name;
@@ -313,7 +345,7 @@ function set(el, v) {
 function hud() {
   for (const p of game.p) {
     const el = $(".p" + p.id),
-      tag = !p.id
+      tag = net ? (p.id===net.side?"YOU":"FOE") : !p.id
         ? "P1"
         : mode === "local"
           ? "P2"
@@ -384,6 +416,7 @@ $("#pads").innerHTML = [0, 1]
   .join("");
 const { reset: resetInputs, pollPads } = bind((i, k, d) => {
   if (!game || paused || (i && mode !== "local")) return false;
+  if(net)return modal.open&&d?false:net.input(k,d);
   if (!delay || !d || ["left", "right", "guard"].includes(k)) game.key(i, k, d);
   return true;
 }, pause);
@@ -409,7 +442,7 @@ $("select").onchange = () => {
 window.addEventListener("blur", pause);
 window.addEventListener("orientationchange",pause);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) pause();
+  if (document.hidden) pause({type:"hidden"});
   audio();
 });
 document.addEventListener("pointerdown", audio, { once: true });
@@ -442,7 +475,11 @@ function frame(now) {
       ended += elapsed;
       if (ended > 0.9) {
         paused = true;
-        if (mode === "training") start("training");
+        if(net){
+          modal.close();
+          const won=game.result===net.side;
+          dialog(won?"Victory":"Defeat","",[["Main menu",()=>net.close()]]);
+        }else if (mode === "training") start("training");
         else
           dialog(
             mode === "local"
@@ -457,6 +494,8 @@ function frame(now) {
             ],
           );
       }
+    } else if(net){
+      net.advance(elapsed);
     } else {
       acc += elapsed;
       while (acc >= dt) {
@@ -492,7 +531,7 @@ function frame(now) {
     c.textAlign = "center";
     c.font = "bold 7px monospace";
     c.fillText(
-      p.id ? (mode === "local" ? "P2" : "CPU") : "P1",
+      net ? (p.id===net.side?"YOU":"FOE") : p.id ? (mode === "local" ? "P2" : "CPU") : "P1",
       X(p.x),
       F - p.y * U - (giant(p)?114:p.c.tier===2?76:58),
     );

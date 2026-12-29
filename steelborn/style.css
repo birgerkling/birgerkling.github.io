@@ -756,3 +756,5 @@ dialog:has(.tiers){width:min(96vw,590px);padding:clamp(10px,2vw,22px)}
   #pads .pad button:nth-child(n+6)::before {content:var(--label);font-size:clamp(11px,5cqw,26px)}
   #pads .pad button.held {background:#ae3851;box-shadow:inset 0 0 12px #280b24,0 0 12px var(--ring,#fa815698)}
 }
+nav button{height:4.15cqw}
+@media(orientation:portrait){nav button{height:min(5.5dvh,9cqw)}}

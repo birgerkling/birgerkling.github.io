@@ -54,7 +54,7 @@ export function runEffects(g,p,q){
    shot(g,p,"orbit",50,8,Math.sign(q.x-p.x)||p.face);p.drops++;
  }
  if(p.ult&&p.c===warden&&p.drops<12&&12.5-p.ult+dt+1e-8>=p.drops+.56){
-   const x=Math.random()<.78?q.x+Math.random()*.84-.42:Math.random()*rules.width;
+   const x=(g.random||Math.random)()<.78?q.x+(g.random||Math.random)()*.84-.42:(g.random||Math.random)()*rules.width;
    g.chains.push({x:clamp(x,0,rules.width),owner:p,time:.44,burst:0});p.drops++;
  }
 }
