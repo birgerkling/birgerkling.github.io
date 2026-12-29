@@ -1,4 +1,4 @@
-import {heavens,avatar,burst,clearSky} from "./pantheon.mjs?v=divine1";
+import {heavens,avatar,burst,clearSky} from "./pantheon.mjs?v=motion1";
 import {friends} from "../friends.mjs?v=divine1";
 import {connect} from "./online.mjs?v=trade1";
 import {status} from "./visuals.mjs?v=divine1";
