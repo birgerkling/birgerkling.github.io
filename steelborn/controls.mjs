@@ -183,7 +183,7 @@ export function bind(send, pause) {
       if (index < 0 && id === 1) index = alt.indexOf(event.code);
       if (index < 0 && id === 0 && event.code === "Space") index = 2;
       if (index < 0 || !event.code) return;
-      if (!event.repeat) set("key:" + event.code, id, actions[index], true);
+      if (!event.repeat) set("key:" + event.code, 0, actions[index], true);
       if (sources.has("key:" + event.code)) event.preventDefault();
     });
   });
@@ -268,7 +268,7 @@ export function bind(send, pause) {
   for (const stick of document.querySelectorAll(".stick")) {
     const id = Number(stick.dataset.stick);
     const thumb = stick.firstElementChild;
-    let pointer = null, direction = null, up = false;
+    let pointer = null, direction = null, up = false, jumpingFrom = null;
     function update(event) {
       if (event.pointerId !== pointer) return;
       const bounds = stick.getBoundingClientRect(), radius = bounds.width / 2;
@@ -277,22 +277,26 @@ export function bind(send, pause) {
       const y = (event.clientY - bounds.top) / radius - 1;
       const reach = radius * 0.52 / Math.max(1, Math.hypot(x, y));
       thumb.style.transform = "translate(" + x * reach + "px," + y * reach + "px)";
-      const next = Math.abs(x) < (direction ? 0.18 : 0.28) ? null : x < 0 ? "left" : "right";
+      // Keep the run direction when the thumb slides from the side to the top.
+      const rising=y < -(direction ? .30 : .43);
+      if(rising&&!up)jumpingFrom=direction;
+      if(y>-.18)jumpingFrom=null;
+      const next = Math.abs(x)<(direction?.18:.28) ? jumpingFrom : x<0?"left":"right";
       if (next !== direction) {
         if (direction) set("stick:" + id, id, direction, false);
         if (next) set("stick:" + id, id, next, true);
         direction = next;
       }
-      if (!up && y < -0.45) {
+      if (!up && rising) {
         up = true;
         set("jump:" + id, id, "jump", true);
         set("jump:" + id, id, "jump", false);
       }
-      if (y > -0.22) up = false;
+      if (y > -0.18) up = false;
     }
     function release() {
       if (direction) set("stick:" + id, id, direction, false);
-      pointer = direction = null;
+      pointer = direction = jumpingFrom = null;
       up = false;
       thumb.style.transform = "";
       stick.classList.remove("held");

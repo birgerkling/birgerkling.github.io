@@ -1,4 +1,4 @@
-import {connect} from "./online.mjs?v=online1";
+import {connect} from "./online.mjs?v=judge1";
 import {status} from "./visuals.mjs?v=pixel2";
 import { Duel } from "./combat.mjs?v=online1";
 import { dt } from "./physics.mjs?v=pharaoh1";
@@ -9,7 +9,7 @@ import {Progress,prize} from "./progress.mjs?v=tiergate1";
 import {giant,timeWarp} from "./powers.mjs?v=online1";
 import { Effects } from "./effects.mjs?v=gen2";
 import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs?v=touchfix2";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=judge1";
 import { think, levels } from "./ai.mjs?v=gen2";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
@@ -47,7 +47,7 @@ function search(){
  try{token=JSON.parse(localStorage.getItem('burgerblox:cloud-account:v1'))?.token}catch{}
  if(!token){dialog("Online","<p>Log in to your BurgerBlox account first.</p>",[["BurgerBlox",()=>window.top.location.href='https://burgerblox.se/'],["Back",home]]);return}
  const fighter=picks[0];
- dialog("Searching for players…","<p>"+roster[fighter].name+" · Tier "+(roster[fighter].tier===1?"I":"II")+"</p><small>Waiting for a real opponent in your tier.</small>",[["Cancel",()=>net?.close()]]);
+ dialog("Searching for players…","<p>"+roster[fighter].name+" · Tier "+(roster[fighter].tier===1?"I":"II")+"</p><small>Same Tier · 50 Coins for a verified win. Both players must compete.</small>",[["Cancel",()=>net?.close()]]);
  net=connect(fighter,token,actions,(side,opponent)=>{
    modal.close();
    picks[side]=fighter;picks[1-side]=opponent;
@@ -139,7 +139,7 @@ function help() {
       .replace("Numpad", "Num ");
   dialog(
     "Controls",
-    '<div class="control"><b>Action</b><b>P1</b><b>P2</b></div>' +
+    '<div class="control"><b>Action</b><b>Keys</b><b>Alt</b></div>' +
       names
         .map(
           (n, j) =>
@@ -153,8 +153,8 @@ function help() {
         )
         .join("") +
       '<small id="controller-status">Press a button on your controller to connect.</small>' +
-      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block / Parry, R1 Ultimate, L2 Ability 1, R2 Ability 2, OPTIONS Pause / Resume. A second controller controls P2 in Local Multiplayer. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
-      "<small>P2 alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again. Blue controls belong to P2.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. After six hits, jump, block or dash to escape. Activate your Ultimate on the ground when ready.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
+      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block / Parry, R1 Ultimate, L2 Ability 1, R2 Ability 2, OPTIONS Pause / Resume. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
+      "<small>Alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. After six hits, jump, block or dash to escape. Activate your Ultimate on the ground when ready.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
     [["Back", back]],
   );
 }
@@ -182,7 +182,7 @@ function balance(){
 balance();
 function choose(m,i=0,tier=i?roster[picks[0]].tier:1){
  const locked=m==="shop"&&!account.canBuyTier(tier);
- const shop=m==="shop",cpu=i===1&&m!=="local";
+ const shop=m==="shop",cpu=i===1;
  dialog(shop?"Character Shop":cpu?"Choose opponent":"Player "+(i+1)+" · Choose fighter",
  '<div class="tier">'+account.coins+' Coins'+(locked?' · Tier II locked · Buy 2 Tier I fighters ('+account.purchased(1)+'/2)':'')+'</div><div class="tiers"><button data-tier="1">Tier I</button><button data-tier="2">Tier II</button></div><div class="fighters"></div>'+
  (account.saved?"":"<small>Storage unavailable. Progress is temporary.</small>"),
@@ -235,7 +235,7 @@ function start(m) {
     fx.add(e);
     play(
       e.type === "end"
-        ? e.id === (net?.side??0) || mode === "local"
+        ? e.id === (net?.side??0)
           ? "win"
           : "lose"
         : e.type,
@@ -259,7 +259,7 @@ function start(m) {
   $("#pause").hidden = $("#hud").hidden = false;
   $("#training").hidden = m !== "training";
   $("#pads").hidden = !touch;
-  $(".pad:nth-child(2)").hidden = m !== "local";
+  $(".pad:nth-child(2)").hidden = true;
   document.body.className = (touch ? "touch " : "") + m;
   $("#hint").textContent = "";
   hud();
@@ -347,8 +347,7 @@ function hud() {
     const el = $(".p" + p.id),
       tag = net ? (p.id===net.side?"YOU":"FOE") : !p.id
         ? "P1"
-        : mode === "local"
-          ? "P2"
+
           : mode === "training"
             ? "CPU"
             : difficulty;
@@ -415,7 +414,7 @@ $("#pads").innerHTML = [0, 1]
   )
   .join("");
 const { reset: resetInputs, pollPads } = bind((i, k, d) => {
-  if (!game || paused || (i && mode !== "local")) return false;
+  if (!game || paused || i) return false;
   if(net)return modal.open&&d?false:net.input(k,d);
   if (!delay || !d || ["left", "right", "guard"].includes(k)) game.key(i, k, d);
   return true;
@@ -455,7 +454,7 @@ function controllerOptions() {
   }
 }
 function frame(now) {
-  const controllerStatus = pollPads(game && !paused && !modal.open ? (mode === "local" ? 2 : 1) : 0, controllerOptions);
+  const controllerStatus = pollPads(game && !paused && !modal.open ? 1 : 0, controllerOptions);
   const controllerHelp = $("#controller-status");
   if (controllerHelp) set(controllerHelp, controllerStatus);
   const elapsed = Math.min(0.1, (now - last) / 1000);
@@ -477,14 +476,23 @@ function frame(now) {
         paused = true;
         if(net){
           modal.close();
-          const won=game.result===net.side;
-          dialog(won?"Victory":"Defeat","",[["Main menu",()=>net.close()]]);
+          const match=net,won=game.result===net.side;
+          dialog(won?"Victory":"Defeat","<p>Reviewing match…</p>",[]);
+          match.review().then(async r=>{
+            let note=r.reason==='inactive'?'0 Coins · Too little active play detected':r.reason?'Result could not be verified':won?'+50 Coins':'0 Coins';
+            if(won&&r.coins===50){
+              const ok=await window.reloadSteel?.().catch(()=>false);
+              if(ok){Object.assign(account,new Progress());balance()}
+              else note+=' · Saved online. Refresh to sync.';
+            }
+            if(net!==match)return;
+            modal.close();
+            dialog(won?"Victory":"Defeat","<p>"+note+"</p>",[["Main menu",()=>match.close()]]);
+          });
         }else if (mode === "training") start("training");
         else
           dialog(
-            mode === "local"
-              ? "Player " + (game.result + 1) + " wins"
-              : game.result
+            game.result
                 ? "Defeat"
                 : "Victory",
             mode==="bot"?"<p>+"+reward+" Coins · Balance "+account.coins+"</p>"+(account.saved?"":"Storage unavailable"):"",
@@ -499,7 +507,7 @@ function frame(now) {
     } else {
       acc += elapsed;
       while (acc >= dt) {
-        if (mode !== "local" && !game.stop) {
+        if (!game.stop) {
           const opponent = mode === "bot" ? "bot" : $("select").value;
           if (mode === "training")
             brain.level = $("select").selectedOptions[0].dataset.level;
@@ -531,7 +539,7 @@ function frame(now) {
     c.textAlign = "center";
     c.font = "bold 7px monospace";
     c.fillText(
-      net ? (p.id===net.side?"YOU":"FOE") : p.id ? (mode === "local" ? "P2" : "CPU") : "P1",
+      net ? (p.id===net.side?"YOU":"FOE") : p.id ? "CPU" : "P1",
       X(p.x),
       F - p.y * U - (giant(p)?114:p.c.tier===2?76:58),
     );

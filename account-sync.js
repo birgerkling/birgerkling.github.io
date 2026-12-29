@@ -187,6 +187,11 @@
   }
   if(document.querySelector('script[data-steel-sync]')){
     window.steelReady=session?sync(true):Promise.resolve();
+    window.reloadSteel=async()=>{
+      for(let i=0;i<5&&syncing;i++)await new Promise(r=>setTimeout(r,200));
+      if(!await sync(true))return false;
+      return sync(true);
+    };
     window.steelSave=()=>{if(session)void sync()};
   }
   if(session){
@@ -195,4 +200,5 @@
     addEventListener('pagehide',()=>{void sync();});
   }
 })();
+
 

@@ -7,7 +7,7 @@ export function connect(fighter,token,actions,onStart,onExit){
  const time=()=>Math.min(tick+900,Math.max(sent,Math.floor((performance.now()-origin)*.6)));
  async function call(action,packet){
    const headers={'Content-Type':'application/json'};
-   if(action==='join')headers.Authorization='Bearer '+token;
+   if(action==='join'||action==='finish')headers.Authorization='Bearer '+token;
    const res=await fetch(url,{method:'POST',headers,body:JSON.stringify({ticket,action,fighter,packet}),
      keepalive:action==='leave',signal:AbortSignal.timeout(4500)});
    if(res.status===401)return {login:true};
@@ -24,6 +24,27 @@ export function connect(fighter,token,actions,onStart,onExit){
    if(events.length>=256){close('Connection interrupted');return false}
    events.push(time()*20+actions.indexOf(k)*2+Number(down));return true;
  }
+ const stats=[0,1].map(()=>({attacks:0,defense:0,moves:0,active:0,last:-1,damage:0}));
+ function count(id,type){
+   const s=stats[id];s[type]++;
+   const bucket=Math.floor(tick/1200);
+   if(bucket!==s.last){s.active++;s.last=bucket}
+ }
+ let review;
+ async function settle(){
+   const w=duel.result,s=stats[1-w];
+   const report=[w,tick,s.attacks,s.defense,s.moves,s.active,Math.round(s.damage)];
+   const end=performance.now()+14500;
+   while(performance.now()<end){
+     try{
+       const r=await call('finish',report);
+       if(r.coins===50||r.coins===0)return r;
+       if(r.login)break;
+     }catch{}
+     await wait(550);
+   }
+   return {reason:'unverified'};
+ }
  function advance(elapsed){
    if(!started||closed)return;
    const backlog=Math.min(remote,sent)-tick;
@@ -35,7 +56,17 @@ export function connect(fighter,token,actions,onStart,onExit){
          duel.key(id,actions[Math.floor(v%20/2)],Boolean(v%2));
        }
      }
-     duel.tick();tick++;
+     const before=duel.p.map(p=>[p.hp,p.at,p.walk,p.guard,p.dash,p.y]);
+     duel.tick();
+     for(const p of duel.p){
+       const [hp,at,walk,guard,dash,y]=before[p.id];
+       if(p.at&&at!==p.at)count(p.id,'attacks');
+       if((p.guard&&!guard)||(p.dash&&!dash)||(p.y&&!y&&p.v>0&&!p.stun))count(p.id,'defense');
+       if(p.walk&&Math.sign(p.walk)!==Math.sign(walk))count(p.id,'moves');
+       if(p.hp<hp&&p.at?.a.kind!=='pact')stats[1-p.id].damage+=hp-p.hp;
+     }
+     tick++;
+     if(duel.result!==null)review=settle();
    }
  }
  async function run(){
@@ -51,6 +82,7 @@ export function connect(fighter,token,actions,onStart,onExit){
      try{
        const r=await call(action,packet);
        if(closed){if(action==='join')leave();return}
+       if(duel?.result!=null)return;
        if(r.login)return close('Log in to BurgerBlox first');
        if(r.left)return close('Opponent disconnected');
        lastOK=performance.now();joined=true;
@@ -73,5 +105,5 @@ export function connect(fighter,token,actions,onStart,onExit){
    }
  }
  run();
- return {close,input,advance,get side(){return side},get started(){return started}};
+ return {close,input,advance,review:()=>review,get side(){return side},get started(){return started}};
 }
