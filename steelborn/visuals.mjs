@@ -1,6 +1,6 @@
 import {brush,X,F,U} from "./arena.mjs";
-import {inferno,ogre,cyburai,warden} from "./data.mjs?v=pharaoh1";
-import {phased,reach} from "./generation.mjs?v=pharaoh1";
+import {inferno,ogre,cyburai,warden} from "./data.mjs?v=divine1";
+import {phased,reach} from "./generation.mjs?v=divine1";
 const green="#62ffad",violet="#de83ff",gold="#ffcb4b";
 function links(c,x,y,u,v){
  const n=Math.ceil(Math.hypot(u-x,v-y)/6);

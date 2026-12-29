@@ -42,6 +42,8 @@ export function think(game, mode, brain) {
     r = Math.random(),
     dir = p.x > q.x ? "left" : "right";
 
+  if(p.frozen)return;
+  if(p.c.id==="death"&&p.stun&&!p.cd.rise&&r<ai.dodge){tap("rise");return}
   if(p.roll){key(dir,true);return}
   if (p.stun || p.wind) return;
   if(game.rain.some(z=>z.owner===q&&Math.abs(z.x-p.x)<.75)&&r<ai.dodge){
@@ -54,12 +56,12 @@ export function think(game, mode, brain) {
     if((q.lava&&p.c.name!=="INFERNO"||q.at?.a.kind==="quake"&&q.at.t>.35)&&!p.y){tap("jump");return}
   }
   if (r < ai.wait) return;
-  if (p.charge >= p.c.ult.need && !p.y) {
+  if (p.charge >= p.c.ult.need && !p.y && !p.ult) {
     tap("ult");
     return;
   }
   if (p.at) {
-    if (p.c.tier!==2&&p.at.k === "light" && p.at.used && r < ai.chain) tap("rise");
+    if (p.c.tier===1&&p.at.k === "light" && p.at.used && r < ai.chain) tap("rise");
     return;
   }
   if (
@@ -71,6 +73,36 @@ export function think(game, mode, brain) {
   }
   if (q.at && q.at.k !== "storm" && !q.at.used && d < 1.75 && r < ai.guard) {
     key("guard", true);
+    return;
+  }
+  if(p.c.tier===3){
+    const id=p.c.id,free=k=>!p.cd[k]&&!p.busy[k],cast=k=>{tap(k);return true};
+    const movingAway=q.walk*Math.sign(q.x-p.x)>1;
+    const accuracy=Math.random()<ai.precision/100;
+    const attack=Math.random()<.14+ai.aggression*.007;
+    if(gotThreat()&&Math.random()<ai.dodge){
+      key(dir==='right'?'left':'right',true);tap("dash");return
+    }
+    function gotThreat(){return game.objects.some(o=>o.id===0&&o.kind==="meteor"&&Math.abs(o.x-p.x)<3&&o.time<.92)}
+    if(id==='death'&&free('rise')&&Math.abs(10.4-p.x-q.x)+1<d&&accuracy)return cast('rise');
+    if(id==='colossus'&&free('storm')&&p.hp<=4450)return cast('storm');
+    if(id==='chronos'&&free('storm')&&game.frame>=1800){
+      const old=game.history[(game.frame-1800)%1801],target=old.fighters[0];
+      const benefit=Math.min(200,p.c.hp-p.hp)+(q.charge-target.charge)*.35+40*(target.cd.rise-q.cd.rise)-120*(target.ult>q.ult)-100*(target.souls>q.souls);
+      if(benefit>95&&accuracy)return cast('storm');
+    }
+    if(id==='chronos'&&d<1.6&&!q.frozen)key(dir==='right'?'left':'right',true);
+    else if(d>(id==='chronos'?4.3:p.c.attacks.light.reach*.8))key(dir,true);
+    if(!attack)return;
+    if(id==='sun'){
+      if(free('storm')&&(!movingAway||q.stun||q.x<.6||q.x>9.8))return cast('storm');
+      if(free('rise')&&!q.y&&(accuracy||d<3))return cast('rise');
+    }
+    if(id==='colossus'&&free('rise')&&d<4.2&&(!p.ult||d>2))return cast('rise');
+    if(id==='death'&&free('storm')&&p.souls&&!p.spectral&&(p.ult||d>3&&p.souls>=2||q.hp<=p.souls*100))return cast('storm');
+    if(id==='chronos'&&free('rise')&&d<5&&!q.frozen)return cast('rise');
+    if(d<=p.c.attacks.heavy.reach)tap(q.guard||q.frozen||d>p.c.attacks.light.reach||r<.31?'heavy':'light');
+    else if(d>3.5&&accuracy&&!p.cd.dash)tap('dash');
     return;
   }
   if(p.c.tier===2){

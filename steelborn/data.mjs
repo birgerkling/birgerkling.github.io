@@ -138,7 +138,34 @@ export const warden=second("WARDEN","CONTROL",1300,1800,3,[2,.22,2],[1.5,.8],
  rise:skill("chain",15,75,.18,{reach:Infinity,projectile:{speed:9,w:.42,h:.86}}),
  storm:skill("swap",10,50,0,{parry:false,push:0})
 },1500,12.5,[1,1]);
-export const roster={knight,titan,volt,pharaoh,inferno,ogre,cyburai,warden};
+function divine(id,name,type,price,hp,speed,dash,jump,passive,skills,attacks,need,duration,gain,damage=1){
+ const f=second(name,type,price,hp,speed,dash,jump,passive,skills,attacks,need,duration,gain,damage);
+ return {...f,id,tier:3};
+}
+export const sun=divine("sun","SUN WARRIOR","DAMAGE",2500,2200,3.55,[2.25,.18,2],[1.6,.76],
+ "Solar Energy",["Sun Spear","Meteor Strike","Solar God"],{
+ light:basic(1,160,2.1,.31,.32,.28),heavy:basic(2,280,2.55,.61,.52,.65),
+ rise:skill("spear",12,400,0,{push:2,reach:Infinity,projectile:{speed:12,w:.75,h:.72}}),storm:skill("meteor",21,500,0,{push:2})
+},2000,12,[1.5,.5],2);
+sun.ult.haste=1.5;
+export const colossus=divine("colossus","COLOSSUS","TANK",2200,5000,2.1,[1.6,.26,3],[1.4,.95],
+ "Eternal Restoration",["Ancient Pillars","Olympus Blessing","Zeus Incarnate"],{
+ light:basic(1,120,1.9,.45,.4,.4),heavy:basic(2,240,2.25,.78,.62,.9),
+ rise:skill("pillars",15,150,0,{push:.72,launch:1.2,stun:.55}),storm:skill("bless",20,0,0)
+},2500,10,[.5,1.5]);
+export const death=divine("death","DEATH","SPEED",2300,1800,5.1,[3,.15,1],[1.95,.68],
+ "Soul Meter · Spectral Form",["Mirror Step","Soul Release","Final Judgement"],{
+ light:basic(1,100,1.7,.16,.19,.16),heavy:basic(2,200,2.08,.32,.33,.4),
+ rise:skill("mirror",8,0,0),storm:skill("release",12,100,0,{push:.12,stun:.14})
+},1800,10,[1.5,.5],1.5);
+death.ult.speed=1.5;
+export const chronos=divine("chronos","CHRONOS","CONTROL",2400,2600,3,[1.85,.2,2],[1.45,.82],
+ "Temporal Dominance",["Time Stop","Rewind","Divine Hourglass"],{
+ light:basic(1,120,Infinity,.4,.25,.12,{kind:"clock",projectile:{speed:9,w:.42,h:.7}}),
+ heavy:basic(2,205,Infinity,.74,.43,.42,{kind:"clock",projectile:{speed:5.7,w:.74,h:.9}}),
+ rise:skill("freeze",18,0,0),storm:skill("rewind",22,0,0)
+},2000,10,[1,1]);
+export const roster={knight,titan,volt,pharaoh,inferno,ogre,cyburai,warden,sun,colossus,death,chronos};
 export function opponent(id,random=Math.random){
  const pool=Object.keys(roster).filter(key=>roster[key].tier===roster[id].tier);
  return pool[Math.floor(random()*pool.length)];

@@ -15,7 +15,7 @@ export const names = [
   "Right",
   "Jump",
   "Dash",
-  "Block / Parry",
+  "Block",
   "Light",
   "Heavy",
   "Rising Blade",

@@ -1,17 +1,18 @@
-import {friends} from "../friends.mjs?v=trade1";
+import {heavens,avatar,burst,clearSky} from "./pantheon.mjs?v=divine1";
+import {friends} from "../friends.mjs?v=divine1";
 import {connect} from "./online.mjs?v=trade1";
-import {status} from "./visuals.mjs?v=pixel2";
-import { Duel } from "./combat.mjs?v=trade1";
-import { dt } from "./physics.mjs?v=pharaoh1";
+import {status} from "./visuals.mjs?v=divine1";
+import { Duel } from "./combat.mjs?v=divine1";
+import { dt } from "./physics.mjs?v=divine1";
 import { arena, X, F, U, brush } from "./arena.mjs";
-import {actor,field} from "./art.mjs?v=pixel2";
-import {roster,classes,opponent} from "./data.mjs?v=pharaoh1";
-import {Progress,prize} from "./progress.mjs?v=tiergate1";
-import {giant,timeWarp} from "./powers.mjs?v=online1";
+import {actor,field} from "./art.mjs?v=divine1";
+import {roster,classes,opponent} from "./data.mjs?v=divine1";
+import {Progress,prize} from "./progress.mjs?v=divine1";
+import {giant,timeWarp} from "./powers.mjs?v=divine1";
 import { Effects } from "./effects.mjs?v=trade1";
-import { audio, play, settings } from "./audio.mjs";
-import { bind, keys, actions, names, short } from "./controls.mjs?v=trade1";
-import { think, levels } from "./ai.mjs?v=trade1";
+import { audio, play, settings } from "./audio.mjs?v=divine1";
+import { bind, keys, actions, names, short } from "./controls.mjs?v=divine1";
+import { think, levels } from "./ai.mjs?v=divine1";
 const $ = (s) => document.querySelector(s),
   c = $("canvas").getContext("2d"),
   modal = $("dialog");
@@ -48,7 +49,7 @@ function search(invite){
  try{token=JSON.parse(localStorage.getItem('burgerblox:cloud-account:v1'))?.token}catch{}
  if(!token){dialog("Online","<p>Log in to your BurgerBlox account first.</p>",[["BurgerBlox",()=>window.top.location.href='https://burgerblox.se/'],["Back",home]]);return}
  const fighter=picks[0];
- dialog(invite?"Friend match":"Searching for players…","<p>"+roster[fighter].name+" · Tier "+(roster[fighter].tier===1?"I":"II")+"</p><small>Same Tier · 50 Coins for a verified win. Both players must compete.</small>",[["Cancel",()=>net?.close()]]);
+ dialog(invite?"Friend match":"Searching for players…","<p>"+roster[fighter].name+" · Tier "+"I".repeat(roster[fighter].tier)+"</p><small>Same Tier · 50 Coins for a verified win. Both players must compete.</small>",[["Cancel",()=>net?.close()]]);
  if(invite)modal.querySelector("p").prepend(document.createTextNode(invite.name+" · "));
  net=connect(fighter,token,[...actions,"escape"],(side,opponent)=>{
    modal.close();
@@ -155,8 +156,8 @@ function help() {
         )
         .join("") +
       '<small id="controller-status">Press a button on your controller to connect.</small>' +
-      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block / Parry, R1 Ultimate, L2 Ability 1, R2 Ability 2, OPTIONS Pause / Resume. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
-      "<small>Alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again.</small><small>Hold block to stop light attacks. Block within 200 ms to parry. After five hits, press E, R3 or ESCAPE within 0.5 s to push your opponent back 2 CL. Activate your Ultimate on the ground when ready.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
+      "<small>DualShock 4 · Left stick or D-pad to move, ✕ Jump, □ Light, △ Heavy, ○ Dash, L1 Block, R1 Ultimate, L2 Ability 1, R2 Ability 2, OPTIONS Pause / Resume. If the controller is blocked in the embedded game, <a href='https://birgerkling.github.io/steelborn.html' target='_top'>open Steelborn directly</a>.</small>" +
+      "<small>Alternate keys · / for dash and 7 8 9 0 − for attacks. Press Esc to pause. Slide the joystick left or right to move. Push up to jump, or diagonally to jump while moving. Return to center before jumping again.</small><small>Hold block to stop light attacks. After five hits, press E, R3 or ESCAPE within 0.5 s to push your opponent back 2 CL. Activate your Ultimate on the ground when ready.</small><small>Training · Guard holds block. Spar repeats heavy strikes up close. Duel fights back. Reset restores both fighters.</small>",
     [["Back", back]],
   );
 }
@@ -187,12 +188,12 @@ function choose(m,i=0,tier=i?roster[picks[0]].tier:1,invite){
  const locked=m==="shop"&&!account.canBuyTier(tier);
  const shop=m==="shop",cpu=i===1;
  dialog(shop?"Character Shop":cpu?"Choose opponent":"Player "+(i+1)+" · Choose fighter",
- '<div class="tier">'+account.coins+' Coins'+(locked?' · Tier II locked · Buy 2 Tier I fighters ('+account.purchased(1)+'/2)':'')+'</div><div class="tiers"><button data-tier="1">Tier I</button><button data-tier="2">Tier II</button></div><div class="fighters"></div>'+
+ '<div class="tier">'+account.coins+' Coins'+(locked?' · Tier '+"I".repeat(tier)+' locked · Buy 2 Tier '+"I".repeat(tier-1)+' fighters ('+account.purchased(tier-1)+'/2)':'')+'</div><div class="tiers"><button data-tier="1">Tier I</button><button data-tier="2">Tier II</button><button data-tier="3">Tier III</button></div><div class="fighters"></div>'+
  (account.saved?"":"<small>Storage unavailable. Progress is temporary.</small>"),
  [[shop?"Done":"Back",()=>{if(i)choose(m)}]]);
  if(invite)modal.querySelector('h2').textContent=(invite.room?'Play against ':'Invite ')+invite.name;
  for(const tab of modal.querySelectorAll("[data-tier]")){
-   tab.disabled=!!invite?.room&&tier!==+tab.dataset.tier;
+   tab.disabled=!!invite?.room&&tier!==+tab.dataset.tier||cpu&&((roster[picks[0]].tier===3)!==(+tab.dataset.tier===3));
    tab.setAttribute("aria-pressed",String(+tab.dataset.tier===tier));
    tab.onclick=()=>{modal.close();choose(m,i,+tab.dataset.tier,invite)};
  }
@@ -201,11 +202,11 @@ function choose(m,i=0,tier=i?roster[picks[0]].tier:1,invite){
  if(f.tier!==tier)continue;
  const owned=account.owned.includes(id), selectable=m==="training"||owned, b=document.createElement("button");
  b.className="fighter";b.style.setProperty("--accent",classes[f.type]);
- b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+(f.passive?'<em>'+f.passive+'</em>':'')+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned":f.price+" Coins":selectable?"Select":"Locked · "+f.price)+'</b>';
+ b.innerHTML='<img class="portrait" alt="" src="steelborn/'+id+(f.tier===3||id==="knight"?".png":".webp")+'"><strong>'+f.name+'</strong><small>'+f.type+' · '+f.hp+' HP</small><span>'+(f.passive?'<em>'+f.passive+'</em>':'')+f.skills.join("<br>")+'</span><b>'+(shop?owned?"Owned · "+f.price:"Locked · "+f.price+" Coins":selectable?"Select":"Locked · "+f.price)+'</b>';
  b.disabled=shop?locked||owned||account.coins<f.price:!selectable;
  b.onclick=()=>{
  modal.close();
- if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier "+(tier===2?"II":"I")+"</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop",0,tier)}],["Cancel",()=>choose("shop",0,tier)]]);return}
+ if(shop){dialog("Unlock "+f.name+"?","<p>"+f.price+" Coins · Tier "+"I".repeat(tier)+"</p>",[["Unlock",()=>{account.buy(id);balance();choose("shop",0,tier)}],["Cancel",()=>choose("shop",0,tier)]]);return}
  picks[i]=id;
  if(m==="online")search(invite);else if(m==="bot")pickLevel();else if(!i)choose(m,1);else start(m);
  };
@@ -214,7 +215,7 @@ function choose(m,i=0,tier=i?roster[picks[0]].tier:1,invite){
 }
 $("#shop").onclick=()=>choose("shop");
 function pickLevel(){
- dialog("Bot difficulty","<small>Random opponent · Tier "+(roster[picks[0]].tier===2?"II":"I")+" · Coins awarded per victory</small>",[
+ dialog("Bot difficulty","<small>Random opponent · Tier "+"I".repeat(roster[picks[0]].tier)+" · Coins awarded per victory</small>",[
  ...Object.entries(levels).map(([level,v])=>[level+" · "+prize(level,roster[picks[0]].tier)+" ◈",()=>{difficulty=level;start("bot")}]),
  ["Back",()=>choose("bot",0,roster[picks[0]].tier)]]);
 }
@@ -233,11 +234,11 @@ function start(m) {
   acc = 0;
   delay = m === "training" ? 0 : 1.35;
   ready = 0;
-  fx = new Effects();
+  fx = new Effects();clearSky();
   reward=0;
   game = new Duel((e) => {
-    if(e.type==="end"){reward=account.win(mode,e.id,difficulty,roster[picks[0]].tier);balance()}
-    fx.add(e);
+    if(e.type==="end"&&!reward){reward=account.win(mode,e.id,difficulty,roster[picks[0]].tier);balance()}
+    fx.add(e);burst(e,clock);
     play(
       e.type === "end"
         ? e.id === (net?.side??0)
@@ -357,14 +358,14 @@ function hud() {
             ? "CPU"
             : difficulty;
     set(el.querySelector(".tag"), tag);
-    set(el.querySelector(".hp"), Math.ceil(p.hp) + " / " + p.c.hp);
+    set(el.querySelector(".hp"), (p.c.id==="death"?"◆".repeat(p.souls)+"◇".repeat(5-p.souls)+" ":"")+Math.ceil(p.hp-1e-7) + " / " + p.c.hp);
     el.querySelector(".track i").style.width = (100 * p.hp) / p.c.hp + "%";
     el.querySelector(".charge i").style.width =
       100 *
         (p.wind ? 1 : p.ult ? p.ult / p.c.ult.time : p.charge / p.c.ult.need) +
       "%";
     el.querySelectorAll(".skills b").forEach((item, i) => {
-      const v = p.cd[skills[i]];
+      const v = Math.max(p.cd[skills[i]]||0,p.c.id==="chronos"&&i===2?3-game.frame/600:0);
       const active = p.wind || p.ult || p.charge >= p.c.ult.need;
       const text =
         i === 3
@@ -476,7 +477,7 @@ function frame(now) {
   if (!paused) clock += elapsed;
   if (!game) {
     escapeButton.hidden=true;
-    arena(c, clock, false);
+    c.canvas.style.filter="";arena(c, clock, false);
     requestAnimationFrame(frame);
     return;
   }
@@ -533,7 +534,7 @@ function frame(now) {
       }
       if (mode === "training" && game.result === null)
         for (const p of game.p)
-          if (!p.stun && !game.army.length && game.t - game.p[1 - p.id].last > 1.5) p.hp = p.c.hp;
+          if (!p.stun && !game.army.length && !game.p.some(v=>v.c.id==="chronos"&&v.ult) && game.t - game.p[1 - p.id].last > 1.5) p.hp = p.c.hp;
     }
     hud();
   }
@@ -550,16 +551,16 @@ function frame(now) {
     );
   }
   if(settings.shake&&!paused&&game.p.some(giant))c.translate(0,Math.round(Math.sin(game.t*24)));
-  arena(c, clock, blood);field(c,game,clock);
+  arena(c, clock, blood);field(c,game,clock);heavens(c,game,clock);
   for (const p of game.p) {
-    p.grey=timeWarp(game.p[1-p.id]);actor(c,p,game.t+ended,game.result);status(c,p,game.t);
+    p.grey=timeWarp(game.p[1-p.id]);if(p.c.tier===3)avatar(c,p,clock);else actor(c,p,game.t+ended,game.result);status(c,p,game.t);
     c.fillStyle = p.id ? "#71d9ff" : "#ff5380";
     c.textAlign = "center";
     c.font = "bold 7px monospace";
     c.fillText(
       net ? (p.id===net.side?"YOU":"FOE") : p.id ? "CPU" : "P1",
       X(p.x),
-      F - p.y * U - (giant(p)?114:p.c.tier===2?76:58),
+      F - p.y * U - (giant(p)?114:p.c.tier===3?89:p.c.tier===2?76:58),
     );
   }
   fx.draw(c, game, clock, paused ? 0 : elapsed);

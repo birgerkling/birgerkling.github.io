@@ -1,6 +1,6 @@
-import {cdFor} from "./generation.mjs?v=online1";
-import {dt,dec,clamp} from "./physics.mjs?v=pharaoh1";
-import {rules,titan,volt,pharaoh,randomGlyph} from "./data.mjs?v=pharaoh1";
+import {cdFor} from "./generation.mjs?v=divine1";
+import {dt,dec,clamp} from "./physics.mjs?v=divine1";
+import {rules,titan,volt,pharaoh,randomGlyph} from "./data.mjs?v=divine1";
 export const timeWarp=p=>p.c===volt&&p.ult>0;
 export const giant=p=>p.c===titan&&p.ult>0;
 export function begin(g,p,q,s){

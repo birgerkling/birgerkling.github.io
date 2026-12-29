@@ -23,6 +23,11 @@ export function audio() {
   else music.pause();
 }
 export function play(n) {
+  if(n==="chime"&&settings.sound&&ctx)for(const hz of [330,663,1015,1680]){
+    const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime;
+    o.frequency.value=hz;v.gain.setValueAtTime(30/hz,t);v.gain.exponentialRampToValueAtTime(.0001,t+2);
+    o.connect(v).connect(ctx.destination);o.start();o.stop(t+2)
+  }
   if (!settings.sound || !clips[n]) return;
   let s = ctx.createBufferSource();
   s.buffer = clips[n];

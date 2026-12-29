@@ -1,7 +1,7 @@
-import {roster} from './data.mjs?v=pharaoh1';
-import {levels} from './ai.mjs?v=gen2';
+import {roster} from './data.mjs?v=divine1';
+import {levels} from './ai.mjs?v=divine1';
 const key="steelborn.tier1.v1";
-export const prize=(level,tier=1)=>Math.round(levels[level].reward*(tier===2?1.5:1));
+export const prize=(level,tier=1)=>Math.round(levels[level].reward*(tier===3?2:tier===2?1.5:1));
 export class Progress{
  constructor(){
  this.coins=0;this.owned=["knight"];this.saved=true;

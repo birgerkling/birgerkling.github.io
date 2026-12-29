@@ -1,9 +1,10 @@
-import {fire,phased,shot,runEffects,chainTick,moving,reach} from "./generation.mjs?v=online1";
-import {warden,ogre,cyburai,inferno} from "./data.mjs?v=pharaoh1";
-import {prep,begin,world,special,expire,timeWarp,giant} from "./powers.mjs?v=online1";
-import {pharaoh,randomGlyph} from "./data.mjs?v=pharaoh1";
-import { rules, knight } from "./data.mjs?v=pharaoh1";
-import { dt, dec, move, separate, launch } from "./physics.mjs?v=pharaoh1";
+import * as God from "./divine.mjs?v=divine1";
+import {fire,phased,shot,runEffects,chainTick,moving,reach} from "./generation.mjs?v=divine1";
+import {warden,ogre,cyburai,inferno} from "./data.mjs?v=divine1";
+import {prep,begin,world,special,expire,timeWarp,giant} from "./powers.mjs?v=divine1";
+import {pharaoh,randomGlyph} from "./data.mjs?v=divine1";
+import { rules, knight } from "./data.mjs?v=divine1";
+import { dt, dec, move, separate, launch } from "./physics.mjs?v=divine1";
 export const scale = (n) => Math.max(0.2, 1 - 0.05 * (n - 1));
 function fighter(id, c) {
   return {
@@ -41,7 +42,7 @@ export class Duel {
     this.emit = emit;
     this.shots = [];this.chains=[];this.army=[];this.rain=[];
     this.t = this.stop = 0;
-    this.result = null;
+    this.result = null;God.init(this);
   }
   key(id, k, down = true, committed = false) {
     const p = this.p[id];
@@ -51,7 +52,7 @@ export class Duel {
       return;
     }
     if (this.result !== null || p.keys.has(k)) return;
-    p.keys.add(k);
+    p.keys.add(k);if(God.input(this,p,k))return;
     if(k==="escape"){
       if(!p.escapeTicks&&!(committed&&p.escapeTransit>0))return;
       p.escapeTransit=0;
@@ -154,7 +155,7 @@ export class Duel {
   hurt(p,q,raw,minion=false){
     if(q.wind||q.bolt||phased(q)||this.result!==null)return 0;
     if(q.c===ogre&&raw>=130)raw-=30;
-    const damage=Math.min(q.hp,raw*(q.ult?q.c.ult.taken:1)*(q.roll?.5:1));
+    const damage=Math.min(q.hp,raw*(q.spectral?.5:1)*(q.ult?q.c.ult.taken:1)*(q.roll?.5:1));
     q.hp=Math.max(0,q.hp-damage);
     for(const r of [p,q])if(!r.wind&&!r.ult&&!(minion&&r===p))
       r.charge=Math.min(r.c.ult.need,r.charge+damage*r.c.gain[r===p?0:1]*(this.p[1-r.id].c===warden?.75:1));
@@ -169,7 +170,7 @@ export class Duel {
     const { a, dir, dmg } = s;
     s.used = true;
     if (q.wind||q.bolt||phased(q)||this.result!==null) return;
-    if (q.guard && a.parry && q.blockAge <= rules.parry + 1e-8) {
+    if (!this.divine && q.guard && a.parry && q.blockAge <= rules.parry + 1e-8) {
       this.stun(p, rules.break, "parried");
       p.streak=0;q.react = 0.21;
       this.event("parry", q);
@@ -189,8 +190,9 @@ export class Duel {
     }
     p.combo++;
     p.last = this.t;
-    const amount=a.basic&&p.c.tier===2?a.damage*(p.ult?p.c.ult.damage:p.pact?1.75:1):dmg;
-    const damage=this.hurt(p,q,amount*(broken&&a.kind!=="quake"?.5:1)*scale(p.combo)*(q.mark?1.2:1));
+    const amount=p.c.tier===3&&a.basic&&!a.projectile?a.damage*(p.ult?p.c.ult.damage:1)+(p.c.id==="colossus"&&p.ult&&!broken?100:0):a.basic&&p.c.tier===2?a.damage*(p.ult?p.c.ult.damage:p.pact?1.75:1):dmg;
+    const damage=this.hurt(p,q,amount*(broken&&(p.c.tier!==3||a.basic)&&a.kind!=="quake"?.5:1)*scale(p.combo)*(q.mark?1.2:1));
+    God.onHit(this,p,q,a,damage,broken);
     if(damage&&p.c===inferno&&a.basic){
       if(!q.burn)q.burnTick=1;
       q.burn=3+dt;
@@ -225,7 +227,7 @@ export class Duel {
       q.slow = a.slow.time;
       q.slowFactor = a.slow.factor;
     }
-    if (a.launch && (!broken||a.kind==="quake") && !giant(q)&&!q.roll) launch(q, a.launch);
+    if (a.launch && (!broken||a.kind==="quake"||a.kind==="pillars") && !giant(q)&&!q.roll) launch(q, a.launch);
     this.stop = Math.max(this.stop, a.stop);
     this.event("hit", q, { damage, broken, shake: a.shake, dir, attack: s.k });
   }
@@ -255,6 +257,12 @@ export class Duel {
     return s;
   }
   tick() {
+    if(this.result!==null)return;
+    if(this.divine){God.advance(this);if(this.result!==null)return;}
+    this.step();
+    if(this.divine&&this.result===null)God.timers(this);
+  }
+  step(){
     for(const p of this.p){if(p.escapeTicks)p.escapeTicks--;if(p.escapeTransit)p.escapeTransit--;}
     if (this.stop) {
       this.stop = dec(this.stop);
@@ -267,16 +275,21 @@ export class Duel {
       if (!q.stun || this.t - p.last >= 1 - 1e-8) {
         p.combo = p.sum = 0;
       }
+      if(p.frozen)continue;
       const d = this.control(p, q);moving(p,d);prep(this,p,q);
+      if(p.c.tier===3){
+        p.factor*=p.tempo*(p.spectral?(p.ult?2/1.5:1.5):1);
+        if(p.at){const r=p.tempo*(p.spectral?1.5:1);p.at.rate*=r;p.at.t/=r;p.at.total/=r}
+      }
       move(p, d);
     }
-    if(!this.p.some(p=>timeWarp(p)||p.bolt||p.roll))separate(l,r);
+    if(!this.p.some(p=>p.frozen||timeWarp(p)||p.bolt||p.roll))separate(l,r);
     for(const p of this.p)special(this,p,this.p[1-p.id]);
     for(const p of this.p)runEffects(this,p,this.p[1-p.id]);
     chainTick(this);
     world(this);
     if(this.result!==null)return;
-    const [a, b] = this.p.map((p) => this.active(p));
+    const [a, b] = this.p.map((p) => p.frozen?null:this.active(p));
     const toward = (p, q, s) =>
       s && (q.x - p.x) * s.dir >= 0 && q.y-p.y < (giant(p)?1.94:.94) && p.y-q.y < (giant(q)?1.94:.94);
     const reaches = (p, q, s) =>
@@ -298,7 +311,7 @@ export class Duel {
       }
     // A projectile from a basic attack can clash with another basic.
     for(const shot of this.shots){
-      if(shot.used||!shot.a.basic)continue;
+      if(shot.used||this.p[shot.id].frozen||!shot.a.basic)continue;
       const defender=this.p[1-shot.id], strike=defender.at;
       if(strike?.a.basic&&[a,b].includes(strike)&&toward(defender,shot,strike)&&reaches(defender,shot,strike)){
         if(strike.a.basic>=shot.a.basic)shot.used=true;
@@ -306,7 +319,7 @@ export class Duel {
         this.event("clash",defender);
       }
       for(const other of this.shots){
-        if(shot.used||other.used||other.id===shot.id||!other.a.basic||Math.abs(other.x-shot.x)>.32||Math.abs(other.y-shot.y)>.5)continue;
+        if(this.p[other.id].frozen||shot.used||other.used||other.id===shot.id||!other.a.basic||Math.abs(other.x-shot.x)>.32||Math.abs(other.y-shot.y)>.5)continue;
         if(shot.a.basic<=other.a.basic)shot.used=true;
         if(other.a.basic<=shot.a.basic)other.used=true;
         this.event("clash",shot);
@@ -320,9 +333,10 @@ export class Duel {
       if (s && this.result === null) this.hit(this.p[i], this.p[1 - i], s);
     this.shots = this.shots.filter((s) => {
       if(s.used)return false;
+      if(this.p[s.id].frozen)return true;
       const t = s.a.projectile,
         q = this.p[1 - s.id];
-      const step=dt*t.speed*(timeWarp(q)?.5:1);
+      const step=dt*(this.p[s.id].tempo||1)*t.speed*(timeWarp(q)?.5:1);
       if(s.a.kind==="orbit"){
         const d=Math.hypot(q.x-s.x,q.y-s.y)||1;
         s.dir=Math.sign(q.x-s.x)||s.dir;
@@ -342,15 +356,16 @@ export class Duel {
       return alive;
     });
     for (const p of this.p) {
-      for (const k of Object.keys(p.cd)) p.cd[k] = dec(p.cd[k]);
+      if(p.frozen)continue;
+      if(p.c.tier!==3)for (const k of Object.keys(p.cd)) p.cd[k] = dec(p.cd[k]);
       for (const k of ["dash","stun","land","ult","slow","react","pact","lava","burn","chain","swap","flash","portal","quake"])
-        p[k] = dec(p[k]||0);
+        if(p.c.tier!==3||k!=="ult")p[k] = k==="dash"&&p.tempo===.8?Math.max(0,(p[k]||0)-dt*.8-1e-12):dec(p[k]||0);
       p.blockAge += dt;
       if (p.wind && !(p.wind = dec(p.wind))) {
         p.ult = p.c.ult.time;
         this.event("moon", p);
       }
-      expire(this,p,this.p[1-p.id]);
+      if(p.c.tier!==3)expire(this,p,this.p[1-p.id]);
       if(p.at&&(p.at.t+=dt)>=p.at.total-1e-8){
         if(!p.at.used&&!p.at.targets?.size)p.miss=.09;
         p.at=null;

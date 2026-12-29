@@ -19,7 +19,7 @@ export function friends(button,challenge){
  }
  let stock,editing=false;
  const editor=el('article','');panel.insertBefore(editor,body);
- const summary=x=>[x.coins?x.coins+' Coins':'',...x.classes.map(c=>c.toUpperCase())].filter(Boolean).join(' + ')||'Nothing';
+ const summary=x=>[x.coins?x.coins+' Coins':'',...x.classes.map(c=>c==='sun'?'SUN WARRIOR':c.toUpperCase())].filter(Boolean).join(' + ')||'Nothing';
  function finishEdit(){
    editor.replaceChildren();editing=false;body.hidden=form.hidden=false;
    status.textContent='';
@@ -36,9 +36,9 @@ export function friends(button,challenge){
      coins.setAttribute('aria-label',label+' Coins');
      if(own)coins.max=stock.coins;
      field.append(coins);
-     for(const id of ['titan','volt','pharaoh','inferno','ogre','cyburai','warden']){
+     for(const id of ['titan','volt','pharaoh','inferno','ogre','cyburai','warden','sun','colossus','death','chronos']){
        if(stock.owned.includes(id)!==own)continue;
-       const b=el('button',id.toUpperCase());b.dataset.id=id;b.setAttribute('aria-pressed','false');
+       const b=el('button',id==='sun'?'SUN WARRIOR':id.toUpperCase());b.dataset.id=id;b.setAttribute('aria-pressed','false');
        b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
        field.append(b);
      }
@@ -87,13 +87,13 @@ export function friends(button,challenge){
      body.append(el('h3',title));
      for(const f of items){
        const row=el('div','');
-       row.append(el('bdi',f.name+(f.tier?' · Tier '+(f.tier===1?'I':'II'):'')));
+       row.append(el('bdi',f.name+(f.tier?' · Tier '+('I'.repeat(f.tier)):'')));
        for(const [label,action] of actions){
          const b=el('button',label);
          b.onclick=()=>{
            if(action==='trade'||action==='give'){compose(f,action);return}
            if(action==='play'){
-             if(!steel){location.assign('./steelborn.html?v=trade1#friends');return}
+             if(!steel){location.assign('./steelborn.html?v=divine1#friends');return}
              panel.close();challenge(f);return;
            }
            if(action==='remove')return confirmAction('Remove '+f.name+' from Friends?',()=>refresh({action,name:f.name}));

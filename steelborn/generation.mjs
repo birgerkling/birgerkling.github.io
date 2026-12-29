@@ -1,5 +1,5 @@
-import {rules,warden,inferno,ogre,cyburai} from './data.mjs?v=pharaoh1';
-import {clamp,dt,dec} from './physics.mjs?v=pharaoh1';
+import {rules,warden,inferno,ogre,cyburai} from './data.mjs?v=divine1';
+import {clamp,dt,dec} from './physics.mjs?v=divine1';
 export const cdFor=(p,q,k)=>p.c.attacks[k].cd*(q.c===warden?1.5:1);
 export const phased=p=>p.at?.a.kind==="phantom"&&!p.at.used;
 export const reach=(p,a)=>a.reach*(p.ult&&(p.c===inferno||p.c.name==="TITAN")?2:1);

@@ -1,4 +1,4 @@
-import { rules } from "./data.mjs?v=pharaoh1";
+import { rules } from "./data.mjs?v=divine1";
 export const dt = 1 / rules.tick,
   clamp = (x, l, h) => Math.max(l, Math.min(h, x)),
   dec = (t) => (t <= dt + 1e-8 ? 0 : t - dt);
@@ -15,7 +15,7 @@ export function move(p, dir) {
   p.walk = p.stun || p.wind || p.dash ? 0 : dir * speed;
   let dx = p.dash ? (p.dd * c.dash.distance) / c.dash.time : p.walk;
   if (p.pushTime) {
-    dx += (p.push * (2 * p.pushTime - dt)) / rules.pushTime ** 2;
+    dx += (p.push * (2 * p.pushTime - dt)) / rules.pushTime ** 2 / (c.tier===3?p.factor:1);
     p.pushTime = dec(p.pushTime);
   }
   p.x += dt * (p.roll ? p.spin : p.bolt ? p.boltDir*20 : dx*p.factor);
@@ -28,8 +28,9 @@ export function move(p, dir) {
     p.x = clamp(p.x, 0, rules.width);
   }
   if (p.y || p.v) {
-    p.y += p.v * dt - (p.gravity * dt * dt) / 2;
-    p.v -= p.gravity * dt;
+    const elapsed=dt*(p.tempo||1);
+    p.y += p.v * elapsed - (p.gravity * elapsed * elapsed) / 2;
+    p.v -= p.gravity * elapsed;
     if (p.y <= 1e-8) {
       p.y = p.v = 0;
       p.land = 0.09;

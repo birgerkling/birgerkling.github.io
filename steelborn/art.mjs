@@ -1,7 +1,7 @@
-import {secondActor,scenery} from "./visuals.mjs?v=pixel2";
+import {secondActor,scenery} from "./visuals.mjs?v=divine1";
 import {brush,F,X,U} from "./arena.mjs";
 import {drawKnight} from "./knight.mjs";
-import {giant,timeWarp} from "./powers.mjs?v=pharaoh1";
+import {giant,timeWarp} from "./powers.mjs?v=divine1";
 const gold="#ffd264",blue="#3d93fc",ink="#100e20",light="#fff3ba";
 function stone(b,x,y,w,h,shine){
  b(x+2,y-1,w-4,h+2,ink);b(x,y+1,w,h-2,ink);
