@@ -267,7 +267,7 @@ function createGame() {
   torso.add(leftArm);
   leftArm.position.set(-0.37, 1.45, 0.02);
   box(leftArm, 0xc77a70, -0.055, -0.22, -0.025, 0.19, 0.46, 0.2);
-  box(leftArm, 0x513b37, -0.055, -0.46, -0.035, 0.19, 0.16, 0.22);
+  const leftHoof = box(leftArm, 0x513b37, -0.055, -0.46, -0.035, 0.19, 0.16, 0.22);
   const rightArm = new T.Group();
   torso.add(rightArm);
   rightArm.position.set(0.4, 1.45, -0.12);
@@ -802,19 +802,58 @@ function createGame() {
   for (const x of [-0.24,0,0.24]) box(soldierGear,0x82744d,x,0.94,-0.27,0.18,0.23,0.12);
   box(soldierGear,0x434630,0,1.2,0.34,0.38,0.47,0.18);
 
-  const pirateGear=outfit('pirate',0x704056,0x3c2b37);
+  const pirateGear=outfit('pirate',0x783044,0x392724);
   shape(pirateGear,helmetDome,0x312a38,0,2.14,-.07,.5,.26,.4);
   const brim=shape(pirateGear,new T.CylinderGeometry(1,1,1,3),0x2a2330,0,2.19,-.09,.65,.16,.52);
   brim.rotation.y=Math.PI;
   box(pirateGear,0xddb46d,0,2.18,-.43,.57,.055,.05);
-  box(pirateGear,0x322932,-.21,1.93,-.35,.17,.13,.048).rotation.z=.15;
-  box(pirateGear,0xb48752,0,.92,-.27,.68,.11,.08);
+
+  const strap=shape(pirateGear,new T.TorusGeometry(.35,.023,4,14),0x34252a,0,1.94,-.13,1.17,1.1,1);
+  strap.rotation.x=Math.PI/2-.16;
+  const patch=shape(pirateGear,rock,0x232029,-.29,1.92,-.39,.11,.09,.055);
+  patch.rotation.z=.15;
+  for(const side of [-1,1]){
+    box(pirateGear,0x9e4653,side*.19,1.32,-.252,.12,.33,.06).rotation.z=side*.29;
+    box(pirateGear,0x632639,side*.25,.73,.11,.26,.54,.45).rotation.z=side*.19;
+  }
+  box(pirateGear,0xc79950,0,.86,-.23,.20,.14,.07);
+  box(pirateGear,0x3c2b27,0,.86,-.273,.115,.072,.022);
+  const holsteredPistol=new T.Group();
+  pirateGear.add(holsteredPistol);
+  holsteredPistol.position.set(.39,.8,.025);
+  holsteredPistol.rotation.z=-.2;
+  box(holsteredPistol,0x543a2d,.025,-.09,0,.17,.34,.23);
+  box(holsteredPistol,0x42454d,.09,.09,-.01,.12,.13,.12);
+  box(holsteredPistol,0x73503b,.095,.15,.07,.12,.21,.115).rotation.x=.6;
+
+  const hookHand=new T.Group();
+  leftArm.add(hookHand);
+  const cuff=new T.CylinderGeometry(.13,.11,.15,8);
+  shape(hookHand,cuff,0xa98351,-.055,-.45,-.03,1,1,1);
+  const hook=shape(hookHand,new T.TorusGeometry(.11,.032,5,12,Math.PI*1.52),0xd3d9db,-.115,-.62,-.03,1,1,1);
+  hook.rotation.z=.04;
+
+  const pegLeg=new T.Group();
+  const replacedLeg=legs[0];
+  const standardLegParts=[...replacedLeg.children];
+  replacedLeg.add(pegLeg);
+  box(pegLeg,0x50313b,0,-.17,0,.245,.35,.245);
+  shape(pegLeg,new T.CylinderGeometry(.115,.062,.5,7),0x9e673a,0,-.59,.015,1,1,1);
+  shape(pegLeg,new T.CylinderGeometry(.121,.12,.075,7),0x775742,0,-.36,.015,1,1,1);
+  shape(pegLeg,new T.CylinderGeometry(.069,.07,.065,7),0x53463e,0,-.82,.015,1,1,1);
+
   const cutlass=new T.Group();
-  leftArm.add(cutlass);
-  box(cutlass,0x87603d,-.02,-.48,-.23,.09,.19,.09);
-  box(cutlass,0xdab362,-.02,-.44,-.31,.28,.065,.09);
-  box(cutlass,0xc0ced9,-.02,-.42,-.65,.12,.045,.65).rotation.y=-.12;
-  shape(cutlass,rock,0xe3e9ee,.045,-.42,-.99,.062,.032,.15);
+  rightArm.add(cutlass);
+  box(cutlass,0x775031,0,-.12,-.49,.082,.08,.23);
+  shape(cutlass,new T.TorusGeometry(.10,.024,5,11,Math.PI),0xe0ad54,0,-.1,-.62,1,1,1).rotation.x=Math.PI/2;
+  const blade=new T.Shape();
+  blade.moveTo(-.055,0);
+  blade.lineTo(.055,0);
+  blade.quadraticCurveTo(.12,.33,.30,.70);
+  blade.quadraticCurveTo(.07,.61,-.025,.40);
+  blade.closePath();
+  const cutlassBlade=shape(cutlass,new T.ExtrudeGeometry(blade,{depth:.027,bevelEnabled:false,curveSegments:5}),0xc8d7dc,0,-.105,-.61,1,1,1);
+  cutlassBlade.rotation.x=-Math.PI/2;
   shape(pirateGear,rock,0x448958,.49,1.66,.08,.17,.28,.14);
   shape(pirateGear,rock,0xcf503e,.50,1.88,.02,.15,.15,.14);
   shape(pirateGear,rock,0xfbc45d,.50,1.85,-.13,.089,.061,.092);
@@ -1058,9 +1097,11 @@ function createGame() {
     sling.visible=id==='caveman';
     const ginger = id === 'soldier' && christmasSkin();
     for (const [key, group] of Object.entries(outfits)) group.visible = key === (ginger ? 'ginger' : id);
-    handgun.visible = (id === 'soldier' && !ginger) || id === 'pirate';
-    cutlass.visible = id === 'pirate';
-    leftArm.rotation.y = 0;
+    const isPirate=id==='pirate';
+    handgun.visible = id === 'soldier' && !ginger;
+    cutlass.visible=holsteredPistol.visible=hookHand.visible=pegLeg.visible=isPirate;
+    leftHoof.visible=!isPirate;
+    for(const part of standardLegParts)part.visible=!isPirate;
     candyGun.visible = ginger;
     for (const {mesh,original,alternate} of cookieMeshes) mesh.material = ginger ? alternate : original;
     axe.visible = id === 'tank';
@@ -2837,8 +2878,8 @@ function createGame() {
     else if (classId === 'pirate') {
       const remaining=meleePoseUntil-enemyTime;
       const swing=remaining>0?Math.sin(remaining/.42*Math.PI):0;
-      leftArm.rotation.y=-swing*2.35;
-      leftArm.rotation.x-=swing*.82;
+      rightArm.rotation.y=swing*2.1;
+      rightArm.rotation.x-=swing*.82;
     } else if (!tank && enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);if(riding)pig.position.y+=2.68;
@@ -3157,8 +3198,20 @@ function createGame() {
     }
     const lobby = !active && (!played || won || playerHealth === 0);
     if (lobby) animateLobby(now);
-    else { pig.rotation.z = 0; broom.rotation.z = 0; lobbyTurret.visible = false; rightArm.rotation.y = rightArm.rotation.z = axe.rotation.z = bow.position.y = bow.rotation.x = 0; }
+    else {
+      pig.rotation.z = 0;
+      broom.rotation.z = 0;
+      lobbyTurret.visible = false;
+      if(classId!=='pirate'||!active)rightArm.rotation.y=0;
+      rightArm.rotation.z=axe.rotation.z=bow.position.y=bow.rotation.x=0;
+    }
     animateReload();
+    if(classId==='pirate'){
+      const swinging=enemyTime<meleePoseUntil;
+      const gunDrawn=active&&!swinging&&(reloadUntil>enemyTime||performance.now()<shotUntil);
+      handgun.visible=gunDrawn;
+      holsteredPistol.visible=cutlass.visible=!gunDrawn;
+    }
     updateCamera();
     if(woods&&active&&woods.eruption(enemyTime).warning&&Math.hypot(position.x-woods.locations.volcano.x,position.z-woods.locations.volcano.z)<70){
       camera.position.x+=Math.sin(enemyTime*39)*.07;
