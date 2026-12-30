@@ -2452,7 +2452,7 @@ function createGame() {
 
   const deviceSpecs = {mine:[8,0,0.55,0.24,0x657735],trap:[4,0,0.85,0.16,0x8e6d35],
     turret:[10,80,0.75,1,0x567d75],wall:[20,120,6,3,0x777268],
-    barricade:[10,50,3,1.5,0x996131],builderTurret:[5,80,0.75,1,0x765536]};
+    barricade:[10,50,3,1.5,0x996131],builderTurret:[20,80,0.75,1,0x765536]};
   function placeDevice(kind) {
     const specs = deviceSpecs;
     const [max,hp] = specs[kind];
@@ -2472,7 +2472,7 @@ function createGame() {
       turretNoticeUntil=enemyTime+2.5;
     };
     if(devices.filter(item=>item.kind===kind&&item.hp>0).length>=max){
-      fail('Max 5 aktiva Turrets');
+      fail('Max '+max+' aktiva Turrets');
       return;
     }
     if(!grounded){
