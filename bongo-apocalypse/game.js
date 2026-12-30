@@ -691,6 +691,7 @@ function createGame() {
     santa:{label:'Santa',hp:125,speed:3,weapon:'Snowball Launcher',damage:30,rate:1/0.75,capacity:4,reload:3,range:25,abilities:['Explosive Gift','Reindeer Rush']},
     caveman:{label:'Caveman',hp:130,speed:6,weapon:'Slingshot',damage:18,rate:1.2,range:30,cost:1100,abilities:['Super Rock','Mammoth']},
     boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:20,rate:2,range:5,cost:300,abilities:['Uppercut','Dodge']},
+    pirate:{label:'Pirate',hp:145,speed:5,weapon:'Handgun',damage:15,rate:2,capacity:5,reload:1.5,range:25,cost:900,abilities:['Sword Sweep','Parrot Scream']},
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
     trapper:{label:'Trapper', hp:80, speed:7, weapon:'Bow', damage:25, rate:1, range:30, cost:2000, abilities:['Mine','Trap']},
@@ -800,6 +801,25 @@ function createGame() {
   box(soldierGear,0x8e8355,0,1.22,-0.28,0.13,0.57,0.06).rotation.z = -0.55;
   for (const x of [-0.24,0,0.24]) box(soldierGear,0x82744d,x,0.94,-0.27,0.18,0.23,0.12);
   box(soldierGear,0x434630,0,1.2,0.34,0.38,0.47,0.18);
+
+  const pirateGear=outfit('pirate',0x704056,0x3c2b37);
+  shape(pirateGear,helmetDome,0x312a38,0,2.14,-.07,.5,.26,.4);
+  const brim=shape(pirateGear,new T.CylinderGeometry(1,1,1,3),0x2a2330,0,2.19,-.09,.65,.16,.52);
+  brim.rotation.y=Math.PI;
+  box(pirateGear,0xddb46d,0,2.18,-.43,.57,.055,.05);
+  box(pirateGear,0x322932,-.21,1.93,-.35,.17,.13,.048).rotation.z=.15;
+  box(pirateGear,0xb48752,0,.92,-.27,.68,.11,.08);
+  const cutlass=new T.Group();
+  leftArm.add(cutlass);
+  box(cutlass,0x87603d,-.02,-.48,-.23,.09,.19,.09);
+  box(cutlass,0xdab362,-.02,-.44,-.31,.28,.065,.09);
+  box(cutlass,0xc0ced9,-.02,-.42,-.65,.12,.045,.65).rotation.y=-.12;
+  shape(cutlass,rock,0xe3e9ee,.045,-.42,-.99,.062,.032,.15);
+  shape(pirateGear,rock,0x448958,.49,1.66,.08,.17,.28,.14);
+  shape(pirateGear,rock,0xcf503e,.50,1.88,.02,.15,.15,.14);
+  shape(pirateGear,rock,0xfbc45d,.50,1.85,-.13,.089,.061,.092);
+  shape(pirateGear,rock,0x292333,.57,1.92,-.072,.035,.038,.034);
+  shape(pirateGear,rock,0x387a9b,.51,1.43,.23,.09,.28,.077).rotation.x=.55;
 
   const tankGear = outfit('tank',0x403b3b,0x251f21);
   shape(tankGear,helmetBrim,0x6e4836,0,2.03,-0.12,0.45,0.14,0.39);
@@ -1038,7 +1058,9 @@ function createGame() {
     sling.visible=id==='caveman';
     const ginger = id === 'soldier' && christmasSkin();
     for (const [key, group] of Object.entries(outfits)) group.visible = key === (ginger ? 'ginger' : id);
-    handgun.visible = id === 'soldier' && !ginger;
+    handgun.visible = (id === 'soldier' && !ginger) || id === 'pirate';
+    cutlass.visible = id === 'pirate';
+    leftArm.rotation.y = 0;
     candyGun.visible = ginger;
     for (const {mesh,original,alternate} of cookieMeshes) mesh.material = ginger ? alternate : original;
     axe.visible = id === 'tank';
@@ -1097,7 +1119,7 @@ function createGame() {
   ];
   const milestones = {5:25,10:50,15:75,20:100,25:250};
   const progressKey = 'burgerblox:bongo-progress:v1';
-  const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, builder:false, engineer:false };
+  const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, builder:false, engineer:false, pirate:false };
   try { Object.assign(progress, JSON.parse(localStorage.getItem(progressKey))); } catch {}
   const salamiHud = document.querySelector('#salami-status');
   const boosterButton=document.querySelector('#activate-salami-boost');
@@ -1273,7 +1295,7 @@ function createGame() {
     const id = classPicker.value;
     const candidate = classes[id];
     builderDetails.hidden=id!=='builder';
-    selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon + (id==='caveman'?' · Fart 6 · 18 skada · 1,2/s · Super Rock 14 s · Mammoth 22 s':'') +
+    selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon + (id==='pirate'?' · Fart 5 · 15 skada · Magasin 5 · Sword Sweep 15 s · Parrot Scream 20 s':'') + (id==='caveman'?' · Fart 6 · 18 skada · 1,2/s · Super Rock 14 s · Mammoth 22 s':'') +
       (id==='engineer'?' · Tesla Coil: 10 skada/0,5 s · 16 s CD':'') +
       (!canPlayClass(id) ? id === 'santa' ? (progress.santa ? ' · Spelbar 1–25 december' : ' · Lucka 5') : ' · Låst' : '');
     if (!active && (!played || won || playerHealth === 0)) {
@@ -2164,6 +2186,33 @@ function createGame() {
     }
   }
 
+  function swordSweep() {
+    rapidReady = enemyTime + abilityCooldown(15);
+    meleePoseUntil = enemyTime + .42;
+    const range = 5;
+    showBlast(position.x-Math.sin(yaw)*2,position.z-Math.cos(yaw)*2,3,0xffd18a);
+    effectSound(155);
+    for(const enemy of [...bongos]){
+      const p=enemy.model.position;
+      const dx=p.x-position.x,dz=p.z-position.z;
+      const distance=Math.hypot(dx,dz);
+      if(distance>range||Math.abs(p.y-position.y)>1.65||
+          -dx*Math.sin(yaw)-dz*Math.cos(yaw)<distance*Math.cos(80*Math.PI/180)||
+          !clearPath(position.x,position.z,p.x,p.z,range))continue;
+      damageBongo(enemy,40);
+      if(enemy.hp>0)pushBongo(enemy,6/.24);
+    }
+  }
+
+  function parrotScream() {
+    grenadeReady = enemyTime + abilityCooldown(20);
+    playerHealth=Math.min(maxPlayerHealth,playerHealth+20);
+    showPlayerHealth();
+    showBlast(position.x,position.z,13,0x8fe6ae);
+    effectSound(790);
+    for(const enemy of [...bongos])damageBongo(enemy,20);
+  }
+
   function placeSoap() {
     if (!grounded) return;
     grenadeReady = enemyTime + abilityCooldown(18);
@@ -2688,6 +2737,7 @@ function createGame() {
           rapidReady = enemyTime + abilityCooldown(15);
         } else if (classId === 'boxer' && enemyTime >= rapidReady) uppercut();
         else if (classId === 'janitor' && enemyTime >= rapidReady) sweep();
+        else if (classId === 'pirate' && enemyTime >= rapidReady) swordSweep();
         else if (classId === 'santa' && enemyTime >= rapidReady) explosiveGift();
         else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
           rapidReady = enemyTime + abilityCooldown(5);
@@ -2703,6 +2753,7 @@ function createGame() {
         else if (classId === 'soldier' && enemyTime >= grenadeReady) throwGrenade();
         else if (classId === 'boxer' && enemyTime >= grenadeReady) dodge();
         else if (classId === 'janitor' && enemyTime >= grenadeReady) placeSoap();
+        else if (classId === 'pirate' && enemyTime >= grenadeReady) parrotScream();
         else if (classId === 'santa' && enemyTime >= grenadeReady) reindeerRush();
         else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + abilityCooldown(10);
         else if (classId === 'builder' && enemyTime >= grenadeReady && placeDevice('builderTurret')) grenadeReady=enemyTime+abilityCooldown(20);
@@ -2783,7 +2834,12 @@ function createGame() {
       rightArm.rotation.x = Math.sin((meleePoseUntil-enemyTime)/0.52*Math.PI) * 1.6;
     }
     if (classId === 'boxer') animateBoxingStrike();
-    else if (!tank && enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
+    else if (classId === 'pirate') {
+      const remaining=meleePoseUntil-enemyTime;
+      const swing=remaining>0?Math.sin(remaining/.42*Math.PI):0;
+      leftArm.rotation.y=-swing*2.35;
+      leftArm.rotation.x-=swing*.82;
+    } else if (!tank && enemyTime < meleePoseUntil) rightArm.rotation.x = -Math.sin((meleePoseUntil-enemyTime)/0.24*Math.PI)*1.5;
     torso.position.y = gait * Math.abs(Math.sin(stride)) * 0.083;
     pig.position.copy(position);if(riding)pig.position.y+=2.68;
     shadow.position.set(position.x, groundAt(position.x,position.z)+.103, position.z);
