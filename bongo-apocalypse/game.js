@@ -2072,6 +2072,8 @@ function createGame() {
   }
 
   function clearRoundScene() {
+    for(const model of hitFlashes.keys())model.removeFromParent();
+    hitFlashes.clear();
     ufo=null;
     saucer.visible=tractorBeam.visible=ufoFootprint.visible=false;
     riding=charged=beast.visible=pebble.visible=false;mammoth=stoneFlight=null;
@@ -2146,13 +2148,37 @@ function createGame() {
 
   }
 
+  const hitFlashes=new Map();
+  const hitMaterial=new T.MeshStandardMaterial({color:0xff312c,emissive:0xff100c,emissiveIntensity:.72,flatShading:true});
+
+  function updateBongoHitFlashes(now) {
+    for(const [model,flash] of hitFlashes){
+      if(now<flash.until)continue;
+      if(flash.defeated)model.removeFromParent();
+      else for(const [mesh,original] of flash.materials)mesh.material=original;
+      hitFlashes.delete(model);
+    }
+  }
+
   function damageBongo(enemy, damage) {
+    if(damage<=0||enemy.hp<=0)return;
     enemy.hp -= damage;
-    if (enemy.hp > 0) return;
+    let flash=hitFlashes.get(enemy.model);
+    if(!flash){
+      flash={materials:[]};
+      enemy.model.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        flash.materials.push([mesh,mesh.material]);
+        mesh.material=hitMaterial;
+      });
+      hitFlashes.set(enemy.model,flash);
+    }
+    flash.until=performance.now()+140;
+    flash.defeated=enemy.hp<=0;
+    if(!flash.defeated)return;
     progress.salami = Math.round((progress.salami + enemy.type.salami * (1 + bonus('salami')) * salamiMultiplier())*100)/100;
     progress.kills++;
     saveProgress();
-    enemy.model.removeFromParent();
     bongos.splice(bongos.indexOf(enemy), 1);
     updateWaveMeter();
   }
@@ -3235,7 +3261,8 @@ function createGame() {
         maxPlayerHealth,playerHealth,nextHeal:Number.isFinite(nextHeal)?nextHeal:null,nextAttack,nextSpawn,spawnIndex,
         seed,position:position.toArray(),velocity:velocity.toArray(),yaw,slope,vertical,grounded,stride,
         rounds,reloadUntil,medkitFinish,rapidUntil,rapidReady,grenadeReady,medkitReady,quakeReady,
-        dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch,
+        dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,leftPunch,
+        shotDelay:Math.max(0,shotUntil-performance.now()),
         enemies,devices:devices.map(({mesh,...data})=>data),
         soap:soap&&{position:soap.mesh.position.toArray(),expires:soap.expires,seen:enemyIndices(soap.seen)},
         grenade,gift,snowTrail,rush:rush&&{...rush,hit:enemyIndices(rush.hit)},
@@ -3260,7 +3287,9 @@ function createGame() {
       }
       ({wave,waveTotal,waveClearedAt,enemyTime,maxPlayerHealth,playerHealth,nextAttack,nextSpawn,
         yaw,slope,vertical,grounded,stride,rounds,reloadUntil,medkitFinish,rapidUntil,rapidReady,grenadeReady,
-        medkitReady,quakeReady,dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,shotUntil,leftPunch}=data);
+        medkitReady,quakeReady,dodgeUntil,meleePoseUntil,uppercutPoseUntil,swingUntil,leftPunch}=data);
+      // performance.now() starts again after navigation. Older builds saved an absolute timestamp.
+      shotUntil=performance.now()+Math.max(0,data.shotDelay??0);
       nextHeal=data.nextHeal??Infinity;
       pending=[...data.pending];
       position.fromArray(data.position);
@@ -3286,7 +3315,7 @@ function createGame() {
       ufo=data.ufo??null;
       spawnIndex=data.spawnIndex;
       seed=data.seed;
-      for (const item of data.devices) createDevice(item);
+      for (const item of data.devices??[]) createDevice(item);
       const enemySet=indices=>new Set(indices.map(index=>bongos[index]).filter(Boolean));
       const vector=point=>new T.Vector3(point.x,point.y,point.z);
       const trail=value=>value&&({...value,from:vector(value.from),to:vector(value.to)});
@@ -3328,6 +3357,7 @@ function createGame() {
       setPlaying(false);
     }
   }
+  window.addEventListener('beforeunload',saveRound);
   window.addEventListener('pagehide',saveRound);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRound();});
   restoreRound();
@@ -3404,8 +3434,9 @@ function createGame() {
       const label=pirate.area(position.x,position.z)+' · '+phase;
       if(zoneHud.textContent!==label)zoneHud.textContent=label;
     }
+    updateBongoHitFlashes(now);
     renderer.render(scene, camera);
-    if (played && now-lastRoundSave>=1000) {
+    if (active && now-lastRoundSave>=500) {
       lastRoundSave=now;
       saveRound();
     }
