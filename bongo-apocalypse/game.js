@@ -683,6 +683,8 @@ function createGame() {
   let blastUntil = 0;
   const rapidHud = document.querySelector('#rapid-status');
   const grenadeHud = document.querySelector('#grenade-status');
+  let turretNotice='';
+  let turretNoticeUntil=0;
   const classPicker = document.querySelector('#class-picker');
   const classHud = document.querySelector('#class-status');
   const weaponHud = document.querySelector('#weapon-status');
@@ -2123,6 +2125,7 @@ function createGame() {
     quakeReady = 0;
     swingUntil = 0;
     grenadeReady = 0;
+    turretNoticeUntil=0;
     blastUntil = 0;
     nextAttack = 0;
     nextSpawn = 7;
@@ -2435,6 +2438,39 @@ function createGame() {
     createDevice({kind,hp,x,z,angle:yaw,next:enemyTime,baseY:groundAt(x,z)});
     return true;
   }
+  function placeBuilderTurret() {
+    const kind='builderTurret';
+    const [max,hp]=deviceSpecs[kind];
+    const fail=message=>{
+      turretNotice=message;
+      turretNoticeUntil=enemyTime+2.5;
+    };
+    if(devices.filter(item=>item.kind===kind&&item.hp>0).length>=max){
+      fail('Max 5 aktiva Turrets');
+      return;
+    }
+    if(!grounded){
+      fail('Landa för att placera');
+      return;
+    }
+
+    // Prefer the spot ahead, then try nearby open ground on either side.
+    const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);
+    for(const [forward,side] of [[2.7,0],[2,0],[2.25,-1.45],[2.25,1.45],[1.35,-1.6],[1.35,1.6]]){
+      const x=position.x+forwardX*forward-forwardZ*side;
+      const z=position.z+forwardZ*forward+forwardX*side;
+      const baseY=groundAt(x,z);
+      if(Math.abs(x)>mapEdge-.5||Math.abs(z)>mapEdge-.5||Math.abs(baseY-position.y)>1.25||
+          enemyBlocked(x,z)||devices.some(item=>Math.hypot(item.x-x,item.z-z)<1.1)||
+          !clearPath(position.x,position.z,x,z,4))continue;
+      createDevice({kind,hp,x,z,angle:yaw,next:enemyTime,baseY});
+      grenadeReady=enemyTime+abilityCooldown(20);
+      turretNoticeUntil=0;
+      return;
+    }
+    fail('Ingen plats här · sikta mot fri mark');
+  }
+
   const teslaRing = new T.TorusGeometry(.31,.044,5,10);
   const teslaGlow = new T.MeshBasicMaterial({color:0x8ce9ff});
   const teslaLine = new T.LineBasicMaterial({color:0x99f3ff,transparent:true,opacity:.95});
@@ -2684,7 +2720,8 @@ function createGame() {
     const secondReady = tank ? quakeReady : grenadeReady;
     rapidHud.textContent = medkitFinish ? 'Läker…' : classId === 'soldier' && enemyTime < rapidUntil ? 'Aktiv' :
       enemyTime < firstReady ? Math.ceil(firstReady - enemyTime) + ' s' : 'Redo';
-    grenadeHud.textContent = enemyTime < secondReady ? Math.ceil(secondReady - enemyTime) + ' s' : 'Redo';
+    grenadeHud.textContent = enemyTime < secondReady ? Math.ceil(secondReady - enemyTime) + ' s' :
+      classId==='builder'&&enemyTime<turretNoticeUntil?turretNotice:'Redo';
     if(classId==='caveman'){
       if(charged)rapidHud.textContent='Laddad';
       abilityTwo.textContent=riding?'Hoppa av':mammoth?'Rid':'Mammoth';
@@ -2931,7 +2968,7 @@ function createGame() {
         else if (classId === 'alien' && enemyTime >= grenadeReady) summonUfo();
         else if (classId === 'santa' && enemyTime >= grenadeReady) reindeerRush();
         else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + abilityCooldown(10);
-        else if (classId === 'builder' && enemyTime >= grenadeReady && placeDevice('builderTurret')) grenadeReady=enemyTime+abilityCooldown(20);
+        else if (classId === 'builder' && enemyTime >= grenadeReady) placeBuilderTurret();
         else if (classId === 'engineer' && enemyTime >= grenadeReady && placeDevice('wall')) grenadeReady = enemyTime + abilityCooldown(10);
       }
     }
