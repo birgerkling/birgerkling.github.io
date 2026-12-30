@@ -242,6 +242,7 @@ function createGame() {
   const body = new T.IcosahedronGeometry(1, 1);
   const ear = new T.ConeGeometry(1, 1, 3);
   shape(torso, body, 0xd8897e, 0, 1.16, 0.07, 0.43, 0.56, 0.33);
+  const pigHeadStart=torso.children.length;
   shape(torso, body, 0xe69b91, 0, 1.83, -0.13, 0.42, 0.37, 0.39);
   const snout = new T.CylinderGeometry(1, 1, 1, 8);
   shape(torso, snout, 0xf5ada0, 0, 1.72, -0.47, 0.24, 0.23, 0.16).rotation.x = Math.PI / 2;
@@ -252,8 +253,10 @@ function createGame() {
     outer.rotation.z = side * -0.29;
     shape(torso, ear, 0xb96561, side * 0.25, 2.18, -0.145, 0.102, 0.27, 0.085).rotation.z = outer.rotation.z;
   }
+  const pigHead=torso.children.slice(pigHeadStart);
   shape(torso, new T.TorusGeometry(0.13, 0.04, 4, 9, Math.PI * 1.65), 0xe39788, 0.02, 1, 0.4, 1, 1, 1).rotation.z = -0.6;
 
+  const pigTail=torso.children.at(-1);
   const legs = [];
   for (const side of [-1, 1]) {
     const leg = new T.Group();
@@ -691,6 +694,7 @@ function createGame() {
     santa:{label:'Santa',hp:125,speed:3,weapon:'Snowball Launcher',damage:30,rate:1/0.75,capacity:4,reload:3,range:25,abilities:['Explosive Gift','Reindeer Rush']},
     caveman:{label:'Caveman',hp:130,speed:6,weapon:'Slingshot',damage:18,rate:1.2,range:30,cost:1100,abilities:['Super Rock','Mammoth']},
     boxer:{label:'Boxer',hp:140,speed:6,weapon:'Boxing Gloves',damage:20,rate:2,range:5,cost:300,abilities:['Uppercut','Dodge']},
+    alien:{label:'Alien',hp:120,speed:4,weapon:'Dual Space Guns',damage:10,rate:2,capacity:20,reload:1.75,range:25,cost:1400,abilities:['Telekinesis','UFO']},
     pirate:{label:'Pirate',hp:145,speed:5,weapon:'Handgun',damage:15,rate:2,capacity:5,reload:1.5,range:25,cost:900,abilities:['Sword Sweep','Parrot Scream']},
     janitor:{label:'Janitor',hp:90,speed:4,weapon:'Broom',damage:10,rate:1.5,range:3,cost:800,abilities:['Sweep','Soap']},
     tank:{label:'Tank', hp:150, speed:2, weapon:'Axe', damage:20, cost:1200, abilities:['Medkit','Earthquake']},
@@ -802,6 +806,28 @@ function createGame() {
   for (const x of [-0.24,0,0.24]) box(soldierGear,0x82744d,x,0.94,-0.27,0.18,0.23,0.12);
   box(soldierGear,0x434630,0,1.2,0.34,0.38,0.47,0.18);
 
+  const alienGear=outfit('alien',0x375681,0x243b59);
+  shape(alienGear,body,0x95d675,0,1.93,-.12,.41,.49,.35);
+  box(alienGear,0x394765,0,1.37,.32,.54,.49,.29);
+  box(alienGear,0x8be4dd,0,1.23,-.28,.19,.16,.07);
+  for(const side of [-1,1]){
+    shape(alienGear,body,0x1d2634,side*.198,2.01,-.405,.133,.188,.075).rotation.z=side*-.27;
+    shape(alienGear,rock,0xe3fff5,side*.18,2.065,-.475,.045,.06,.02);
+    box(alienGear,0x6da856,side*.23,2.33,-.1,.063,.34,.06).rotation.z=side*-.39;
+    shape(alienGear,rock,0xa9f4b0,side*.29,2.49,-.1,.087,.09,.085);
+  }
+  const spaceGuns=[rightArm,leftArm].map((arm,index)=>{
+    const gun=new T.Group();
+    arm.add(gun);
+    gun.position.set(index?-.055:0,index?-.46:-.1,index?-.11:-.47);
+    box(gun,0x384759,0,.066,-.12,.17,.14,.35);
+    box(gun,0x9cadbd,0,.08,-.28,.115,.10,.21);
+    box(gun,0x67edcf,0,.155,-.15,.095,.044,.23);
+    const muzzle=shape(gun,rock,0x70ffe5,0,.08,-.405,.13,.115,.2);
+    muzzle.material=new T.MeshBasicMaterial({color:0x9effe4});
+    muzzle.visible=false;
+    return {gun,muzzle};
+  });
   const pirateGear=outfit('pirate',0x783044,0x392724);
   shape(pirateGear,helmetDome,0x312a38,0,2.14,-.07,.5,.26,.4);
   const brim=shape(pirateGear,new T.CylinderGeometry(1,1,1,3),0x2a2330,0,2.19,-.09,.65,.16,.52);
@@ -1098,6 +1124,10 @@ function createGame() {
     const ginger = id === 'soldier' && christmasSkin();
     for (const [key, group] of Object.entries(outfits)) group.visible = key === (ginger ? 'ginger' : id);
     const isPirate=id==='pirate';
+    const isAlien=id==='alien';
+    for(const part of pigHead)part.visible=!isAlien;
+    pigTail.visible=!isAlien;
+    for(const {gun,muzzle} of spaceGuns){gun.visible=isAlien;muzzle.visible=false;}
     handgun.visible = id === 'soldier' && !ginger;
     cutlass.visible=holsteredPistol.visible=hookHand.visible=pegLeg.visible=isPirate;
     leftHoof.visible=!isPirate;
@@ -1160,7 +1190,7 @@ function createGame() {
   ];
   const milestones = {5:25,10:50,15:75,20:100,25:250};
   const progressKey = 'burgerblox:bongo-progress:v1';
-  const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, builder:false, engineer:false, pirate:false };
+  const progress = { salami:0, kills:0, matches:0, bestWave:0, santa:false, boxer:false, janitor:false, tank:false, trapper:false, builder:false, engineer:false, pirate:false, alien:false };
   try { Object.assign(progress, JSON.parse(localStorage.getItem(progressKey))); } catch {}
   const salamiHud = document.querySelector('#salami-status');
   const boosterButton=document.querySelector('#activate-salami-boost');
@@ -1336,7 +1366,7 @@ function createGame() {
     const id = classPicker.value;
     const candidate = classes[id];
     builderDetails.hidden=id!=='builder';
-    selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon + (id==='pirate'?' · Fart 5 · 15 skada · Magasin 5 · Sword Sweep 15 s · Parrot Scream 20 s':'') + (id==='caveman'?' · Fart 6 · 18 skada · 1,2/s · Super Rock 14 s · Mammoth 22 s':'') +
+    selectedHud.textContent = candidate.label + ' · ' + candidate.hp + ' HP · ' + candidate.weapon + (id==='alien'?' · Fart 4 · 10 skada · Magasin 20 · Telekinesis 18 s · UFO 25 s':'') + (id==='pirate'?' · Fart 5 · 15 skada · Magasin 5 · Sword Sweep 15 s · Parrot Scream 20 s':'') + (id==='caveman'?' · Fart 6 · 18 skada · 1,2/s · Super Rock 14 s · Mammoth 22 s':'') +
       (id==='engineer'?' · Tesla Coil: 10 skada/0,5 s · 16 s CD':'') +
       (!canPlayClass(id) ? id === 'santa' ? (progress.santa ? ' · Spelbar 1–25 december' : ' · Lucka 5') : ' · Låst' : '');
     if (!active && (!played || won || playerHealth === 0)) {
@@ -1380,6 +1410,27 @@ function createGame() {
   let wave = 0;
   let spawnIndex = 0;
   let enemyTime = 0;
+  let alienNextShot=0;
+  let alienShotReady=0;
+  let ufo=null;
+  const ufoSize=10;
+  const saucer=new T.Group();
+  scene.add(saucer);
+  shape(saucer,body,0x64768b,0,0,0,3.8,.72,3.8);
+  shape(saucer,helmetDome,0x6de4ca,0,.27,0,1.68,1.12,1.68);
+  for(let i=0;i<12;i++){
+    const angle=i*Math.PI/6;
+    shape(saucer,rock,0xa5ffda,Math.cos(angle)*3.25,.04,Math.sin(angle)*3.25,.22,.13,.22);
+  }
+  const beamMaterial=new T.MeshBasicMaterial({color:0x7affe0,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false});
+  const tractorBeam=new T.Mesh(new T.BoxGeometry(ufoSize,1,ufoSize),beamMaterial);
+  const ufoFootprint=new T.Mesh(new T.PlaneGeometry(ufoSize,ufoSize),beamMaterial);
+  ufoFootprint.rotation.x=-Math.PI/2;
+  scene.add(tractorBeam,ufoFootprint);
+  saucer.visible=tractorBeam.visible=ufoFootprint.visible=false;
+
+  const enemyMovementFactor=enemy=>enemy.slowUntil>enemyTime?.75:1;
+  const enemyMovementSpeed=enemy=>enemy.speed*enemyMovementFactor(enemy);
   let goalCell = -1;
   showSelection();
 
@@ -1728,7 +1779,7 @@ function createGame() {
       }
     }
     const angle=Math.atan2(z-p.z,x-p.x);
-    const step=Math.min(Math.hypot(x-p.x,z-p.z),enemy.speed*dt*(hunting?1:.63));
+    const step=Math.min(Math.hypot(x-p.x,z-p.z),enemyMovementSpeed(enemy)*dt*(hunting?1:.63));
     if(step>.005&&(!hunting||!direct||gap>reach*.83)){
       const side=wolf.turn??(Math.sin(enemy.flank)>0?1:-1);
       for(const offset of [0,.48*side,-.48*side,side,-side,1.55*side,-1.55*side,2.2*side,-2.2*side]){
@@ -1823,9 +1874,10 @@ function createGame() {
   function updateEnemies(dt) {
     enemyTime += dt;
     updateApocalypseTimer();
+    updateUfo();
     if (!pending.length && !waveEnemies() && wave > 0) {
       waveClearedAt ??= enemyTime;
-      if (enemyTime - waveClearedAt < 0.85) return;
+      if (enemyTime - waveClearedAt < 0.85 || ufo) return;
       offerWaveUpgrade();
       return;
     }
@@ -1848,6 +1900,7 @@ function createGame() {
     for (const enemy of bongos) {
       const p = enemy.model.position;
       if(enemy.wolf)applyWolfNight(enemy);
+      if(enemy.ufoLift)continue;
       if (enemy.slipUntil > enemyTime) continue;
       if (enemy.slipUntil) { enemy.model.rotation.z = 0; enemy.slipUntil = 0; }
       if (enemy.trappedUntil > enemyTime) continue;
@@ -1870,7 +1923,7 @@ function createGame() {
         continue;
       }
       if(enemy.wolf){updateWolf(enemy,dt);if(playerHealth===0)break;continue;}
-      if(woods?.follow(enemy,woodsPath,dt))continue;
+      if(woods?.follow(enemy,woodsPath,dt*enemyMovementFactor(enemy)))continue;
       if (enemy.stairs && enemy.stairs !== upstairs) {
         p.y = 0;
         enemy.stairs = null;
@@ -1944,7 +1997,8 @@ function createGame() {
       if (steeringLength > 0.05) {
         const hop = enemy.typeIndex === 4 ? Math.max(0, Math.sin(enemyTime * 2 + enemy.model.id) - 0.66) : 0;
         enemy.center.position.y = hop;
-        const step = canAdvance ? Math.min(enemy.speed * (1 + hop) * dt,distance) : enemy.speed * dt;
+        const speed=enemyMovementSpeed(enemy);
+        const step = canAdvance ? Math.min(speed * (1 + hop) * dt,distance) : speed * dt;
         const norm = Math.max(1,steeringLength);
         const x = T.MathUtils.clamp(p.x + moveX / norm * step,-mapEdge,mapEdge);
         const z = T.MathUtils.clamp(p.z + moveZ / norm * step,-mapEdge,mapEdge);
@@ -2016,6 +2070,8 @@ function createGame() {
   }
 
   function clearRoundScene() {
+    ufo=null;
+    saucer.visible=tractorBeam.visible=ufoFootprint.visible=false;
     riding=charged=beast.visible=pebble.visible=false;mammoth=stoneFlight=null;
     gift = rush = snowTrail = null;
     giftModel.visible = snowball.visible = reloadBall.visible = false;
@@ -2059,6 +2115,7 @@ function createGame() {
     enemyTime = 0;
     updateApocalypseTimer();
     shotUntil = 0;
+    alienNextShot=alienShotReady=0;
     flashUntil = 0;
     rapidUntil = 0;
     rapidReady = 0;
@@ -2225,6 +2282,75 @@ function createGame() {
       damageBongo(enemy,20);
       if (enemy.hp > 0) pushBongo(enemy,3/0.24,p.y>0);
     }
+  }
+
+  function telekinesis() {
+    rapidReady=enemyTime+abilityCooldown(18);
+    const radius=12;
+    showBlast(position.x,position.z,radius,0xb38cff);
+    for(const enemy of bongos){
+      if(enemy.ufoLift)continue;
+      const p=enemy.model.position;
+      if(p.distanceTo(position)>radius)continue;
+      enemy.slowUntil=enemyTime+3;
+      if(enemy.wolf&&enemy.wolf.group==='tree'&&p.y>groundAt(p.x,p.z)+.1)enemy.wolf.state='return';
+      pushBongo(enemy,8/.24,p.y>groundAt(p.x,p.z)+.1);
+    }
+  }
+
+  function summonUfo() {
+    grenadeReady=enemyTime+abilityCooldown(25);
+    ufo={x:position.x,y:groundAt(position.x,position.z),z:position.z,started:enemyTime,captured:false};
+    effectSound(250,.3);
+    updateUfo();
+  }
+
+  function updateUfo() {
+    if(!ufo)return;
+    const age=enemyTime-ufo.started;
+    const arrival=.75,liftEnd=1.65,release=1.95,landing=2.65,departure=3.35;
+    const beamOn=age>=arrival&&age<release;
+    const craftHeight=11+16*(1-Math.min(1,age/arrival))+
+      16*T.MathUtils.clamp((age-landing)/(departure-landing),0,1);
+    saucer.visible=age<departure;
+    saucer.position.set(ufo.x,ufo.y+craftHeight,ufo.z);
+    saucer.rotation.y=age*1.6;
+    tractorBeam.visible=beamOn;
+    tractorBeam.position.set(ufo.x,ufo.y+craftHeight/2,ufo.z);
+    tractorBeam.scale.y=craftHeight;
+    ufoFootprint.visible=age<release;
+    ufoFootprint.position.set(ufo.x,ufo.y+.06,ufo.z);
+
+    if(age>=arrival&&!ufo.captured){
+      ufo.captured=true;
+      for(const enemy of bongos){
+        const p=enemy.model.position;
+        if(Math.abs(p.x-ufo.x)>ufoSize/2||Math.abs(p.z-ufo.z)>ufoSize/2)continue;
+        // A perched wolf returns to ground-level AI after the drop.
+        if(enemy.wolf)enemy.wolf.state=enemy.wolf.group==='tree'?'return':'roam';
+        enemy.impact=null;
+        enemy.stairs=null;
+        delete enemy.woodsPathIndex;
+        enemy.ufoLift={from:p.y,to:groundAt(p.x,p.z)};
+      }
+    }
+    for(const enemy of [...bongos]){
+      const motion=enemy.ufoLift;
+      if(!motion)continue;
+      const p=enemy.model.position;
+      if(age<release){
+        const lift=T.MathUtils.clamp((age-arrival)/(liftEnd-arrival),0,1);
+        p.y=T.MathUtils.lerp(motion.from,Math.max(motion.from+3,ufo.y+8),lift);
+      }else if(age<landing){
+        const drop=((age-release)/(landing-release))**2;
+        p.y=T.MathUtils.lerp(Math.max(motion.from+3,ufo.y+8),motion.to,drop);
+      }else{
+        p.y=motion.to;
+        delete enemy.ufoLift;
+        damageBongo(enemy,50);
+      }
+    }
+    if(age>=departure)ufo=null;
   }
 
   function swordSweep() {
@@ -2595,11 +2721,17 @@ function createGame() {
 
   function shoot() {
     if(active&&riding){tuskSwing();return}
-    if (!active || performance.now() < shotUntil) return;
+    if (!active || (classId==='alien'?enemyTime<alienShotReady:performance.now()<shotUntil)) return;
     if (reloadUntil) return;
     if (kit.capacity && !rounds) { reloadUntil = enemyTime + kit.reload; return; }
     if (kit.capacity) rounds--;
-    shotUntil = performance.now() + 1000 / (primaryRate() * (enemyTime < rapidUntil ? 2 : 1));
+    if(classId==='alien'){
+      const gap=alienNextShot===0?.2:.8;
+      alienShotReady=enemyTime+gap*kit.rate/primaryRate();
+      alienNextShot=1-alienNextShot;
+    }else{
+      shotUntil = performance.now() + 1000 / (primaryRate() * (enemyTime < rapidUntil ? 2 : 1));
+    }
     flashUntil = performance.now() + 33;
     effectSound(classId === "trapper" ? 280 : 115);
     updateCamera();
@@ -2779,6 +2911,7 @@ function createGame() {
         } else if (classId === 'boxer' && enemyTime >= rapidReady) uppercut();
         else if (classId === 'janitor' && enemyTime >= rapidReady) sweep();
         else if (classId === 'pirate' && enemyTime >= rapidReady) swordSweep();
+        else if (classId === 'alien' && enemyTime >= rapidReady) telekinesis();
         else if (classId === 'santa' && enemyTime >= rapidReady) explosiveGift();
         else if (classId === 'trapper' && enemyTime >= rapidReady && placeDevice('mine')) {
           rapidReady = enemyTime + abilityCooldown(5);
@@ -2795,6 +2928,7 @@ function createGame() {
         else if (classId === 'boxer' && enemyTime >= grenadeReady) dodge();
         else if (classId === 'janitor' && enemyTime >= grenadeReady) placeSoap();
         else if (classId === 'pirate' && enemyTime >= grenadeReady) parrotScream();
+        else if (classId === 'alien' && enemyTime >= grenadeReady) summonUfo();
         else if (classId === 'santa' && enemyTime >= grenadeReady) reindeerRush();
         else if (classId === 'trapper' && enemyTime >= grenadeReady && placeDevice('trap')) grenadeReady = enemyTime + abilityCooldown(10);
         else if (classId === 'builder' && enemyTime >= grenadeReady && placeDevice('builderTurret')) grenadeReady=enemyTime+abilityCooldown(20);
@@ -2869,7 +3003,8 @@ function createGame() {
     }
     leftArm.rotation.x = -legs[0].rotation.x * 0.69;
     flash.material.color.setHex(classId === 'soldier' && christmasSkin() ? (enemyTime < rapidUntil && Math.floor(enemyTime*30)%2 ? 0xfff0df : 0xff4969) : 0xffde81);
-    flash.visible = performance.now() < flashUntil;
+    const firing=performance.now()<flashUntil;
+    flash.visible=firing&&classId!=='alien';
     rightArm.rotation.x = (slope - 0.39) * 0.9 + (flash.visible ? 0.12 : 0);
     if (tank && enemyTime < meleePoseUntil) {
       rightArm.rotation.x = Math.sin((meleePoseUntil-enemyTime)/0.52*Math.PI) * 1.6;
@@ -3058,6 +3193,7 @@ function createGame() {
       const enemyIndices = set => [...set].map(enemy=>bongos.indexOf(enemy)).filter(index=>index>=0);
       const snapshot = {
         cave:mammoth&&{...mammoth,pos:beast.position.toArray(),riding},charged,
+        alienNextShot,alienShotReady,ufo,
         mapId,woodsState:woods?.snapshot(),classId,upgradeLevels,upgradeChoices,megaOffer,wave,waveTotal,waveClearedAt,pending,enemyTime,
         maxPlayerHealth,playerHealth,nextHeal:Number.isFinite(nextHeal)?nextHeal:null,nextAttack,nextSpawn,spawnIndex,
         seed,position:position.toArray(),velocity:velocity.toArray(),yaw,slope,vertical,grounded,stride,
@@ -3108,6 +3244,9 @@ function createGame() {
         enemy.model.rotation.set(...rotation);
         enemy.stairs=stairways[stairsIndex]??null;
       }
+      alienNextShot=data.alienNextShot===1?1:0;
+      alienShotReady=data.alienShotReady??0;
+      ufo=data.ufo??null;
       spawnIndex=data.spawnIndex;
       seed=data.seed;
       for (const item of data.devices) createDevice(item);
@@ -3206,6 +3345,11 @@ function createGame() {
       rightArm.rotation.z=axe.rotation.z=bow.position.y=bow.rotation.x=0;
     }
     animateReload();
+    if(classId==='alien'){
+      const firing=active&&performance.now()<flashUntil;
+      spaceGuns[0].muzzle.visible=firing&&alienNextShot===1;
+      spaceGuns[1].muzzle.visible=firing&&alienNextShot===0;
+    }
     if(classId==='pirate'){
       const swinging=enemyTime<meleePoseUntil;
       const gunDrawn=active&&!swinging&&(reloadUntil>enemyTime||performance.now()<shotUntil);
