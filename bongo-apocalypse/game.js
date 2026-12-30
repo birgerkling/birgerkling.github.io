@@ -29,22 +29,49 @@ function createGame() {
   const selectedMap=new URLSearchParams(location.search).get('map');
   let mapId=savedMap??selectedMap;
   if(!mapId)try{mapId=localStorage.getItem('burgerblox:bongo-map');}catch{}
-  mapId=mapId==='woods'?'woods':'city';
+  mapId=['woods','pirate'].includes(mapId)?mapId:'city';
   const woodsSelected=mapId==='woods';
+  const pirateSelected=mapId==='pirate';
   const scene = new T.Scene();
   scene.background = new T.Color(0xd3a084);
   scene.fog = new T.FogExp2(woodsSelected?0xb4d9b4:0xd3a084, woodsSelected?.0042:.0065);
   if(woodsSelected)scene.background.setHex(0x9ed0ef);
+  if(pirateSelected){scene.background.setHex(0x8dcadf);scene.fog.color.setHex(0x9ccbd3);scene.fog.density=.0035;}
   const camera = new T.PerspectiveCamera(61, 1, 0.08, 540);
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
   document.body.prepend(renderer.domElement);
 
-  scene.add(new T.HemisphereLight(woodsSelected?0xeaf7ff:0xffe3bf, woodsSelected?0x536947:0x57594e, 2.0));
+  const skyLight = new T.HemisphereLight(woodsSelected?0xeaf7ff:0xffe3bf, woodsSelected?0x536947:0x57594e, 2.0);
+  scene.add(skyLight);
   const sun = new T.DirectionalLight(0xffce9c, 2.25);
   sun.position.set(-58, 12, 19);
   scene.add(sun);
+
+  const daylightSky = scene.background.clone();
+  const daylightFog = scene.fog.color.clone();
+  const daylightSun = sun.color.clone();
+  const nightSky = new T.Color(0x212e53);
+  const nightFog = new T.Color(0x303b55);
+  const nightSun = new T.Color(0x8dacf4);
+
+  function dayNightState(seconds) {
+    const phaseTime = seconds % 480;
+    if (phaseTime < 240) return { phase: 'day', darkness: 0 };
+    if (phaseTime < 270) return { phase: 'evening', darkness: (phaseTime - 240) / 30 };
+    if (phaseTime < 450) return { phase: 'night', darkness: 1 };
+    return { phase: 'morning', darkness: (480 - phaseTime) / 30 };
+  }
+
+  function updateDayNight(seconds) {
+    const { darkness } = dayNightState(seconds);
+    scene.background.copy(daylightSky).lerp(nightSky, darkness);
+    scene.fog.color.copy(daylightFog).lerp(nightFog, darkness);
+    skyLight.intensity = T.MathUtils.lerp(2.0, 0.85, darkness);
+    sun.intensity = T.MathUtils.lerp(2.25, 0.72, darkness);
+    sun.color.copy(daylightSun).lerp(nightSun, darkness);
+  }
 
   const materials = new Map();
   const cube = new T.BoxGeometry();
@@ -83,7 +110,8 @@ function createGame() {
 
   const rock = new T.DodecahedronGeometry(1, 0);
   let woods=null;
-  if (!woodsSelected) {
+  let pirate=null;
+  if (!woodsSelected && !pirateSelected) {
   const dirt = [0x6d6750, 0x786c50, 0x777359];
   const walls = [0x6d6c62, 0x78705a, 0x8d6d59, 0x777a6f, 0x9f886b];
   const asphalt = 0x3d4140;
@@ -200,11 +228,13 @@ function createGame() {
     shape(scene, grass, pick([0x827348, 0x9d894c, 0x6e7047]), x, height / 2, z, 0.14, height, 0.12).rotation.z = random() * 0.5 - 0.25;
   }
 
+  }else if(pirateSelected){
+    pirate=globalThis.createPirateIsland({T,scene,shape,box,solid,random,pick,rock});
   }else{
     woods=globalThis.createGreatWoods({T,scene,material,shape,box,solid,random,pick,rock});
   }
-  const groundAt=(x,z)=>woods?.ground(x,z)??0;
-  const spawn=woods?.spawn??{x:.7,z:0};
+  const groundAt=(x,z)=>woods?.ground(x,z)??pirate?.ground(x,z)??0;
+  const spawn=woods?.spawn??pirate?.spawn??{x:.7,z:0};
   const pig = new T.Group();
   scene.add(pig);
   const torso = new T.Group();
@@ -441,7 +471,7 @@ function createGame() {
   const quitButton = document.querySelector('#quit-round');
   const mapButton=document.querySelector('#map-button');
   const mapDialog=document.querySelector('#map-dialog');
-  mapButton.textContent='Karta: '+(woodsSelected?'Great Woods':'Övergiven stad');
+  mapButton.textContent='Karta: '+(pirateSelected?'Pirate Island':woodsSelected?'Great Woods':'Övergiven stad');
   mapButton.onclick=()=>mapDialog.showModal();
   document.querySelector('#map-close').onclick=()=>mapDialog.close();
   for(const button of mapDialog.querySelectorAll('[data-map]')){
@@ -1054,6 +1084,11 @@ function createGame() {
     { name:'Vit', suit:0xf5ecd9, hair:0xe2e4ff, lips:0xd48798, hp:50, speed:4.7, bite:15, size:1, salami:5 },
     { name:'Mega Bongo', suit:0xffffff, hair:0xc5cfe3, lips:0xea899f, hp:1000, speed:1.35, bite:40, size:6, salami:100 }
   ];
+  const wolfTypes = [
+    { name:'Mini Werewolf', hp:40, bite:10, speed:6.7, nightSpeed:6.7, size:1, salami:5 },
+    { name:'Normal Werewolf', hp:50, bite:20, speed:4.7, nightSpeed:5.7, size:1.5, salami:10 },
+    { name:'Big Werewolf', hp:80, bite:25, speed:3.4, nightSpeed:4.7, size:2.5, salami:15 }
+  ].map(type=>({...type,suit:0x70747b,hair:0x34363e,lips:0x9e6d76}));
   const waves = [
     [10],[15],[20],[25],[22,8],[25,10],[28,12],[31,14],[34,16],
     [30,15,10],[32,16,12],[34,17,14],[36,18,16],[38,19,18],
@@ -1307,6 +1342,7 @@ function createGame() {
       Math.abs(dx*Math.sin(wall.angle)+dz*Math.cos(wall.angle)) <= 0.28+margin;
   }
   function enemyBlocked(x, z, ignore = null) {
+    if(pirate && !pirate.land(x,z))return true;
     if (devices.some(item => isBarrier(item) && item.hp > 0 && wallHit(item,x,z,enemyRadius))) return true;
     return nearbyObstacles(x,z).some(o => {
       if (o === ignore || o.bottom >= groundAt(x,z)+1.6 || o.step) return false;
@@ -1414,20 +1450,26 @@ function createGame() {
       const z = position.z + Math.sin(angle) * distance;
       if (Math.abs(x) > mapEdge - 1 || Math.abs(z) > mapEdge - 1 || enemyBlocked(x,z)) continue;
       if (bongos.some(enemy => Math.hypot(enemy.model.position.x-x,enemy.model.position.z-z) < 2)) continue;
-      const weight=woods?.weight(x,z)??1;
+      const weight=woods?.weight(x,z)??pirate?.weight(x,z)??1;
       if(weight<=0||nearestCell(x,z,true)<0)continue;
-      if(!woods)return {x,z};
+      if(!woods&&!pirate)return {x,z};
       valid.push({x,z,weight});
       if(valid.length>=16)break;
+    }
+    if(pirate&&!valid.length){
+      for(let attempt=0;attempt<64;attempt++){
+        const x=random()*420-210,z=random()*316-158,weight=pirate.weight(x,z);
+        if(weight>0&&Math.hypot(position.x-x,position.z-z)>35&&!enemyBlocked(x,z)&&nearestCell(x,z,true)>=0)valid.push({x,z,weight});
+      }
     }
     if(!valid.length)return null;
     let ticket=random()*valid.reduce((sum,item)=>sum+item.weight,0);
     return valid.find(item=>(ticket-=item.weight)<0)??valid.at(-1);
   }
 
-  function spawnBongo(typeIndex, {x,z}) {
+  function spawnBongo(typeIndex, {x,z}, wolf = null) {
     spawnIndex++;
-    const type = bongoTypes[typeIndex];
+    const type = wolf ? wolfTypes[typeIndex] : bongoTypes[typeIndex];
     const { suit, hair, lips } = type;
     const model = new T.Group();
     model.name = 'Bongo';
@@ -1449,6 +1491,15 @@ function createGame() {
     shape(center, rock, lips, 0, 1.775, -0.395, 0.398, 0.091, 0.17);
     shape(center, rock, lips, 0, 1.646, -0.363, 0.371, 0.084, 0.15);
 
+    if(wolf){
+      shape(center,rock,0x44424a,0,1.81,-.51,.19,.12,.17);
+      const fangGeometry=new T.ConeGeometry(1,1,4);
+      for(const side of [-1,1]){
+        shape(center,fangGeometry,0x373840,side*.33,2.38,0,.19,.54,.19).rotation.z=side*-.24;
+        shape(center,fangGeometry,0xffe6c6,side*.22,1.69,-.54,.065,.19,.067).rotation.z=Math.PI;
+        shape(center,rock,0x474952,side*.32,1.04,-.29,.19,.038,.06).rotation.z=side*.45;
+      }
+    }
     const limbs = [];
     for (const side of [-1, 1]) {
       const leg = new T.Group();
@@ -1463,8 +1514,190 @@ function createGame() {
       limbs.push({ leg, arm, side });
     }
     const flank = spawnIndex * 2.399963;
-    bongos.push({ model, center, limbs, hp: type.hp, speed: type.speed, type, typeIndex, stride: 0, roarAt: enemyTime + 8, flank });
+    const enemy={model,center,limbs,hp:type.hp,speed:type.speed,type,typeIndex,stride:0,roarAt:enemyTime+8,flank,wolf};
+    bongos.push(enemy);
+    return enemy;
   }
+
+  function replenishWolves() {
+    const taken=new Set(bongos.filter(enemy=>enemy.wolf).map(enemy=>enemy.wolf.tree));
+    const night=dayNightState(enemyTime).phase==='night';
+    for(const group of ['tree','ground']){
+      const existing=bongos.filter(enemy=>enemy.wolf?.group===group).length;
+      for(let count=existing;count<10;count++){
+        const available=pirate.trees.map((tree,index)=>({tree,index})).filter(({tree,index})=>
+          !taken.has(index)&&pirate.jungle(tree.x+2,tree.z)&&!enemyBlocked(tree.x+2,tree.z));
+        const site=pick(available);
+        if(!site)break;
+        taken.add(site.index);
+        const roll=random();
+        const typeIndex=roll<.5?0:roll<.85?1:2;
+        const wolf={group,tree:site.index,state:group==='tree'?'hidden':'roam',night:false};
+        const enemy=spawnBongo(typeIndex,{x:site.tree.x+2,z:site.tree.z},wolf);
+        if(group==='tree')enemy.model.position.y=site.tree.y-enemy.type.size*.85;
+        if(night)applyWolfNight(enemy);
+      }
+    }
+  }
+
+  function applyWolfNight(enemy) {
+    const night=dayNightState(enemyTime).phase==='night';
+    if(enemy.wolf.night===night)return;
+    enemy.wolf.night=night;
+    enemy.hp=night?enemy.hp+5:Math.max(.01,enemy.hp-5);
+    enemy.speed=night?enemy.type.nightSpeed:enemy.type.speed;
+  }
+
+  const wolfCanWalk=(x,z)=>pirate.jungle(x,z)&&!enemyBlocked(x,z);
+
+  const wolfReturnRoutes=new WeakMap();
+
+  function wolfReturnStep(enemy,x,z) {
+    const p=enemy.model.position;
+    let route=wolfReturnRoutes.get(enemy);
+    if(route?.length&&Math.hypot(p.x-navX(route[0]),p.z-navZ(route[0]))<.23)route.shift();
+    if(route?.length&&clearPath(p.x,p.z,navX(route[0]),navZ(route[0])))return {x:navX(route[0]),z:navZ(route[0])};
+    const origin=nearestCell(p.x,p.z);
+    const destination=nearestCell(x,z);
+    if(origin<0||destination<0||origin===destination)return null;
+    const parents=new Map([[origin,-1]]);
+    const frontier=[origin];
+    for(let i=0;i<frontier.length&&!parents.has(destination);i++){
+      const cell=frontier[i];
+      neighbors(cell).forEach((next,index)=>{
+        if(!(links[cell]&(1<<index))||parents.has(next)||!wolfCanWalk(navX(next),navZ(next))||
+            !clearPath(navX(cell),navZ(cell),navX(next),navZ(next)))return;
+        parents.set(next,cell);
+        frontier.push(next);
+      });
+    }
+    if(!parents.has(destination))return null;
+    route=[];
+    for(let cell=destination;cell!==-1;cell=parents.get(cell))route.push(cell);
+    route.reverse();
+    wolfReturnRoutes.set(enemy,route);
+    return {x:navX(route[0]),z:navZ(route[0])};
+  }
+
+  function updateWolf(enemy,dt) {
+    const wolf=enemy.wolf;
+    const p=enemy.model.position;
+    const tree=pirate.trees[wolf.tree];
+    const homeX=tree.x+2,homeZ=tree.z;
+    const gap=Math.hypot(position.x-p.x,position.z-p.z);
+    const detection=(wolf.group==='tree'?10:20)*(wolf.night?1.5:1);
+    const leash=36*(wolf.night?1.5:1);
+    const playerInside=pirate.jungle(position.x,position.z);
+    const bite=enemy.type.bite+(wolf.night?5:0);
+    if(wolf.state==='hidden'){
+      if(!playerInside||gap>detection)return;
+      const angle=Math.atan2(position.z-p.z,position.x-p.x);
+      let landing={x:p.x,z:p.z};
+      for(let radius=1;radius<=Math.min(5,gap);radius++){
+        const x=p.x+Math.cos(angle)*radius,z=p.z+Math.sin(angle)*radius;
+        if(!wolfCanWalk(x,z))break;
+        landing={x,z};
+      }
+      wolf.arc={time:0,x:p.x,y:p.y,z:p.z,toX:landing.x,toZ:landing.z};
+      wolf.state='leap';
+    }
+    if(wolf.state==='leap'){
+      const arc=wolf.arc;
+      const t=Math.min(1,arc.time+=dt/.68);
+      p.set(T.MathUtils.lerp(arc.x,arc.toX,t),arc.y*(1-t*t)+Math.sin(t*Math.PI)*.7,T.MathUtils.lerp(arc.z,arc.toZ,t));
+      if(t===1){p.y=0;wolf.state='hunt';delete wolf.arc;}
+      return;
+    }
+    if(wolf.state==='climb'){
+      const perch=tree.y-enemy.type.size*.85;
+      p.y=Math.min(perch,p.y+dt*4);
+      for(const {leg,arm,side} of enemy.limbs){
+        leg.rotation.x=Math.sin(enemyTime*15)*side*.55;
+        arm.rotation.x=-1.2-leg.rotation.x;
+      }
+      if(p.y===perch)wolf.state='hidden';
+      return;
+    }
+    if(wolf.state==='hunt'&&(!playerInside||gap>leash))wolf.state='return';
+    if(wolf.state==='roam'&&playerInside&&gap<detection)wolf.state='hunt';
+    if(wolf.state==='return'&&Math.hypot(p.x-homeX,p.z-homeZ)<.45){
+      if(wolf.group==='tree'){p.set(homeX,0,homeZ);wolf.state='climb';return;}
+      wolf.state='roam';
+    }
+
+    const hunting=wolf.state==='hunt';
+    const reach=1.65+(enemy.type.size-1)*.65;
+    if(hunting&&mammoth&&p.distanceTo(beast.position)<reach&&clearPath(p.x,p.z,beast.position.x,beast.position.z,reach)){
+      if(enemyTime>=(enemy.structureAttack??0)){
+        mammoth.hp-=bite;
+        enemy.structureAttack=enemyTime+1;
+        if(mammoth.hp<=0){mammoth=null;beast.visible=riding=false;showBlast(p.x,p.z,2,0xcc9966);}
+      }
+      return;
+    }
+    const structure=devices.find(item=>item.hp>0&&(isBarrier(item)?wallHit(item,p.x,p.z,1.3):
+      Math.hypot(p.x-item.x,p.z-item.z)<reach));
+    if(structure&&hunting&&enemyTime>=(enemy.structureAttack??0)){
+      structure.hp-=bite;
+      enemy.structureAttack=enemyTime+1;
+    }
+    let x=hunting?position.x:homeX;
+    let z=hunting?position.z:homeZ;
+    if(wolf.state==='roam'){
+      const angle=enemy.flank+enemyTime*.3;
+      const roamX=tree.x+Math.cos(angle)*5,roamZ=tree.z+Math.sin(angle)*5;
+      if(wolfCanWalk(roamX,roamZ)){x=roamX;z=roamZ;}
+    }
+    const direct=clearPath(p.x,p.z,x,z,34);
+    if(!hunting&&wolf.state==='return'&&!direct){
+      const step=wolfReturnStep(enemy,homeX,homeZ);
+      if(step){x=step.x;z=step.z;}
+    }
+    if(hunting&&!direct){
+      const cell=nearestCell(p.x,p.z,true);
+      if(cell>=0){
+        let next=cell;
+        for(const candidate of neighbors(cell)){
+          if(distances[candidate]>=0&&(distances[next]<0||distances[candidate]<distances[next])&&
+            wolfCanWalk(navX(candidate),navZ(candidate))&&clearPath(p.x,p.z,navX(candidate),navZ(candidate)))next=candidate;
+        }
+        if(next!==cell){x=navX(next);z=navZ(next);}
+      }
+    }
+    const angle=Math.atan2(z-p.z,x-p.x);
+    const step=Math.min(Math.hypot(x-p.x,z-p.z),enemy.speed*dt*(hunting?1:.63));
+    if(step>.005&&(!hunting||!direct||gap>reach*.83)){
+      const side=wolf.turn??(Math.sin(enemy.flank)>0?1:-1);
+      for(const offset of [0,.48*side,-.48*side,side,-side,1.55*side,-1.55*side,2.2*side,-2.2*side]){
+        const direction=angle+offset;
+        const nx=p.x+Math.cos(direction)*step,nz=p.z+Math.sin(direction)*step;
+        if(!wolfCanWalk(nx,nz))continue;
+        wolf.turn=offset===0?side:Math.sign(offset);
+        p.set(nx,0,nz);
+        enemy.model.rotation.y=Math.atan2(-Math.cos(direction),-Math.sin(direction));
+        enemy.stride+=step*6;
+        break;
+      }
+    }
+    const biting=hunting&&direct&&gap<reach&&Math.abs(position.y-p.y)<1.25;
+    for(const {leg,arm,side} of enemy.limbs){
+      leg.rotation.x=Math.sin(enemy.stride)*side*.68;
+      arm.rotation.x=biting?-1.15:-leg.rotation.x;
+    }
+    if(biting&&enemyTime>=nextAttack){
+      nextAttack=enemyTime+.85;
+      if(enemyTime<dodgeUntil)return;
+      playerHealth=Math.max(0,playerHealth-bite*(1-bonus('resist')));
+      nextHeal=enemyTime+regenDelay+healingInterval();
+      showPlayerHealth();
+      if(playerHealth===0){
+        setPlaying(false);
+        if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();
+        showError('En varulvsbongo fick tag i dig.');
+      }
+    }
+  }
+
 
   function crowdOffset(enemy, forwardX, forwardZ) {
     const p = enemy.model.position;
@@ -1495,8 +1728,9 @@ function createGame() {
     return {x,z};
   }
 
-  function queueWave(number) {
+  function queueWave(number, refill = true) {
     wave = number;
+    if(pirate&&refill)replenishWolves();
     pending = waves[number - 1].flatMap((count, type) => Array(count).fill(type));
     waveTotal = pending.length;
     waveClearedAt = null;
@@ -1508,8 +1742,10 @@ function createGame() {
     saveProgress();
   }
 
+  const waveEnemies=()=>bongos.filter(enemy=>!enemy.wolf).length;
+
   function updateWaveMeter() {
-    const remaining = pending.length + bongos.length;
+    const remaining = pending.length + waveEnemies();
     waveMeter.max = waveTotal;
     waveMeter.value = remaining;
     waveCount.textContent = remaining + ' / ' + waveTotal;
@@ -1524,7 +1760,7 @@ function createGame() {
   function updateEnemies(dt) {
     enemyTime += dt;
     updateApocalypseTimer();
-    if (!pending.length && !bongos.length && wave > 0) {
+    if (!pending.length && !waveEnemies() && wave > 0) {
       waveClearedAt ??= enemyTime;
       if (enemyTime - waveClearedAt < 0.85) return;
       offerWaveUpgrade();
@@ -1541,13 +1777,14 @@ function createGame() {
     },null);
     const approaches = surfaceApproaches(surface);
     updateRoutes(woodsEntry?.x??(upstairs ? upstairs.stairX : position.x),woodsEntry?.z??(upstairs ? upstairs.bottom : position.z),approaches);
-    if (pending.length && enemyTime >= nextSpawn && bongos.length < (wave === 25 ? 51 : maxBongos)) {
+    if (pending.length && enemyTime >= nextSpawn && waveEnemies() < (wave === 25 ? 51 : maxBongos)) {
       const spawn = findBongoSpawn();
       if (spawn) spawnBongo(pending.shift(),spawn);
       nextSpawn = enemyTime + (spawn ? 0.6 : 0.2);
     }
     for (const enemy of bongos) {
       const p = enemy.model.position;
+      if(enemy.wolf)applyWolfNight(enemy);
       if (enemy.slipUntil > enemyTime) continue;
       if (enemy.slipUntil) { enemy.model.rotation.z = 0; enemy.slipUntil = 0; }
       if (enemy.trappedUntil > enemyTime) continue;
@@ -1555,7 +1792,7 @@ function createGame() {
         const impulse = enemy.impact;
         const x = p.x + impulse.x * dt;
         const z = p.z + impulse.z * dt;
-        if (Math.abs(x) <= mapEdge && Math.abs(z) <= mapEdge && !enemyBlocked(x, z)) {
+        if (Math.abs(x) <= mapEdge && Math.abs(z) <= mapEdge && !enemyBlocked(x, z) && (!enemy.wolf || pirate.jungle(x,z))) {
           p.x = x;
           p.z = z;
         }
@@ -1569,6 +1806,7 @@ function createGame() {
         }
         continue;
       }
+      if(enemy.wolf){updateWolf(enemy,dt);if(playerHealth===0)break;continue;}
       if(woods?.follow(enemy,woodsPath,dt))continue;
       if (enemy.stairs && enemy.stairs !== upstairs) {
         p.y = 0;
@@ -1655,7 +1893,7 @@ function createGame() {
           const nextZ = p.z + forwardZ * Math.min(step,distance);
           if (!enemyBlocked(nextX,nextZ)) { p.x=nextX; p.z=nextZ; }
         }
-        if(woods&&enemy.woodsPathIndex==null)p.y=groundAt(p.x,p.z);
+        if((woods||pirate)&&enemy.woodsPathIndex==null)p.y=groundAt(p.x,p.z);
         const moved = Math.hypot(p.x-oldX,p.z-oldZ);
         enemy.stride += moved * 5.7;
         if (canAdvance) {
@@ -1768,7 +2006,7 @@ function createGame() {
     blastUntil = 0;
     nextAttack = 0;
     nextSpawn = 7;
-    queueWave(1);
+    queueWave(1,!restoredClass);
     maxPlayerHealth = kit.hp;
     playerHealth = maxPlayerHealth;
     nextHeal = Infinity;
@@ -2485,6 +2723,7 @@ function createGame() {
   }
 
   function blocked(x, z) {
+    if(pirate && !pirate.land(x,z))return true;
     if (devices.some(item => isBarrier(item) && item.hp > 0 && position.y < (item.baseY??0)+(item.kind==='barricade'?1.5:3) && position.y+2.3>(item.baseY??0) && wallHit(item,x,z,radius))) return true;
     return nearbyObstacles(x,z).some(obstacle => position.y + 2.3 > obstacle.bottom &&
       position.y < obstacle.height - (obstacle.step && grounded ? 0.52 : 0.014) && overlaps(x,z,obstacle));
@@ -2765,7 +3004,7 @@ function createGame() {
       pig.rotation.y=yaw;
       for (const saved of data.enemies) {
         const {position:point,rotation,stairsIndex,...properties}=saved;
-        spawnBongo(saved.typeIndex,{x:point[0],z:point[2]});
+        spawnBongo(saved.typeIndex,{x:point[0],z:point[2]},saved.wolf);
         const enemy=bongos.at(-1);
         Object.assign(enemy,properties);
         enemy.model.position.fromArray(point);
@@ -2838,7 +3077,7 @@ function createGame() {
     zoneHud.textContent=state.warning?'⚠ VULKANUTBROTT OM '+Math.ceil(60-enemyTime%60)+' s':state.active?'🌋 Vulkanen har utbrott!':woods.centerHeal(position)?'💚 Center Tree · 2× regeneration':nearVolcano?'Mega Volcano':'Great Woods';
 
   }
-  zoneHud.hidden=!woods;
+  zoneHud.hidden=!woods&&!pirate;
   renderer.setAnimationLoop((now) => {
     const dt = T.MathUtils.clamp((now - previous) / 1000, 0.001, 0.035);
     previous = now;
@@ -2868,6 +3107,12 @@ function createGame() {
     if(woods&&active&&woods.eruption(enemyTime).warning&&Math.hypot(position.x-woods.locations.volcano.x,position.z-woods.locations.volcano.z)<70){
       camera.position.x+=Math.sin(enemyTime*39)*.07;
       camera.position.y+=Math.sin(enemyTime*52)*.06;
+    }
+    updateDayNight(enemyTime);
+    if(pirate){
+      const phase={day:'Dag',evening:'Kväll',night:'Natt',morning:'Morgon'}[dayNightState(enemyTime).phase];
+      const label=pirate.area(position.x,position.z)+' · '+phase;
+      if(zoneHud.textContent!==label)zoneHud.textContent=label;
     }
     renderer.render(scene, camera);
     if (played && now-lastRoundSave>=1000) {

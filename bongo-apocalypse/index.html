@@ -59,7 +59,7 @@ body:has(.touch-controls[data-enabled="true"]):has(#hud:not([hidden])) #salami-p
 .upgrade-panel:has(.upgrade-card:nth-child(4):not([hidden])){width:min(820px,100%)}
 @media(min-width:660px){.upgrade-grid:has(.upgrade-card:nth-child(4):not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}}
 #map-button{padding:9px 14px;margin-bottom:12px}
-#map-dialog{color:#fff2da;background:#242430;border:1px solid #ffc782;border-radius:16px;width:min(680px,93vw);padding:18px}#map-dialog::backdrop{background:#000a}#map-dialog h2{margin-top:0}.map-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.map-options button{display:grid;text-align:left;gap:8px;padding:9px;background:#303a2e;color:#fff4df;border:2px solid #767f65;border-radius:10px;overflow:hidden}.map-options button[aria-pressed=true]{border-color:#ffc782}.map-options img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}.city-preview{display:grid;place-items:center;background:#5b5144;aspect-ratio:16/9;font-size:38px;border-radius:6px}#map-close{margin-top:12px;padding:8px 13px}#woods-zone{position:fixed;left:50%;top:113px;transform:translateX(-50%);background:#1a1b16df;padding:5px 9px;border-radius:8px;white-space:nowrap}@media(max-width:700px){#woods-zone{top:145px;font-size:12px}}
+#map-dialog{color:#fff2da;background:#242430;border:1px solid #ffc782;border-radius:16px;width:min(680px,93vw);padding:18px}#map-dialog::backdrop{background:#000a}#map-dialog h2{margin-top:0}.map-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}.map-options button{display:grid;text-align:left;gap:8px;padding:9px;background:#303a2e;color:#fff4df;border:2px solid #767f65;border-radius:10px;overflow:hidden}.map-options button[aria-pressed=true]{border-color:#ffc782}.map-options img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px}.city-preview{display:grid;place-items:center;background:#5b5144;aspect-ratio:16/9;font-size:38px;border-radius:6px}.pirate-preview{background:#236a73}#map-close{margin-top:12px;padding:8px 13px}#woods-zone{position:fixed;left:50%;top:113px;transform:translateX(-50%);background:#1a1b16df;padding:5px 9px;border-radius:8px;white-space:nowrap}@media(max-width:700px){#woods-zone{top:145px;font-size:12px}}
 #screen:has(#builder-details:not([hidden])){overflow:auto}#builder-details[hidden]{display:none}#builder-details{margin:0 0 10px;background:#28211de6;border:1px solid #d4a055;border-radius:9px;padding:9px;max-width:560px;font-size:13px;line-height:1.4}#builder-details .builder-profile{display:flex;align-items:center;gap:11px}#builder-details img{width:82px;height:82px;object-fit:cover;border-radius:7px}#builder-details button{padding:6px 10px;margin-top:7px}#builder-details button[hidden]{display:none}@media(max-width:500px){#builder-details img{width:60px;height:60px}#builder-details{font-size:11px}}
 </style>
 </head>
@@ -80,14 +80,15 @@ body:has(.touch-controls[data-enabled="true"]):has(#hud:not([hidden])) #salami-p
   </div>
   <button type="button" id="touch-pause">Paus</button>
 </div></div>
-<dialog id="map-dialog"><h2>Välj karta</h2><div class="map-options"><button type="button" data-map="city"><span class="city-preview">🏚</span><strong>Övergiven stad</strong></button><button type="button" data-map="woods"><img src="great-woods-preview.webp" alt="Great Woods"><strong>Great Woods</strong></button></div><button type="button" id="map-close">Stäng</button></dialog>
+<dialog id="map-dialog"><h2>Välj karta</h2><div class="map-options"><button type="button" data-map="city"><span class="city-preview">🏚</span><strong>Övergiven stad</strong></button><button type="button" data-map="woods"><img src="great-woods-preview.webp" alt="Great Woods"><strong>Great Woods</strong></button><button type="button" data-map="pirate"><span class="city-preview pirate-preview">🏴‍☠️</span><strong>Pirate Island</strong></button></div><button type="button" id="map-close">Stäng</button></dialog>
 <script src="three.min.js"></script>
 <section id="upgrade-menu" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" hidden><div class="upgrade-panel"><h2 id="upgrade-title">Välj uppgradering</h2><p>Välj ett kort. Uppgraderingen gäller resten av matchen.</p><div class="upgrade-grid"><button class="upgrade-card" id="upgrade-one" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button><button class="upgrade-card" id="upgrade-two" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button><button class="upgrade-card" id="upgrade-three" type="button"><span class="upgrade-icon" aria-hidden="true"></span><strong class="upgrade-name"></strong><small class="upgrade-rarity"></small><span class="upgrade-effect"></span></button></div></div></section>
 <script src="upgrades.js?v=4"></script>
 <script src="../advent-wallet.js?v=8"></script>
 <script src="../christmas-skins.js?v=1"></script>
 <script src="great-woods.js?v=1"></script>
-<script src="game.js?v=input-release-1"></script>
+<script src="pirate-island.js?v=1"></script>
+<script src="game.js?v=pirate-island-1"></script>
 <script src="../account-sync.js?v=1"></script>
 </body></html>
 
