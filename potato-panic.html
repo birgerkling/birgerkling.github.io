@@ -190,6 +190,7 @@ function blast(a,r,n,power=1){cue(110,.6,19);fx(a,'ff652b',r);for(let b of [...S
 function push(b,a,v,u=0){let l=dist(a,b)||1;b.vx+=(b.x-a.x)*v/l;b.vz+=(b.z-a.z)*v/l;b.vy+=u;if(b.k=='p')b.last=S.t}
 function heal(p,n){p.hp=min(100,p.hp+n)}
 function rollChaos(num,u=random()){let i=M.floor(u*(num<5?21:22));return num<5&&i>=4?i+1:i}
+const flightLimit=52,skyEntry=flightLimit+22
 function begin(i,num){let d={...spot(30),i,left:60+10*(num-1),age:0,next:0,count:0,ang:rand(6.28),id:++S.uid};S.d.push(d);cue(190+i*37,1,55+i*9);return d}
 const mobs={8:[50,10,3],9:[75,15,1.8],10:[40,10,5],12:[250,50,2.4],13:[100,20,1.7],14:[60,10,3],16:[250,50,2],17:[400,80,2.4],18:[50,10,3.8],22:[150,35,2.5],23:[75,15,5.3]}
 function spawn(d,i,a,j){let [hp,n,s]=mobs[i],h=({10:.8,12:4,16:5,17:6,18:1,22:3,23:1.3})[i]||1.7;add('enemy',a,{i,hp,n:i==13&&j%2?10:n,s,h,r:h*.34,bot:i==13,range:i==8||i==13&&j%2,owner:d.id,cd:1+rand(2),color:pick(palette)})}
@@ -202,14 +203,17 @@ function disaster(d,dt){
 let power=d.power||1,i=d.i,t=d.age+=dt,period=d.left+t;d.left-=dt;let fire=t>=d.next,j=d.count
 if(i==8&&j>=3||[14,21].includes(i)&&j>=15||i==19&&j>=100)fire=false;if(fire){d.count++;d.next+=[2,2,4,.72,2,3,2,3,period/3,9999,9999,3,9999,9999,period/15,4,9999,9999,9999,period/100,9999,period/15][i]}
 let target=nearest(d,alive())||d
+if(i==5)d.alt=max(17,skyEntry-t*10,...alive().map(p=>p.y+8))
 if(i==0||i==5){if(fire)d.ang=rand(6.28);d.x+=dt*(sin(d.ang)*4+(target.x-d.x)*.18);d.z+=dt*(cos(d.ang)*4+(target.z-d.z)*.18)}
 if(i==1){S.water=max(S.water,min(4,t*.6-1));d.front=t*10-53}
 if(i==2&&fire){let a=spot();hole(a,.9,9,3);cue(80,1,24);d.shake=.45}
 if(i==7)S.low=true
 if(fire){
 if(i==3||i==14||i==21||i==19){let a=spot(),size=1+~~rand(3);if(i==3&&random()<.23)a={x:target.x+rand(6)-3,z:target.z+rand(6)-3}
-let r=i==19?.45:size*.64;add(['meteor','sat','banana','yam'][[3,14,19,21].indexOf(i)],a,{y:32,vy:-5,power,r,h:2*r,size,bites:3,bomb:i==21&&j%2==1,owner:i==19?d.id:0,hp:500});if(i==3)cue(1400,1.3,210)}
-if(i==8||i==10){for(let g=0;g<(i==8?4:5);g++){let a=spot(43);if(i==8)fx({...a,y:14},'93ffb3',3,3,'saucer');for(let m=0;m<(i==8?4:10);m++)spawn(d,i,{x:a.x+rand(3),z:a.z+rand(3),y:i==8?13:undefined},m)}}
+let high=alive().filter(p=>p.y>flightLimit-12)
+if(high.length&&random()<.3){let aim=pick(high);a={x:aim.x+rand(3)-1.5,z:aim.z+rand(3)-1.5}}
+let r=i==19?.45:size*.64;add(['meteor','sat','banana','yam'][[3,14,19,21].indexOf(i)],a,{y:skyEntry+rand(8),vy:-5,power,r,h:2*r,size,bites:3,bomb:i==21&&j%2==1,owner:i==19?d.id:0,hp:500});if(i==3)cue(1400,1.3,210)}
+if(i==8||i==10){for(let g=0;g<(i==8?4:5);g++){let a=spot(43);if(i==8)fx({...a,y:skyEntry+2},'93ffb3',3,3,'saucer');for(let m=0;m<(i==8?4:10);m++)spawn(d,i,{x:a.x+rand(3),z:a.z+rand(3),y:i==8?skyEntry:undefined},m)}}
 if([9,12,13,16,17,18].includes(i)){for(let m=0;m<({9:30,12:7,13:15,18:20}[i]||1);m++){let a=spot();while(i==9&&alive().some(p=>dist(p,a)<8))a=spot();spawn(d,i==12?(m==0?12:m<3?22:23):i,a,m)}}
 if(i==11){let a=pick(S.o.filter(o=>o.owner==d.id))||spot();for(let n=0;n<(j?2:10);n++)add('fungus',j&&n?{x:a.x+rand(7)-3,z:a.z+rand(7)-3}:spot(),{owner:d.id,hp:15})}
 if(i==15){let a=rand(6.28),x=sin(a),z=cos(a),off=rand(30)-15;add('train',{x:-60*x+off*z,z:-60*z-off*x},{vx:32*x,vz:32*z,h:2.6,r:1.55,ang:a,owner:d.id,hp:500,wait:1});cue(330,.8,290);cue(430,.9,385)}
@@ -221,7 +225,14 @@ if(b.life||b.hp<=0)continue;let l=dist(d,b),anch=b.anchor||b.i==15&&b.k=='part',
 if(i==1&&abs(b.x*sin(d.ang)+b.z*cos(d.ang)-d.front)<1.5&&b.wave!=d.id){b.wave=d.id;if(!anch&&!sealed(b)&&!b.float){b.vx+=14*sin(d.ang);b.vz+=14*cos(d.ang);b.vy+=4;hurt(b,part?55:25);b.root=false}}
 if(i==2&&fire&&!anch&&b.y<floor(b.x,b.z)+1&&!near(b,3,39)&&!near(b,3,12)){b.vy=6+rand(5);b.vx+=rand(8)-4;if(b.k=='p'){b.last=S.t;b.fall=20};if(part){hurt(b,35);if(random()<.25)b.group=b.id}if(b.k=='tree'&&random()<.15)hurt(b,100)}
 if(i==6&&l<24&&!anch){if(l<1.6){hurt(b,1e6);b.hp=0}else{push(b,d,-dt*110/l);if(l<7){b.root=false;if(part)hurt(b,90*dt)}}}
-if((i==0&&l<12||i==5&&l<5&&t%7<4&&!roof(b))&&!anch&&!(b.immune>S.t)){if(b.root||part)hurt(b,dt*52*power);if(!b.root){push(b,d,-dt*14*power,dt*30*power);if(b.k=='p'&&power==1)b.fall=50;if(power<1&&l<3)hurt(b,dt*5*power);if(b.y>14){b.immune=S.t+2;push(b,d,19*power);b.vy=-3;b.group=b.id}}}
+if((i==0&&l<12||i==5&&l<5&&t%7<4&&!roof(b))&&!anch&&!(b.immune>S.t)){if(b.root||part)hurt(b,dt*52*power);if(!b.root){push(b,d,-dt*14*power,dt*30*power);if(b.k=='p'&&power==1)b.fall=50;if(power<1&&l<3)hurt(b,dt*5*power);if(b.y>14){
+ let high=b.y>flightLimit-12
+ b.immune=S.t+2
+ if(high&&b.k=='p')b.seat=0
+ push(b,d,19*power)
+ if(high&&l<.01)b.vx+=19*power
+ b.vy=high?-15*power:-3;b.group=b.id
+}}}
 }}
 function enemy(b,dt){
 let a=nearest(b,alive());if(!a||b.st>0)return
@@ -264,10 +275,26 @@ function strike(p,b,w,n,k=0,from=p,up=0){
 function cast(p,w,a,d,r,n,extra={}){
  let e={id:++S.uid,w,x:a.x,y:a.y,z:a.z,master:p.id,ang:p.ang,n,r,d,t:0,hits:{},...extra};S.shots.push(e);return e}
 function groundPoint(p,R,m){let b=at(p,min(R,m)),r=hypot(b.x,b.z);if(r>49){b.x*=49/r;b.z*=49/r}b.y=floor(b.x,b.z);return b}
+function aimGround(p,R,tilt){
+ let z=0,a=at(p,0)
+ for(let d=0;d<=R;d+=.25){
+ z=d*cos(tilt);a=at(p,z)
+ if(p.y+2.25-d*sin(tilt)<=floor(a.x,a.z))break
+ }
+ return groundPoint(p,R,z)
+}
 function attack(p){
  if(p.cd>1e-7||p.st>0||p.hp<=0)return
  let w=p.w,R=reach[w],n=damage[w]*mult(),mobs=targets(p,w),front=mobs.filter(b=>hypot(dist(p,b),max(0,b.y-p.y-1,p.y-b.y-b.h))<=R&&ahead(p,b)>=dist(p,b)*(w==9?.05:w==14?.8:R<=6?.26:.81)).sort((a,b)=>dist(p,a)-dist(p,b))
- let a=front[0],end=a||groundPoint(p,R,inputs[p.id]?.mark||14),ang=a?M.atan2(a.x-p.x,a.z-p.z):p.ang
+ let tilt=inputs[p.id]?.pitch??0,gunshot=![0,1,2,3,6,7,8,9,10,14,16,18,23,29,39,43,48,51,54].includes(w)
+ let aimed=gunshot&&Number.isFinite(inputs[p.id]?.pitch),ray=b=>{
+ let f=ahead(p,b),v=p.y+2.25-b.y-b.h*.5,l=f*cos(tilt)+v*sin(tilt)
+ let miss=hypot((b.x-p.x)*cos(p.ang)-(b.z-p.z)*sin(p.ang),f*sin(tilt)-v*cos(tilt))
+ return l>0&&l<=R&&miss<=max(b.r,b.h*.5)+.28+l*.035?l:Infinity
+ }
+ let a=aimed?mobs.filter(b=>ray(b)<Infinity).sort((a,b)=>ray(a)-ray(b))[0]:front[0]
+ let end=a||(aimed?aimGround(p,R,tilt):groundPoint(p,R,inputs[p.id]?.mark||14)),ang=a&&dist(a,p)>.001?M.atan2(a.x-p.x,a.z-p.z):p.ang
+ let originY=p.y+(aimed?2.25:1),angle=aimed?(a?M.atan2(originY-a.y-a.h*.55,dist(a,p)):tilt):0
  if(w==55&&!a)return
  if(w==21&&(p.spin||0)<.399)return
  if(w==14&&p.sprayed===S.t)return
@@ -283,7 +310,7 @@ function attack(p){
  return}
  if(w==15||w==25){
  let heldObj=S.o.find(o=>o.id==p.grab)
- if(heldObj){p.grab=0;heldObj.carried=false;heldObj.vx=sin(p.ang)*24;heldObj.vz=cos(p.ang)*24;heldObj.vy=5
+ if(heldObj){p.grab=0;heldObj.carried=false;heldObj.vx=sin(p.ang)*24*cos(angle);heldObj.vz=cos(p.ang)*24*cos(angle);heldObj.vy=aimed?-24*sin(angle):5
  if(heldObj.k=='enemy')strike(p,heldObj,w,n)
  cast(p,w,heldObj,1.25,1,n,{thrown:heldObj.id,mass:heldObj.mass||20});return}
  let candidates=loose().filter(b=>dist(p,b)<=R&&(w==25||b.k=='scrap'||[1,9].includes(b.i))&&!b.carried)
@@ -301,14 +328,14 @@ function attack(p){
  let origin=w==50?end:p,ducks=w==50
  cast(p,w,origin,ducks?10:w==46?12:8,R,n,{pets:Array.from({length:ducks?12:1},(_,j)=>({...at(origin,1,j*.524),cd:0,ang:0}))});return}
  let spec=({22:[3,3],31:[.8,5],32:[4,8],33:[4,6],34:[1.5,1.3],35:[2,5],36:[2,5],40:[4,7],42:[.6,1],44:[5,12],45:[5,12],49:[1,2.5],52:[5,10],53:[6,15]})[w]
- if(spec){let moving=[22,34,35,42,49].includes(w);cast(p,w,moving?p:end,...spec,n,{ang,moving});return}
+ if(spec){let moving=[22,34,35,42,49].includes(w);cast(p,w,moving?p:end,...spec,n,{ang,moving,angle,originY});return}
  for(let j=w==47?-2:0;j<=(w==47?2:0);j++){
  let dir=ang+j*.29+(w==21?rand(.045)-.0225:0),speed=({4:22,5:32,11:43,17:17,21:60,26:19,41:18,47:21})[w]||32
- cast(p,w,{...p,y:p.y+1},w==4?1.4:w==17?5:w==41||w==47?8:R/speed,w==47?1.3:w==41?1:.32,n,{shot:true,ang:dir,speed,vy:a?(a.y+a.h*.55-p.y-1)*speed/max(1,dist(a,p)):0,bounces:0,ox:p.x,oz:p.z})
+ cast(p,w,{...p,y:originY},w==4?1.4:w==17?5:w==41||w==47?8:R/speed,w==47?1.3:w==41?1:.32,n,{shot:true,ang:dir,angle,originY,speed:speed*cos(angle),vy:aimed?-speed*sin(angle):a?(a.y+a.h*.55-p.y-1)*speed/max(1,dist(a,p)):0,bounces:0,ox:p.x,oz:p.z})
  }}
 function shotStep(e,p,bs,dt){
  let {w,n,r,ang}=e,roll=[17,26,41,47].includes(w),end=e.t>=e.d-1e-7
- if(w==4){let u=e.t/e.d,v=sin(PI*u),off=sin(2*PI*u)*.8;Object.assign(e,at({x:e.ox,z:e.oz,y:p.y+1},v*15,ang));e.x+=off*cos(ang);e.z-=off*sin(ang);if(u>.5){e.x+=(p.x-e.ox)*(2*u-1);e.z+=(p.z-e.oz)*(2*u-1)}if(end){p.caught=S.t;cue(610,.14,980)}}
+ if(w==4){let u=e.t/e.d,v=sin(PI*u),off=sin(2*PI*u)*.8;Object.assign(e,at({x:e.ox,z:e.oz,y:e.originY-v*15*sin(e.angle)},v*15*cos(e.angle),ang));e.x+=off*cos(ang);e.z-=off*sin(ang);if(u>.5){e.x+=(p.x-e.ox)*(2*u-1);e.z+=(p.z-e.oz)*(2*u-1)}if(end){p.caught=S.t;cue(610,.14,980)}}
  else{
  let prevX=e.x,prevZ=e.z;let travel=roll?e.speed*dt:min(e.speed*dt,reach[w]-(e.travel||0));e.travel=(e.travel||0)+travel;e.x+=sin(ang)*travel;e.z+=cos(ang)*travel;if(e.travel>=reach[w]&&![17,41,47].includes(w))end=true
  if(roll||w==5||w==11)e.vy-=dt*(roll?17:3)
@@ -384,7 +411,7 @@ let cache=new Map(),junk
  }if(end)fx(e,'fff4ca',3);continue}
  if(e.moving&&![42,49].includes(w))Object.assign(e,at(e,reach[w]*dt/d))
  if([34,35,22].includes(w))e.y=floor(e.x,e.z)
- let zone=b=>{if(w==42||w==49){let l=ahead(e,b);return l>=0&&l<=reach[w]&&abs((b.x-e.x)*cos(e.ang)-(b.z-e.z)*sin(e.ang))<=r+b.r&&abs(e.y+1-b.y-b.h/2)<r+b.h/2}
+ let zone=b=>{if(w==42||w==49){let f=ahead(e,b),v=e.originY-b.y-b.h/2,l=f*cos(e.angle)+v*sin(e.angle);return l>=0&&l<=reach[w]&&abs((b.x-e.x)*cos(e.ang)-(b.z-e.z)*sin(e.ang))<=r+b.r&&abs(f*sin(e.angle)-v*cos(e.angle))<r+b.h/2}
  return dist(b,e)<=r&&(!(w==35)||abs(ahead(e,b))<1.6)}
  let inside=bs.filter(zone)
  if(w==40&&~~(e.t*4)!=~~((e.t-dt)*4))peel({...e,x:e.x+rand(8)-4,z:e.z+rand(8)-4},p)
@@ -429,7 +456,7 @@ const isCube=i=>i===0||i===1||i===2||i===4||i===7
 const dims=[[1.5,1.5,1.5],[1.5,1.5,1.5],[1.5,1.5,1.5],[2.4,.2,2.4],[1.5,1.5,1.5],[1,2.5,.2],[2.4,2.4,.25],[1.5,1.5,1.5],[2,1,2],[.35,.35,3]]
 // The camera lies on this same line at negative distance.
 function sight(p,q,half){
- const slope=M.tan(clamp(q.pitch,-.4,1.2)),dx=sin(q.yaw),dz=cos(q.yaw),y0=p.y+2.25
+ const slope=M.tan(clamp(q.pitch,-.4,PI/2)),dx=sin(q.yaw),dz=cos(q.yaw),y0=p.y+2.25
  const point=t=>({x:p.x+t*dx,y:y0-t*slope,z:p.z+t*dz})
  const clearance=t=>y0-t*slope-half-floor(p.x+t*dx,p.z+t*dz)
  let hit=null,axis,side,limit=8
@@ -536,7 +563,7 @@ let speed=((has(31)?has(30)||has(33)||has(34)?10:3:0)+(has(44)?5:0)+(has(36)&&S.
 let lift=g.reduce((v,b)=>v+(b.on?({40:950,41:280,42:1450,46:1900}[b.i]||0):0),0)*power/mass
 let anchor=has(15),float=has(37)||has(8),base=g.reduce((a,b)=>a.y<b.y?a:b),ground=max(...g.map(b=>floor(b.x,b.z)+base.y-b.y)),ang=q?q.yaw+q.r*(has(45)?1.45:has(33)?.95:.45):base.ang
 let dy=0,vel=g.reduce((s,b)=>s+b.vy,0)/g.length
-vel+=dt*(lift*(q&&!q.jump?0:1)-(S.low?4:18));vel=min(10,vel);if(base.y>52)vel=min(0,vel);if(has(43))vel=max(-2,vel)
+vel+=dt*(lift*(q&&!q.jump?0:1)-(S.low?4:18));vel=min(10,vel);if(base.y>=flightLimit)vel=min(0,vel);if(has(43))vel=max(-2,vel)
 if(float&&S.water>ground)ground=S.water-.1
 if(base.y+vel*dt<=ground){dy=ground-base.y;vel=has(12)&&vel<-3?-vel*.7:0}else dy=vel*dt
 let vx=0,vz=0
@@ -558,10 +585,13 @@ if(k=='train'&&r>65)b.hp=0
 let g=floor(b.x,b.z);b.vy-=dt*(S.low?4:18);b.y+=b.vy*dt
 if(!['train','moai','yam'].includes(k)){b.vx*=1-dt*3;b.vz*=1-dt*3}
 if(['meteor','sat','yam','banana'].includes(k))for(let a of S.o)if(a!=b&&(a.k=='part'||k=='yam'&&a.k=='yam')&&dist(a,b)<b.r+(a.X||a.r)&&old>=a.y+a.h-.1&&b.y<a.y+a.h){g=max(g,a.y+a.h);if(b.vy<-6&&a.k=='part')hurt(a,b.size*65*(b.power||1))}
+if(b.vy<0&&(k=='meteor'||k=='sat'||k=='yam'&&b.bomb)){
+ for(let p of alive())if(dist(p,b)<b.r+p.r&&old>=p.y&&b.y<=p.y+p.h)g=max(g,min(old,p.y+p.h*.5))
+}
 if(b.y<=g){b.y=g;let v=-b.vy;b.vy=0
-if(k=='meteor'){blast(b,b.r+3,b.size*25*(b.power||1),b.power);hole(b,b.r+2,b.r+2,b.r*(b.power||1));b.k='rock';b.h=b.r*1.6}
+if(k=='meteor'){blast(b,b.r+3,b.size*25*(b.power||1),b.power);if(g<=floor(b.x,b.z)+.1)hole(b,b.r+2,b.r+2,b.r*(b.power||1));b.k='rock';b.h=b.r*1.6;return}
 if(k=='sat'){blast(b,4,40);spawn({id:0},14,b,0);b.k='scrap';b.vx=9;b.vy=5}
-if(k=='yam'&&b.bomb&&v>7){blast(b,3+b.r,b.size*30);b.hp=0;fx(b,'fff0bf',3)}
+if(k=='yam'&&b.bomb&&v>7){blast(b,3+b.r,b.size*30);b.hp=0;fx(b,'fff0bf',3);return}
 if(k=='yam'&&v>4){b.vy=v*.56;b.vx=rand(8)-4;b.vz=rand(8)-4}
 if(k=='moai'){b.vy=7;cue(77,.35,22)}
 if(b.crush){blast(b,4,80);b.crush=false}
@@ -581,15 +611,16 @@ let l=snow?dt*2:1;p.mx=(p.mx||0)*(1-l)+s*(sin(a)*q.f+cos(a)*q.r)*l;p.mz=(p.mz||0
 p.x+=dt*(p.mx+p.vx+(snow?2:0));p.z+=dt*(p.mz+p.vz)
 p.vx*=1-dt*3;p.vz*=1-dt*3
 let r=hypot(p.x,p.z);if(r>49){p.x*=49/r;p.z*=49/r}
-let g=floor(p.x,p.z),ladder=false,bounce=false
+let g=floor(p.x,p.z),ladder=false,ladderTop=-Infinity,bounce=false
 for(let b of S.o)if(!b.open&&['part','tree','rock','train'].includes(b.k)&&abs(b.x-p.x)<(b.X||b.r)+.32&&abs(b.z-p.z)<(b.Z||b.r)+.32){
-if(b.i==5){ladder=true;continue}
+if(b.i==5){if(b.y<p.y+p.h&&p.y<b.y+b.h-.005){ladder=true;ladderTop=max(ladderTop,b.y+b.h)}else if(p.y>=b.y+b.h-.005)g=max(g,b.y+b.h);continue}
 let top=b.y+b.h;if(top<=p.y+1&&top>g){g=top;bounce=b.i==7;if(b.k=='train'){p.x+=b.vx*dt;p.z+=b.vz*dt}}
 else if(top>p.y+1&&b.y<p.y+p.h){if(b.k!='train'){p.x=ox;p.z=oz}}else if(p.y+p.h<=b.y&&p.y+p.h+p.vy*dt>b.y)p.vy=0}
 if(restore&&p.y-g>4)p.fall=25
 if(lesson?.n==1){let l=dist(p,{x:ox,z:oz});if(l>.0001&&(q.f||q.r)){if(q.sprint){lesson.sprint+=l;if(lesson.sprint>1)complete(1,3)}else{lesson.walk+=l;if(lesson.walk>1)complete(1,1)}}}
 if(q.jump&&p.st<=0&&(p.y<=g+.05||ladder||p.y<S.water)){if(lesson)complete(1,2);p.vy=ladder||p.y<S.water?4:7.5;if(!predict)cue(230,.27,970)}
 p.vy-=dt*(S.low?4:18);p.y+=p.vy*dt
+if(ladder&&q.jump&&p.y>=ladderTop){p.y=ladderTop;p.vy=0}
 if(p.y<=g){if(p.fall&&p.vy<-3){if(!predict)hurt(p,p.fall);p.fall=0}p.y=g;p.vy=bounce&&p.vy<-4?9:max(0,p.vy)}
 }
 // Predict only the visiting player's pose. The host still owns all game state.
@@ -844,6 +875,7 @@ for(let [u,v] of [[0,0],[1,0],[0,1],[0,1],[1,0],[1,1]])arr.push(x+u,u?v?d:b:v?c:
 if(terrain){gl.deleteBuffer(terrain.buf);gl.deleteBuffer(terrain.instances);gl.deleteVertexArray(terrain.vao)}terrain=mesh(arr)}
 draw(terrain,0,0,0,1,1,1,'88d849');flush(terrain)}
 function model(o,t,home){
+if(!home&&o.k=="p"&&o.id==me&&pitch>1.17&&!watch)return
 let {x,y,z,k,i,h,r,ang:a}=o
 let m=ball
 function part(u,v,w,l,H,d,c,b=0,g=m){draw(g,x+u*cos(a)+w*sin(a),y+v,z+w*cos(a)-u*sin(a),l,H,d,c,a,b)}
@@ -983,7 +1015,7 @@ function paintShot(e,t){
  if(e.thrown)return
  if(w==34){draw(box,x,y+.8,z,1,.72,1.55,'e93548',a);let m=at(e,1.55);draw(ball,m.x,y+1,m.z,.3,.3,.3,sin(t*20)>0?cream:gold);draw(box,x,y+1.6,z,.24,.55,.24,ink);dot(1,.2,2+t%1,.52,'a7a5a9');return}
  if(w==35){for(let j=-5;j<=5;j++)draw(ball,x+cos(a)*j,y+.75,z-sin(a)*j,1,1.2+.4*sin(j+t*8),1,'fff4b1');return}
- if(w==42||w==49){let m=at(e,reach[w]/2);for(let j=0;j<6;j++)draw(box,m.x,y+1+r*(j-2.5)/4,m.z,r*(1-abs(j-2.5)*.11),r/7,reach[w]/2,palette[j],a);return}
+ if(w==42||w==49){let m=at(e,reach[w]*cos(e.angle)/2);for(let j=0;j<6;j++){let h=r*(j-2.5)/4;draw(box,m.x+h*sin(a)*sin(e.angle),e.originY-reach[w]*sin(e.angle)/2+h*cos(e.angle),m.z+h*cos(a)*sin(e.angle),reach[w]/2,r/7,r*(1-abs(j-2.5)*.11),palette[j],a-PI/2,-e.angle)};return}
  if(w==55){draw(box,x+sin(t*38)*.7,y+2,z,.86,.54,.56,'ff89c4');draw(box,x+sin(t*38)*.7,y+2.25,z,.87,.28,.57,'5478ee');return}
  if(e.shot){
  if(w==41||w==47){model({...e,k:'moai'},t);return}
@@ -1103,11 +1135,11 @@ for(let j=0;j<28;j++){let x=sin(j*3.4)*54,z=cos(j*3.4)*54;for(let u=-1;u<=1;u++)
 for(let j=0;j<330;j++){let x=sin(j*52)*44,z=cos(j*27)*44;if(hypot(x,z)<48)draw(small,x,floor(x,z)+.04,z,.13,.115,.13,j%4?'63b73f':'fff890')}
 for(let o of S.o)model(o,t,false);for(let e of S.shots)paintShot(e,t);for(let o of S.p)model(!home&&localPose&&o.id===me?localPose:o,t,home)
 for(let d of S.d){let {i,x,z,ang:a}=d
-if(i==0)for(let j=0;j<23;j++)draw(small,x+sin(t*7+j)*j*.12,j*.64,z+cos(t*7+j)*j*.12,1+j*.21,.65,1+j*.21,j%2?'666b87':'98a8bf')
+if(i==0)for(let j=0;j<=skyEntry;j++){let v=min(j,15),a=t*7+j*.6;draw(small,x+sin(a)*v*.17,j,z+cos(a)*v*.17,1+v*.32,1.3,1+v*.32,j%2?'666b87':'98a8bf')}
 if(i==1)draw(ghostMesh,sin(a)*d.front,3,cos(a)*d.front,60,5,1.5,'51deff',a,0,.77)
 if(i==4)for(let j=0;j<230;j++)draw(small,p.x+sin(j*123+t)*12,12-((t*4+j*.79)%12),p.z+cos(j*38)*12,.05,.06,.05,cream)
 if(i==10)draw(small,x,floor(x,z),z,2,1.65,2,'a8673b')
-if(i==5){model({...d,k:'saucer',y:17,r:3},t);if(d.age%7<4)draw(ball,x,8,z,3,9,3,'88ffcf',0,0,.25)}
+if(i==5){model({...d,k:'saucer',y:d.alt||skyEntry,r:3},t);if(d.age%7<4)draw(ball,x,(d.alt||skyEntry)/2,z,3,(d.alt||skyEntry)/2,3,'88ffcf',0,0,.25)}
 if(i==6){draw(ball,x,3,z,3,3,3,'160922');draw(ball,x,3,z,6,.22,6,'d352ef',t,.35)}
 }
 for(let beam of S.lasers)draw(box,beam.x,beam.y,beam.z,.065,.065,.5,'ff3157',beam.ang)
@@ -1155,7 +1187,7 @@ function room(create){panel('<h2>'+(create?'CREATEY CREWY':'JOINI A SOUPI')+'</h
 const relayURL='https://burgerblox-onlinea.birger-kling.chatgpt.site/room'
 const int=Number.isInteger
 function valid(q){
- return q&&Number.isFinite(q.pitch)&&q.pitch>=-.4&&q.pitch<=1.2&&['mark','f','r','yaw','aim','lift'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<=10000)&&Math.abs(q.r)<=2&&Math.abs(q.f)<=2&&q.mark>=2&&q.mark<=100&&q.aim>=1.5&&q.aim<=8&&q.lift>=0&&q.lift<=6&&int(q.sel)&&q.sel>=0&&q.sel<57&&['jump','fire','sprint','snap'].every(k=>typeof q[k]=='boolean')&&Array.isArray(q.rot)&&q.rot.length===3&&q.rot.every(n=>int(n)&&n>=0&&n<=3)&&Array.isArray(q.actions)&&q.actions.length<=6&&q.actions.every(k=>['hop','hit','place','f','e','x'].includes(k))
+ return q&&Number.isFinite(q.pitch)&&q.pitch>=-.4&&q.pitch<=PI/2&&['mark','f','r','yaw','aim','lift'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<=10000)&&Math.abs(q.r)<=2&&Math.abs(q.f)<=2&&q.mark>=2&&q.mark<=100&&q.aim>=1.5&&q.aim<=8&&q.lift>=0&&q.lift<=6&&int(q.sel)&&q.sel>=0&&q.sel<57&&['jump','fire','sprint','snap'].every(k=>typeof q[k]=='boolean')&&Array.isArray(q.rot)&&q.rot.length===3&&q.rot.every(n=>int(n)&&n>=0&&n<=3)&&Array.isArray(q.actions)&&q.actions.length<=6&&q.actions.every(k=>['hop','hit','place','f','e','x'].includes(k))
 }
 function send(d){
  if(!ws)return
@@ -1290,7 +1322,7 @@ function reachBy(d){
  let p=player(),b=preview(p,input())
  aim=clamp(dist(p,b)+d,1.5,8)
  let a=at(p,aim,yaw)
- pitch=clamp(M.atan2(p.y+2.25-max(floor(a.x,a.z)+b.h/2,b.y+b.h/2),aim),-.4,1.2)
+ pitch=clamp(M.atan2(p.y+2.25-max(floor(a.x,a.z)+b.h/2,b.y+b.h/2),aim),-.4,PI/2)
 }
 function turn(i){if(!allowed(3))return;rot[i]=(rot[i]+1)%4;if(lesson)complete(3,0)}
 function controls(){
@@ -1345,14 +1377,14 @@ onmousemove=e=>{
  if(!look.moved&&hypot(dx,dy)<3)return
  look={x:e.clientX,y:e.clientY,moved:true}
  yaw+=dx*(.002+opt[6]*.00011)
- pitch=clamp(pitch+dy*.005,-.4,1.2)
+ pitch=clamp(pitch+dy*.005,-.4,PI/2)
 }
 onmouseup=e=>{
  if(e.button==0)held=false
  if(e.button==2){if(look&&!look.moved&&build&&mode=='play')key('b');look=null}
 }
 function move(e){if(stick==e.pointerId){let b=$('joy').getBoundingClientRect(),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,l=max(34,hypot(x,y));jo=[x/l,y/l];$('joy').firstChild.style.transform='translate('+jo[0]*30+'px,'+jo[1]*30+'px)'}
-if(drag?.[0]==e.pointerId){yaw+=(e.clientX-drag[1])*(.002+opt[6]*.00011);pitch=clamp(pitch+(e.clientY-drag[2])*.005,-.4,1.2);drag=[e.pointerId,e.clientX,e.clientY]}}
+if(drag?.[0]==e.pointerId){yaw+=(e.clientX-drag[1])*(.002+opt[6]*.00011);pitch=clamp(pitch+(e.clientY-drag[2])*.005,-.4,PI/2);drag=[e.pointerId,e.clientX,e.clientY]}}
 onpointermove=move
 onpointerup=onpointercancel=e=>{if(e.pointerId==stick){stick=null;jo=[0,0];$('joy').firstChild.style.transform=''}else if(drag?.[0]==e.pointerId){drag=null;held=false}else if(e.pointerType=='touch'){if(e.target.dataset.hold=="jump")keys[" "]=false;else if(e.target.dataset.hold=="fire")held=false}}
 let outbox=[],last=0,acc=0,net=0,ui=0
