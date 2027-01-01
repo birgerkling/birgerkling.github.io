@@ -234,20 +234,25 @@ if((i==0&&l<12||i==5&&l<5&&t%7<4&&!roof(b))&&!anch&&!(b.immune>S.t)){if(b.root||
  b.vy=high?-15*power:-3;b.group=b.id
 }}}
 }}
+// Distance from an enemy's body to the nearest surface of a part.
+function partGap(b,o){
+ const horizontal=hypot(max(0,abs(o.x-b.x)-o.X),max(0,abs(o.z-b.z)-o.Z))
+ return hypot(max(0,horizontal-b.r),max(0,o.y-b.y-b.h,b.y-o.y-o.h))
+}
 function enemy(b,dt){
 let a=nearest(b,alive());if(!a||b.st>0)return
-let i=b.i;if(i==9){let noise=nearest(b,S.o.filter(o=>o.k=='part'&&o.on&&[31,54].includes(o.i)));if(noise&&dist(noise,b)<25)a=noise}
+let i=b.i;if(i==9){let closest=25;for(let o of S.o)if(o.k=='part'&&o.hp>0&&o.on&&[31,54].includes(o.i)){let gap=partGap(b,o);if(gap<closest){closest=gap;a=o}}}
 if([12,13,16,22,23].includes(i)){let e=nearest(b,S.o.filter(o=>o.k=='enemy'&&o.i!=i&&o.hp>0&&(i!=16||o.i==9)));if(e&&dist(e,b)<dist(a,b))a=e}
 if(i==10&&b.loot){a=S.d.find(d=>d.id==b.owner)||a;if(dist(a,b)<2)b.loot=false}
 let l=dist(b,a),ang=b.ang=M.atan2(a.x-b.x,a.z-b.z)+(i==13&&l>5?(b.id%3-1)*.52:0),s=b.s*(i==16&&S.t%6<1?5:1)
 if(l>b.r+.45){b.x+=sin(ang)*dt*s;b.z+=cos(ang)*dt*s}
 if(i==18)b.y=max(b.y,S.water)
-let wall=S.o.find(o=>o.k=='part'&&!o.open&&o.i<20&&abs(o.x-b.x)<o.X+b.r&&abs(o.z-b.z)<o.Z+b.r&&o.y+o.h>b.y+.1&&o.y<b.y+b.h)
+let wall=S.o.find(o=>o.k=='part'&&o.hp>0&&!o.open&&o.i<20&&o.y+o.h>b.y+.1&&o.y<b.y+b.h&&partGap(b,o)<.001)
 if(wall){if([10,18].includes(i))b.vy=5;else{b.x-=sin(ang)*dt*s;b.z-=cos(ang)*dt*s;a=wall}}
 if(i==17&&b.y<=floor(b.x,b.z)+.05&&S.t%6<dt){b.vy=13;b.crush=true}
-if(b.cd<=0){let food=[10,18,17].includes(i)&&S.o.find(o=>o.k=='part'&&o.mass<=15&&dist(b,o)<b.r+1)
+if(b.cd<=0){let food=[10,18,17].includes(i)&&S.o.find(o=>o.k=='part'&&o.hp>0&&!o.open&&o.mass<=15&&dist(b,o)<b.r+1&&partGap(b,o)<=.25)
 if(food){food.hp=0;b.loot=i==10;b.cd=2;cue(650)}
-else if(!b.practice&&(a===wall||l<b.r+1||b.range&&l<15)&&abs(b.y-a.y)<(b.range?10:2.3)&&a.hp>0){b.cd=b.range?2.8:1.45;if(b.range)S.lasers.push({x:b.x,y:b.y+1,z:b.z,source:b.id,target:a.id,n:b.n,ang:b.ang,life:1.35});else hurt(a,b.n);if(i==16)a.peel=true;if(i==18||i==17)cue(810,.38,230)}
+else if(!b.practice&&a.hp>0&&(a.k=='part'?(!a.open&&partGap(b,a)<=(b.range?15:.35)):(l<b.r+1||b.range&&l<15)&&abs(b.y-a.y)<(b.range?10:2.3))){b.cd=b.range?2.8:1.45;if(b.range)S.lasers.push({x:b.x,y:b.y+1,z:b.z,source:b.id,target:a.id,n:b.n,ang:b.ang,life:1.35});else hurt(a,b.n);if(i==16)a.peel=true;if(i==18||i==17)cue(810,.38,230)}
 }}
 function beam(p,b,color){let a=fx({x:(p.x+b.x)/2,y:p.y+1,z:(p.z+b.z)/2},color,dist(p,b),.16,'beam');a.ang=M.atan2(b.x-p.x,b.z-p.z)}
 const cds=[.5,.45,.9,.65,1.5,.4,.6,.7,.85,.5,.8,.25,1.2,1.8,0,1.5,1.8,.9,.12,.65,2,.08,3.5,1.5,3,2,1.8,1.4,2.5,2.5,1.6,4,5,5,4,4.5,5,10,5,6,5,4,3.5,2.8,8,7,20,10,5,5,15,14,10,10,15,6]
