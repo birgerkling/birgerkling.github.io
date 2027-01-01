@@ -1256,7 +1256,7 @@ function connect(create){
  lastLobby=JSON.stringify(m.lobby)
  if(m.lobby){playMusic();lobby=m.lobby;me=m.id;host=!me;online=true;panel('<h2>LOBBY BLOBBY</h2>'+lobby.code+btn('COPY','copyCode(this)')+'<p>'+[0,1,2,3].map(i=>i in lobby.ready?'Potato '+(i+1)+(i==me?' (you)':'')+(lobby.ready[i]?' ✅':' …'):'Empty slot').join('<br>')+'</p>'+(host?btn('Friendly Fire '+(lobby.ff?'ON':'OFF'),'send({ff:true})'):'Friendly Fire '+(lobby.ff?'ON':'OFF'))+wide('READYITOS','send({ready:true})')+(host&&Object.keys(lobby.ready).length>=2&&Object.values(lobby.ready).every(Boolean)?wide('LET’S GET MASHED!','send({start:true})'):'')+wide('BACKY BACKY','home()'))}
  }
- if(m.start&&!live&&(host||m.packet)){live=true;init(m.start);start()}
+ if(m.start&&!live&&(host||m.packet)){live=true;init(m.start);$('song').currentTime=0;start()}
  if(live&&host){
  for(let p of S.p)if(p.id&&!(p.id in m.lobby.ready))p.hp=0
  for(let g of m.guests){
