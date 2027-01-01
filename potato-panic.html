@@ -1061,22 +1061,120 @@ function record(){if(lesson||saved||$('hud').hidden||!player())return;let j=+onl
 function leave(){record();home()}
 function solo(){init([0]);start()}
 function start(){watch=0;build=false;rot=[0,0,0];lift=yaw=0;pitch=.32;actions=[];saved=false;prev='';waiting=false;playMusic();$('hud').hidden=false;sel=player().inv.findIndex(Boolean);resume();controls()}
-function netMenu(){panel('<h2>ONLINEA</h2><p>Play together on the same Wi-Fi.</p><p>BurgerBlox hosts the game. A computer on your network must run the multiplayer server.</p><a style="display:block;padding:12px;background:#ffcd38;color:#312042;border-radius:20px" href="./potato-onlinea.zip" download>DOWNLOAD LAN KIT</a><p>Unzip on a computer with Python. Follow START.txt, then open the computer’s local game address on both devices.</p>'+backBtn())}
+function netMenu(){if(ws){ws.close();ws=null}panel('<h2>ONLINEA</h2><p>2–4 potatoes • Share your code with friends only.<br>Keep the host’s screen open.</p>'+(location.protocol=='file:'?'<p>Open the game through the included server for online play.</p>':wide('CREATEY CREWY','room(1)')+wide('JOINI A SOUPI','room(0)'))+backBtn())}
 function dice(){$('code').value=pick(['POTATOBURP','ANGRYDUCK','BANANABONK','SOUPITOS','MOAIPANIC','DISCOPOTATO','BONKASAURUS','QUACKATTACK','BONGOPOTATO'])}
 function room(create){panel('<h2>'+(create?'CREATEY CREWY':'JOINI A SOUPI')+'</h2><input placeholder="Lobby code" id=code maxlength=15 oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,\'\')">'+(create?btn('🎲','dice()'):'')+wide(create?'CREATE':'JOIN','connect('+create+')')+'<div id=err></div>'+wide('BACKY BACKY','netMenu()'));if(create)dice()}
-function send(data){if(ws?.readyState==1&&ws.bufferedAmount<400000)ws.send(JSON.stringify(data))}
-function connect(create){let code=$('code').value;if(!code)return;if(ws){ws.onclose=null;ws.close()}
-ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws');ws.onopen=()=>send({create,code})
-ws.onclose=()=>{record();home('Connection closed')}
-ws.onmessage=e=>{let m=JSON.parse(e.data)
-if(m.error){if($('err'))$('err').textContent=m.error;ws.onclose=null;ws.close();return}
-if(m.lobby){playMusic();lobby=m.lobby;me=m.id;host=!me;online=true;panel('<h2>LOBBY BLOBBY</h2>'+lobby.code+btn('COPY','copyCode(this)')+'<p>'+[0,1,2,3].map(i=>i in lobby.ready?'Potato '+(i+1)+(i==me?' (you)':'')+(lobby.ready[i]?' ✅':' …'):'Empty slot').join('<br>')+'</p>'+(host?btn('Friendly Fire '+(lobby.ff?'ON':'OFF'),'send({ff:true})'):'Friendly Fire '+(lobby.ff?'ON':'OFF'))+wide('READYITOS','send({ready:true})')+(host&&Object.keys(lobby.ready).length>=2&&Object.values(lobby.ready).every(Boolean)?wide('LET’S GET MASHED!','send({start:true})'):'')+wide('BACKY BACKY','home()'))}
-if(m.start){init(m.start);start()}
-if(m.state&&!host){if(/[<>&]/.test(e.data)||!Array.isArray(m.state.p)||m.state.p.length>4||!m.state.p.some(p=>p.id==me)||!Array.isArray(m.state.o)||!Array.isArray(m.state.d))return;S=m.state;events=m.events||[]}
-if(m.q&&host){let q=m.q;q.actions=(inputs[m.id]?.actions||[]).concat(q.actions).slice(-6);inputs[m.id]=q}
-if(m.pick&&host)choose(S.p.find(p=>p.id==m.id),m.pick)
-if(m.gone&&host){let p=S.p.find(p=>p.id==m.gone);if(p)p.hp=0}
-}}
+const relayURL='https://burgerblox-onlinea.birger-kling.chatgpt.site/room'
+const int=Number.isInteger
+function valid(q){
+ return q&&['mark','f','r','yaw','aim','lift'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<=10000)&&Math.abs(q.r)<=2&&Math.abs(q.f)<=2&&q.mark>=2&&q.mark<=100&&q.aim>=1.5&&q.aim<=8&&q.lift>=0&&q.lift<=6&&int(q.sel)&&q.sel>=0&&q.sel<57&&['jump','fire','sprint','snap'].every(k=>typeof q[k]=='boolean')&&Array.isArray(q.rot)&&q.rot.length===3&&q.rot.every(n=>int(n)&&n>=0&&n<=3)&&Array.isArray(q.actions)&&q.actions.length<=6&&q.actions.every(k=>['hop','hit','place','f','e','x'].includes(k))
+}
+function send(d){
+ if(!ws)return
+ if(d.ready)ws.next.ready=!lobby.ready[me]
+ if(d.ff)ws.next.ff=!lobby.ff
+ if(d.start)ws.next.start=true
+ if(d.pick)ws.pick=d.pick
+ if(d.state)ws.sounds=ws.sounds.concat(d.events).slice(-30)
+ if(d.q){ws.q=d.q;for(let a of d.q.actions)if(ws.todo.length<24)ws.todo.push(a)}
+ if(d.q||d.state)ws.direct()
+}
+function connect(create){
+ let code=$('code').value
+ if(!/^[A-Z]{1,15}$/.test(code)){$('err').textContent='Use 1–15 letters.';return}
+ if(ws)return
+ $('err').textContent='Connecting…'
+ let key=crypto.randomUUID(),timer,ctrl,live=false,lastLobby='',lastGood=Date.now(),seq=0,batch=null,seen={},lastState=-1
+ let request=(data,opts)=>fetch(relayURL,{method:'POST',credentials:'omit',body:JSON.stringify({code,key,...data}),...opts}).then(r=>r.json())
+ let w=ws={next:create?{create:true}:{join:true},sounds:[],todo:[],close(){for(let pc of Object.values(peers))pc.close();clearTimeout(timer);ctrl?.abort();request({leave:true},{keepalive:true}).catch(()=>{})}}
+ let peers={},signals={},pipes={},arrived={},rx={},serial=0
+ function packet(){
+ if(host){S.onlineAck=seen;let data={seq:++seq,state:S,events:w.sounds};w.sounds=[];return data}
+ if(!w.q)return null
+ if(!batch&&w.todo.length)batch={seq:++seq,actions:w.todo.splice(0,6)}
+ return {frame:++serial,seq:batch?.seq||seq,q:{...w.q,actions:batch?.actions||[]},pick:w.pick}
+ }
+ function receive(g,id){
+ if(ws!==w||!g)return
+ if(host){
+ let q=g.q,old=inputs[id]
+ if(!valid(q)||!Number.isSafeInteger(g.seq)||!Number.isSafeInteger(g.frame)||g.frame<=(rx[id]||0))return
+ rx[id]=g.frame
+ q.actions=(old?.actions||[]).concat(g.seq>(seen[id]||0)?q.actions:[]).slice(-6)
+ seen[id]=g.seq;inputs[id]=q
+ if(Number.isInteger(g.pick))choose(S.p.find(p=>p.id==id),g.pick)
+ }else if(g.seq>lastState){
+ let a=g.state
+ if(!a.p.some(p=>p.id===me)||!Array.isArray(a.o)||!Array.isArray(a.d)||!a.p.every(p=>Number.isInteger(p.id)&&Array.isArray(p.inv)&&Array.isArray(p.stats))||!Array.isArray(g.events))return
+ let first=lastState<0
+ lastState=g.seq;S=a;events=g.events
+ if(first)sel=player().inv.findIndex(Boolean)
+ if(batch&&a.onlineAck?.[me]>=batch.seq)batch=null
+ if(!player()?.choices)w.pick=null
+ }}
+ function bind(id,ch){
+ pipes[id]=ch
+ ch.onmessage=e=>{if(typeof e.data!='string'||e.data.length>(host?5000:950000)||/[<>&]/.test(e.data))return
+ try{receive(JSON.parse(e.data),id);arrived[id]=Date.now()}catch{}}
+ }
+ async function link(id,sdp){
+ if(!window.RTCPeerConnection)return
+ let pc=peers[id]
+ if(pc){if(!host&&sdp&&!pc.remoteDescription&&pc.signalingState=='have-local-offer')await pc.setRemoteDescription({type:'answer',sdp});return}
+ if(host&&!sdp)return
+ pc=peers[id]=new RTCPeerConnection({iceServers:[]})
+ if(host){pc.ondatachannel=e=>bind(id,e.channel);await pc.setRemoteDescription({type:'offer',sdp})}
+ else bind(id,pc.createDataChannel('potato',{ordered:false,maxRetransmits:0}))
+ pc.onicecandidate=e=>{if(!e.candidate)signals[id]=pc.localDescription.sdp}
+ await pc.setLocalDescription(host?await pc.createAnswer():await pc.createOffer())
+ if(pc.iceGatheringState==='complete')signals[id]=pc.localDescription.sdp
+ }
+ w.direct=()=>{
+ if(!live||!Object.values(pipes).some(ch=>ch.readyState=='open'))return
+ let obj=packet();if(!obj)return
+ let text=JSON.stringify(obj)
+ for(let ch of Object.values(pipes))if(ch.readyState=='open'&&ch.bufferedAmount<160000)try{ch.send(text)}catch{}
+ }
+ async function tick(){
+ if(ws!==w)return
+ let now=performance.now(),payload=w.next;w.next={}
+ if(live){
+ let part=packet()
+ if(part){if(host)part.signals=signals;else{part.q.signal=signals[0];part.q.frame=part.frame}
+ payload.packet=part}
+ }
+ ctrl=new AbortController()
+ let timeout=setTimeout(()=>ctrl.abort(),11000)
+ try{
+ let m=await request(payload,{signal:ctrl.signal})
+ if(ws!==w)return
+ if(m.retry)throw Error()
+ if(m.error){ws=null;if(lobby){record();home('Lobby closed.')}else if($('err'))$('err').textContent=m.error;return}
+ lastGood=Date.now()
+ if(!live&&JSON.stringify(m.lobby)!=lastLobby){
+ lastLobby=JSON.stringify(m.lobby)
+ if(m.lobby){playMusic();lobby=m.lobby;me=m.id;host=!me;online=true;panel('<h2>LOBBY BLOBBY</h2>'+lobby.code+btn('COPY','copyCode(this)')+'<p>'+[0,1,2,3].map(i=>i in lobby.ready?'Potato '+(i+1)+(i==me?' (you)':'')+(lobby.ready[i]?' ✅':' …'):'Empty slot').join('<br>')+'</p>'+(host?btn('Friendly Fire '+(lobby.ff?'ON':'OFF'),'send({ff:true})'):'Friendly Fire '+(lobby.ff?'ON':'OFF'))+wide('READYITOS','send({ready:true})')+(host&&Object.keys(lobby.ready).length>=2&&Object.values(lobby.ready).every(Boolean)?wide('LET’S GET MASHED!','send({start:true})'):'')+wide('BACKY BACKY','home()'))}
+ }
+ if(m.start&&!live&&(host||m.packet)){live=true;init(m.start);start()}
+ if(live&&host){
+ for(let p of S.p)if(p.id&&!(p.id in m.lobby.ready))p.hp=0
+ for(let g of m.guests){
+ link(g.id,g.q.signal).catch(()=>{})
+ g.frame=g.q.frame;receive(g,g.id)
+ }}
+ if(live&&!host&&m.packet){link(0,m.packet.signals?.[me]).catch(()=>{});receive(m.packet,0)}
+ w.fast=live&&(host?S.p.filter(p=>p.id&&p.hp).every(p=>Date.now()-arrived[p.id]<1200):Date.now()-arrived[0]<1200)
+ }catch{
+ if(ws!==w)return
+ delete payload.packet;w.next={...payload,...w.next}
+ if(Date.now()-lastGood>21000){record();home('Connection lost. Please try again.');return}
+ if($('err'))$('err').textContent='Reconnecting…'
+ }finally{clearTimeout(timeout)}
+ if(ws===w)timer=setTimeout(tick,Math.max(20,(w.fast?1800:live?100:540)-(performance.now()-now)))
+ }
+ tick()
+}
+addEventListener('pagehide',()=>ws?.close())
 async function copyCode(el){try{await navigator.clipboard.writeText(lobby.code);el.textContent='COPIED'}catch{prompt('Copy code',lobby.code)}}
 function selectWeapon(w){if(host)choose(player(),w);else send({pick:w});waiting=true}
 function input(){return{mark:clamp(2.25/M.tan(max(.023,pitch)),2,100),f:+!!keys.w-!!keys.s-jo[1],r:+!!keys.d-!!keys.a+jo[0],yaw,sprint:!!keys.shift||run,jump:!!keys[' '],fire:held&&!build,sel,rot,snap,aim,lift,actions:[]}}
