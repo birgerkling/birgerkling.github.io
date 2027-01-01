@@ -574,12 +574,8 @@ if(k=='banana'){if(a.k=='part'){a.vx+=30;a.vz-=24}else{hurt(a,20);push(a,b,17,4)
 if(a.k==k){[a.vx,b.vx]=[b.vx,a.vx];[a.vz,b.vz]=[b.vz,a.vz];if(k=='train'){a.hp=b.hp=0;blast(a,4,60)}}
 else if(b.cd<=0&&(k!='yam'||abs(b.vy)>3||hypot(b.vx,b.vz)>2)){hurt(a,a.k=='part'?250:k=='train'?60:k=='moai'?50:b.size*15);push(a,b,16,6);if(k=='moai')a.st=2;b.cd=.7}
 }}
-function walk(p,q,dt,snow,restore){
-p.ang=q.yaw;p.flash=(p.flash||0)-dt;p.st-=dt;p.cd=max(-.01666,p.cd-dt)
-p.spin=p.w==21&&q.fire?(p.spin||0)+dt:0
-if(p.st<=0){for(let k of q.actions)action(p,q,k);if(q.fire&&allowed(10)){let extra=p.cd;attack(p);if(p.cd>0&&extra<0&&[18,21].includes(p.w))p.cd+=extra}}q.actions=[]
-let seat=S.o.find(a=>a.id==p.seat&&a.hp>0),ox=p.x,oz=p.z
-if(locked(p,dt)){}else if(seat){p.x=seat.x;p.z=seat.z;p.y=seat.y+1;p.vy=0}else{
+function movePotato(p,q,dt,snow,restore,predict){
+let ox=p.x,oz=p.z
 p.seat=0;let s=p.st>0?0:(q.sprint?7:4)/max(1,hypot(q.f,q.r)),a=p.ang
 let l=snow?dt*2:1;p.mx=(p.mx||0)*(1-l)+s*(sin(a)*q.f+cos(a)*q.r)*l;p.mz=(p.mz||0)*(1-l)+s*(cos(a)*q.f-sin(a)*q.r)*l
 p.x+=dt*(p.mx+p.vx+(snow?2:0));p.z+=dt*(p.mz+p.vz)
@@ -592,9 +588,45 @@ let top=b.y+b.h;if(top<=p.y+1&&top>g){g=top;bounce=b.i==7;if(b.k=='train'){p.x+=
 else if(top>p.y+1&&b.y<p.y+p.h){if(b.k!='train'){p.x=ox;p.z=oz}}else if(p.y+p.h<=b.y&&p.y+p.h+p.vy*dt>b.y)p.vy=0}
 if(restore&&p.y-g>4)p.fall=25
 if(lesson?.n==1){let l=dist(p,{x:ox,z:oz});if(l>.0001&&(q.f||q.r)){if(q.sprint){lesson.sprint+=l;if(lesson.sprint>1)complete(1,3)}else{lesson.walk+=l;if(lesson.walk>1)complete(1,1)}}}
-if(q.jump&&p.st<=0&&(p.y<=g+.05||ladder||p.y<S.water)){if(lesson)complete(1,2);p.vy=ladder||p.y<S.water?4:7.5;cue(230,.27,970)}
+if(q.jump&&p.st<=0&&(p.y<=g+.05||ladder||p.y<S.water)){if(lesson)complete(1,2);p.vy=ladder||p.y<S.water?4:7.5;if(!predict)cue(230,.27,970)}
 p.vy-=dt*(S.low?4:18);p.y+=p.vy*dt
-if(p.y<=g){if(p.fall&&p.vy<-3){hurt(p,p.fall);p.fall=0}p.y=g;p.vy=bounce&&p.vy<-4?9:max(0,p.vy)}
+if(p.y<=g){if(p.fall&&p.vy<-3){if(!predict)hurt(p,p.fall);p.fall=0}p.y=g;p.vy=bounce&&p.vy<-4?9:max(0,p.vy)}
+}
+// Predict only the visiting player's pose. The host still owns all game state.
+let localPose=null,previousWorld=null,poseAge=0,poseLead=0
+function predictPose(q,dt){
+ let p=player()
+ if(!online||host||!p?.hp||watch||S.pause||mode!='play'||build||p.seat||p.st>0||p.carried||p.drop||p.ice>S.t||p.stop>S.t||p.soap>S.t){
+ localPose=previousWorld=null;poseAge=poseLead=0;return
+ }
+ let snow=S.d.some(d=>d.i===4)
+ function simulate(o,d){
+ o.ang=q.yaw
+ for(let left=d;left>1e-6;left-=1/60)movePotato(o,q,min(left,1/60),snow,false,true)
+ }
+ if(previousWorld!==S){
+ let before=localPose
+ poseLead=previousWorld?min(.2,poseAge*.65):0
+ previousWorld=S;poseAge=0
+ localPose={...p}
+ simulate(localPose,poseLead)
+ if(before&&hypot(dist(before,localPose),before.y-localPose.y)<1.6){
+ localPose.dx=before.x-localPose.x;localPose.dy=before.y-localPose.y;localPose.dz=before.z-localPose.z
+ }else localPose.dx=localPose.dy=localPose.dz=0
+ }
+ let o=localPose,blend=1-M.exp(-dt*17)
+ for(let k of ['x','y','z']){let d='d'+k;o[k]+=o[d]*(1-blend);o[d]*=1-blend}
+ o.ang=q.yaw
+ if(poseAge<.32||((q.f||q.r||q.jump)&&poseAge<2&&dist(o,p)<1.1&&abs(o.y-p.y)<1.6))simulate(o,min(.07,dt))
+ poseAge+=dt
+}
+function walk(p,q,dt,snow,restore){
+p.ang=q.yaw;p.flash=(p.flash||0)-dt;p.st-=dt;p.cd=max(-.01666,p.cd-dt)
+p.spin=p.w==21&&q.fire?(p.spin||0)+dt:0
+if(p.st<=0){for(let k of q.actions)action(p,q,k);if(q.fire&&allowed(10)){let extra=p.cd;attack(p);if(p.cd>0&&extra<0&&[18,21].includes(p.w))p.cd+=extra}}q.actions=[]
+let seat=S.o.find(a=>a.id==p.seat&&a.hp>0),ox=p.x,oz=p.z
+if(locked(p,dt)){}else if(seat){p.x=seat.x;p.z=seat.z;p.y=seat.y+1;p.vy=0}else{
+movePotato(p,q,dt,snow,restore,false)
 }
 if(p.y+1.5<S.water&&!(sealed(p)&&(near(p,5,49)||p.wave))){p.air=max(0,p.air-dt);if(!p.air)hurt(p,10*dt)}else p.air=5
 p.cold=clamp(p.cold+(snow&&!near(p,5,48)&&!near(p,4,24)&&!(sealed(p)&&near(p,4,4))?dt:-dt),0,5)
@@ -1062,14 +1094,14 @@ function cards(p){
 function render(t){
 let canvas=$('c'),scale=min(devicePixelRatio,[.65,1,1.45,2][opt[2]]),W=~~(innerWidth*scale),H=~~(innerHeight*scale)
 if(canvas.width!=W||canvas.height!=H){canvas.width=W;canvas.height=H;if(gl)gl.viewport(0,0,W,H)}
-let home=!$('hud').hidden?false:true,p=watch?alive()[0]||player():player()||S.p[0],snow=S.d.some(d=>d.i==4),a=home?0:yaw,b=home?.08:pitch,L=home?2.45:3+opt[7]*.066,shake=!build&&opt[5]&&(p.flash>0||S.d.some(d=>d.i==2&&d.age%4<.45))?rand(.16):0
+let home=!$('hud').hidden?false:true,p=watch?alive()[0]||player():!home&&localPose||player()||S.p[0],snow=S.d.some(d=>d.i==4),a=home?0:yaw,b=home?.08:pitch,L=home?2.45:3+opt[7]*.066,shake=!build&&opt[5]&&(p.flash>0||S.d.some(d=>d.i==2&&d.age%4<.45))?rand(.16):0
 if(gl){gl.clearColor(.44,.81,.98,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 gl.uniform3f(gl.getUniformLocation(prog,'eye'),p.x-L*sin(a)*cos(b)-(home?.62*W/H:0),p.y+(home?.84:2.25)+L*sin(b)+shake,p.z-L*cos(a)*cos(b))
 gl.uniform4f(gl.getUniformLocation(prog,'view'),sin(a),cos(a),sin(b),cos(b));gl.uniform3f(gl.getUniformLocation(prog,'fog'),H/W,snow?4:22,snow?22:96)
 land()}draw(box,0,-1.7,0,120,.7,120,'23b6e2');draw(ball,0,-3.3,0,51,2.96,51,'ffe481')
 for(let j=0;j<28;j++){let x=sin(j*3.4)*54,z=cos(j*3.4)*54;for(let u=-1;u<=1;u++)draw(small,x+u*3+sin(t*.08+j)*4,8+j%6,z,4,u?1.35:2.4,3,'ffffff')}
 for(let j=0;j<330;j++){let x=sin(j*52)*44,z=cos(j*27)*44;if(hypot(x,z)<48)draw(small,x,floor(x,z)+.04,z,.13,.115,.13,j%4?'63b73f':'fff890')}
-for(let o of S.o)model(o,t,false);for(let e of S.shots)paintShot(e,t);for(let o of S.p)model(o,t,home)
+for(let o of S.o)model(o,t,false);for(let e of S.shots)paintShot(e,t);for(let o of S.p)model(!home&&localPose&&o.id===me?localPose:o,t,home)
 for(let d of S.d){let {i,x,z,ang:a}=d
 if(i==0)for(let j=0;j<23;j++)draw(small,x+sin(t*7+j)*j*.12,j*.64,z+cos(t*7+j)*j*.12,1+j*.21,.65,1+j*.21,j%2?'666b87':'98a8bf')
 if(i==1)draw(ghostMesh,sin(a)*d.front,3,cos(a)*d.front,60,5,1.5,'51deff',a,0,.77)
@@ -1096,7 +1128,7 @@ flush(box);flush(potato);flush(small);flush(ball);flush(ghostMesh)}
 let lobby=null,ws,jo=[0,0],actions=[],lift=0,held=false,run=false,prev='',saved=false,waiting=false
 const btn=(s,f,c='')=>`<button class="${c}" onclick="${f}">${s}</button>`,wide=(s,f)=>btn(s,f,'wide'),backBtn=()=>wide('BACKY BACKY','back()')
 function panel(s){$('menu').className='';$('menu').innerHTML=s?'<section class=panel>'+s+'</section>':'';if(s){document.exitPointerLock?.();held=false;keys={};jo=[0,0]}}
-function home(msg=''){
+function home(msg=''){localPose=previousWorld=null;
 if(lesson){lesson=null;build=false;run=false;snap=true;aim=8;lift=0;$('hud').classList.remove('learn');$('guide').hidden=true;for(let id of ['bar','clock','status','chaos'])$(id).hidden=false}
 if(ws){ws.onclose=null;ws.close();ws=null}
 playMusic();$('hud').hidden=true;mode='home';lobby=null;online=false;host=true;watch=me=0;init([0]);$('menu').className='home';$('menu').innerHTML=`<section><h1>POTATO<br><span>PANIC!</span></h1><p>BUILD. SURVIVE. DON'T GET MASHED.</p>${btn('SOLO LOCO',"offer('solo')",'wide gold')+wide('RECORDITOS 🏆 '+time(max(scores[0][0],scores[1][0])),'records(2)')+btn('ONLINEA',"offer('online')",'wide mint')+wide('SETTINGS SCHMETTINGS','settings()')+wide('LEAVITOS','leavitos()')}${msg?'<p>'+msg+'</p>':''}</section>`}
@@ -1116,7 +1148,7 @@ function leavitos(confirmed=false){
 }
 function leave(){record();home()}
 function solo(){init([0]);start()}
-function start(){watch=0;build=false;rot=[0,0,0];lift=yaw=0;pitch=.32;actions=[];saved=false;prev='';waiting=false;playMusic();$('hud').hidden=false;sel=player().inv.findIndex(Boolean);resume();controls()}
+function start(){localPose=previousWorld=null;watch=0;build=false;rot=[0,0,0];lift=yaw=0;pitch=.32;actions=[];saved=false;prev='';waiting=false;playMusic();$('hud').hidden=false;sel=player().inv.findIndex(Boolean);resume();controls()}
 function netMenu(){if(ws){ws.close();ws=null}panel('<h2>ONLINEA</h2><p>2–4 potatoes • Share your code with friends only.<br>Keep the host’s screen open.</p>'+(location.protocol=='file:'?'<p>Open the game through the included server for online play.</p>':wide('CREATEY CREWY','room(1)')+wide('JOINI A SOUPI','room(0)'))+backBtn())}
 function dice(){$('code').value=pick(['POTATOBURP','ANGRYDUCK','BANANABONK','SOUPITOS','MOAIPANIC','DISCOPOTATO','BONKASAURUS','QUACKATTACK','BONGOPOTATO'])}
 function room(create){panel('<h2>'+(create?'CREATEY CREWY':'JOINI A SOUPI')+'</h2><input placeholder="Lobby code" id=code maxlength=15 oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,\'\')">'+(create?btn('🎲','dice()'):'')+wide(create?'CREATE':'JOIN','connect('+create+')')+'<div id=err></div>'+wide('BACKY BACKY','netMenu()'));if(create)dice()}
@@ -1134,6 +1166,7 @@ function send(d){
  if(d.state)ws.sounds=ws.sounds.concat(d.events).slice(-30)
  if(d.q){ws.q=d.q;for(let a of d.q.actions)if(ws.todo.length<24)ws.todo.push(a)}
  if(d.q||d.state)ws.direct()
+ if(d.pick||d.ready||d.ff||d.start||d.q?.actions.length)ws.wake()
 }
 function connect(create){
  let code=$('code').value
@@ -1143,6 +1176,12 @@ function connect(create){
  let key=crypto.randomUUID(),timer,ctrl,live=false,lastLobby='',lastGood=Date.now(),seq=0,batch=null,seen={},lastState=-1
  let request=(data,opts)=>fetch(relayURL,{method:'POST',credentials:'omit',body:JSON.stringify({code,key,...data}),...opts}).then(r=>r.json())
  let w=ws={next:create?{create:true}:{join:true},sounds:[],todo:[],close(){for(let pc of Object.values(peers))pc.close();clearTimeout(timer);ctrl?.abort();request({leave:true},{keepalive:true}).catch(()=>{})}}
+ let contact={},gaps={}
+ w.checkInput=()=>{
+ for(let k in contact){
+ let q=inputs[k]
+ if(q&&performance.now()-contact[k]>min(2500,max(550,(gaps[k]||0)*2.5))){q.f=q.r=0;q.fire=q.jump=false}
+ }}
  let peers={},signals={},pipes={},arrived={},rx={},serial=0
  function packet(){
  if(host){S.onlineAck=seen;let data={seq:++seq,state:S,events:w.sounds};w.sounds=[];return data}
@@ -1155,6 +1194,9 @@ function connect(create){
  if(host){
  let q=g.q,old=inputs[id]
  if(!valid(q)||!Number.isSafeInteger(g.seq)||!Number.isSafeInteger(g.frame)||g.frame<=(rx[id]||0))return
+ let at=performance.now()
+ if(contact[id])gaps[id]=at-contact[id]
+ contact[id]=at
  rx[id]=g.frame
  q.actions=(old?.actions||[]).concat(g.seq>(seen[id]||0)?q.actions:[]).slice(-6)
  seen[id]=g.seq;inputs[id]=q
@@ -1184,6 +1226,7 @@ function connect(create){
  pc.onicecandidate=e=>{if(!e.candidate)signals[id]=pc.localDescription.sdp}
  await pc.setLocalDescription(host?await pc.createAnswer():await pc.createOffer())
  if(pc.iceGatheringState==='complete')signals[id]=pc.localDescription.sdp
+ else setTimeout(()=>{if(ws===w&&pc.localDescription?.sdp.includes('a=candidate:'))signals[id]=pc.localDescription.sdp},900)
  }
  w.direct=()=>{
  if(!live||!Object.values(pipes).some(ch=>ch.readyState=='open'))return
@@ -1191,7 +1234,9 @@ function connect(create){
  let text=JSON.stringify(obj)
  for(let ch of Object.values(pipes))if(ch.readyState=='open'&&ch.bufferedAmount<160000)try{ch.send(text)}catch{}
  }
+ w.wake=()=>{if(timer){clearTimeout(timer);timer=setTimeout(tick,0)}}
  async function tick(){
+ timer=null
  if(ws!==w)return
  let now=performance.now(),payload=w.next;w.next={}
  if(live){
@@ -1205,7 +1250,7 @@ function connect(create){
  let m=await request(payload,{signal:ctrl.signal})
  if(ws!==w)return
  if(m.retry)throw Error()
- if(m.error){ws=null;if(lobby){record();home('Lobby closed.')}else if($('err'))$('err').textContent=m.error;return}
+ if(m.error){for(let pc of Object.values(peers))pc.close();ws=null;if(lobby){record();home('Lobby closed.')}else if($('err'))$('err').textContent=m.error;return}
  lastGood=Date.now()
  if(!live&&JSON.stringify(m.lobby)!=lastLobby){
  lastLobby=JSON.stringify(m.lobby)
@@ -1314,7 +1359,7 @@ let outbox=[],last=0,acc=0,net=0,ui=0
 function frame(now){requestAnimationFrame(frame);if(!$("hop").hidden)return;if(opt[3]&&now-last<1000/opt[3]-1)return
 let dt=min(.2,(now-last)/1000);last=now
 if(!$('hud').hidden&&(online||mode!='pause')){
-let q=input();net+=dt
+let q=input();net+=dt;predictPose(q,dt);if(online&&host)ws?.checkInput?.()
 if(mode!='play'){q.fire=q.jump=false;q.r=q.f=0;actions=[]}if(host){q.actions=actions;inputs[me]=q;acc+=dt;while(acc>=1/60){step(1/60);acc-=1/60}actions=q.actions}
 if(online&&host)outbox=outbox.concat(events).slice(-30);if(online&&net>.05){if(host){send({state:S,events:outbox});outbox=[]}else{q.actions=actions;send({q});actions=[]}net=0}
 for(let [f,d,e] of events)if(f==-1)weaponSound(d,e);else beep(f,d,e,'triangle');events=[]
