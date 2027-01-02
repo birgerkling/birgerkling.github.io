@@ -45,8 +45,115 @@
     }
     return {ok:response.ok,data};
   }
+  // Transactions since a common revision. If its anchor has expired, do not guess.
+  const emptyGold=()=>({version:1,balance:0,owned:Array.from({length:57},(_,i)=>[0,3,6].includes(i)),single:Array(57).fill(0),packs:Array(8).fill(0),receipts:[]})
+  const safe=n=>Number.isSafeInteger(n)&&n>=0
+  function guard(ok){if(!ok)throw Error('Unverified save history')}
+  function deltaLog(base,branch){
+    const ops=branch.ops||[],anchor=base.ops?.at(-1)?.[0]
+    let start=anchor?ops.findIndex(o=>o[0]===anchor)+1:0
+    guard(anchor?start>0:!branch.trimmed)
+    return ops.slice(start)
+  }
+  function applyOp(w,op){
+    const [id,type,i,n,cost]=op
+    guard(typeof id==='string'&&id.length<=110&&safe(n))
+    if(type==='earn'){
+      const old=w.receipts.find(r=>r[0]===i)?.[1]||0
+      guard(typeof i==='string'&&i.length<=64)
+      if(n>old){
+        w.balance+=n-old
+        w.receipts=[[i,n],...w.receipts.filter(r=>r[0]!==i)].slice(0,128)
+      }
+    }else{
+      guard(safe(i)&&safe(cost)&&cost>0&&(n===1||n===5))
+      if(type==='unlock'&&w.owned[i])return
+      guard(w.balance>=cost)
+      if(type==='unlock'){guard(i<57&&n===1);w.owned[i]=true}
+      else if(type==='pack'){guard(i<8&&n===1);w.packs[i]++}
+      else {guard(type==='extra'&&w.owned[i]);w.single[i]+=n}
+      w.balance-=cost
+    }
+    guard(safe(w.balance))
+  }
+  function mergeGold(old,left,right){
+    let base=old?JSON.parse(old):emptyGold(),local=JSON.parse(left),remote=JSON.parse(right)
+    const economic=w=>JSON.stringify([w.balance,w.owned,w.single,w.packs])
+    for(let w of [base,local,remote])guard(w.version===1&&safe(w.balance)&&w.owned.length===57&&w.single.length===57&&w.packs.length===8&&w.single.every(safe)&&w.packs.every(safe)&&w.owned.every(v=>typeof v==='boolean'))
+    let added=deltaLog(base,local),others=deltaLog(base,remote)
+    for(let [ops,branch] of [[added,local],[others,remote]]){
+      const copy=structuredClone(base)
+      for(let o of ops)applyOp(copy,o)
+      guard(economic(copy)===economic(branch))
+    }
+    let ids=new Set((remote.ops||[]).map(o=>o[0]))
+    for(let op of added)if(!ids.has(op[0])){
+      applyOp(remote,op);ids.add(op[0]);(remote.ops??=[]).push(op)
+    }
+    if(remote.ops?.length>256){remote.trimmed=true;remote.ops=remote.ops.slice(-256)}
+    const rightState=JSON.parse(right);remote.favorites=[]
+    for(let i=0;i<57;i++){
+      const has=w=>w.favorites?.includes(i)===true
+      if(has(local)!==has(base)?has(local):has(rightState))remote.favorites.push(i)
+    }
+
+    return JSON.stringify(remote)
+  }
+  function mergeStats(old,left,right){
+    const [opts,stats,meta={}]=JSON.parse(left),[cloud,total,history={}]=JSON.parse(right)
+    const [original,initial,before={}]=old?JSON.parse(old):[[70,100,1,60,1,1,50,60],[Array(10).fill(0),Array(10).fill(0)]]
+    let added=deltaLog(before,meta),others=deltaLog(before,history)
+    function add(rows,[id,j,values]){
+      guard(typeof id==='string'&&(j===0||j===1)&&values.length===10&&values.every(v=>Number.isFinite(v)&&v>=0))
+      rows[j]=rows[j].map((n,k)=>k?n+values[k]:Math.max(n,values[k]))
+    }
+    for(let [ops,branch] of [[added,stats],[others,total]]){
+      let copy=structuredClone(initial)
+      for(let op of ops)add(copy,op)
+      guard(JSON.stringify(copy)===JSON.stringify(branch))
+    }
+    for(let op of added)if(!history.ops?.some(o=>o[0]===op[0])){
+      add(total,op);(history.ops??=[]).push(op)
+    }
+    if(history.ops?.length>128){history.trimmed=true;history.ops=history.ops.slice(-128)}
+    for(let i=0;i<opts.length;i++)if(opts[i]!==original[i]){
+      guard(cloud[i]===original[i]||cloud[i]===opts[i]);cloud[i]=opts[i]
+    }
+    return JSON.stringify([cloud,total,history])
+  }
+  function mergePanic(key,old,left,right){
+    guard(left&&right)
+    if(key===panic[0])return mergeGold(old,left,right)
+    if(key==='panic1')return mergeStats(old,left,right)
+    if(key==='hopBest')return String(Math.max(+left,+right))
+    return '1'
+  }
+  const recoveryKey=()=> 'burgerblox:panic-recovery:'+session.name
+  function backupConflict(local,cloud){
+    let key=recoveryKey(),saved=read(key)||[]
+    const subset=obj=>Object.fromEntries(panic.filter(k=>obj[k]!=null).map(k=>[k,obj[k]]))
+    const pair={local:subset(local),cloud:subset(cloud)}
+    if(!saved.some(v=>JSON.stringify(v.pair)===JSON.stringify(pair)))write(key,[{date:Date.now(),pair},...saved])
+  }
+  function offerRecovery(){
+    if(!form||!session||!read(recoveryKey())?.length||document.getElementById('recover-panic'))return
+    const button=document.createElement('button')
+    button.id='recover-panic';button.type='button';button.textContent='Återställ POTATO PANIC'
+    button.onclick=()=>{
+      let saved=read(recoveryKey()),options=saved.map((v,i)=>(i+1)+' · '+new Date(v.date).toLocaleString()).join('\n')
+      const pick=saved[Number(prompt('Välj säkerhetskopia. Återställningen skapar en lokal gästkopia. Kontot påverkas inte.\n'+options))-1]
+      if(!pick||session?.token!==read(sessionKey)?.token)return
+      const copy=confirm('OK för enhetens version, Avbryt för molnversionen.')?pick.pair.local:pick.pair.cloud
+      if(!confirm('Återställ som gäst efter utloggning? Din tidigare gästkopia sparas.'))return
+      let guest=read(guestKey)||{}
+      backupConflict(guest,copy)
+      for(let k of panic)delete guest[k]
+      write(guestKey,{...guest,...copy});show('Kopian är klar. Logga ut för att öppna den som gäst.')
+    }
+    form.append(button)
+  }
   async function sync(pull=false){
-    if(sync.blocked||syncing||!session||read(sessionKey)?.token!==session.token)return false;
+    if(syncing){sync.again=true;return false}if(sync.blocked||!session||read(sessionKey)?.token!==session.token)return false;
     syncing=true;
     try{
       const run=async()=>{
@@ -55,7 +162,7 @@
         if(!baseline||baseline.token!==session.token)return false;
         let current=localSaves(),changes=diff(current,baseline.saves);
         if(Object.keys(changes).length){
-          for(let attempt=0;attempt<2;attempt++){
+          for(let attempt=0;attempt<4;attempt++){
             const {ok,data}=await request('/api/account','PATCH',{revision:baseline.revision,changes},session.token);
             if(read(sessionKey)?.token!==session.token)return false;
             if(ok){
@@ -90,19 +197,22 @@
               window.steelWarned=true;
             }
             if(conflicts.length&&conflicts.every(k=>panic.includes(k))){
-              if(!conflicts.every(k=>localStorage.getItem(k)===changes[k]))return false;
-              const useCloud=confirm(game?'Different Potato Panic saves. Load the account version? Cancel to review the local version.':'Olika POTATO PANIC-sparningar. Hämta kontots version? Avbryt för att välja om du vill använda den lokala versionen.');
-              if(read(sessionKey)?.token!==session.token)return false;
-              if(!useCloud&&!confirm(game?'Replace the account save with this device’s version? Cancel leaves both unchanged.':'Ersätt kontots sparning med den lokala versionen? Avbryt för att lämna båda oförändrade.')){sync.blocked=true;return false}
-              write('burgerblox:panic-conflict:'+session.name,Object.fromEntries(panic.map(k=>[k,useCloud?localStorage.getItem(k):data.saves[k]])));
-              if(useCloud){
-                for(const k of panic){
-                  delete changes[k];
-                  if(k in data.saves)localStorage.setItem(k,data.saves[k]);else localStorage.removeItem(k);
-                }
-                localStorage.removeItem('panic.gold.v1.backup');
+              if(Object.keys(diff(localSaves(),current)).length)return false
+              const combined={}
+              try{
+                for(let k of conflicts)combined[k]=mergePanic(k,baseline.saves[k],changes[k],data.saves[k])
+              }catch{
+                backupConflict(current,data.saves);offerRecovery()
+                const useCloud=confirm(game?'Save conflict or insufficient shared balance. Both copies are backed up. Load the account save? Cancel keeps both separate. Recovery is available in BurgerBlox.':'Sparningarna kan inte kombineras säkert. Båda har säkerhetskopierats. Hämta kontots version? Avbryt behåller dem separat. Du kan återställa via BurgerBlox.')
+                if(read(sessionKey)?.token!==session.token||!useCloud){sync.blocked=true;return false}
+                for(let k of conflicts)combined[k]=data.saves[k]??null
               }
-              conflicts.length=0;
+              for(const [k,v] of Object.entries(combined)){
+                if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+                if(k===panic[0])localStorage.removeItem(k+'.backup')
+                if(v===(data.saves[k]??null))delete changes[k];else changes[k]=v
+              }
+              conflicts.length=0
             }
             if(conflicts.length){
               if(form)show('Kontot har nya sparningar från en annan enhet. Dina lokala sparningar finns kvar. Logga in igen för att hämta molnversionen.');
@@ -114,6 +224,8 @@
             }
             baseline={token:session.token,revision:data.revision,saves:data.saves};
             write(syncKey,baseline);
+            current=localSaves()
+            window.dispatchEvent(new Event('panicMerged'))
             if(!Object.keys(changes).length)return true;
           }
           return false;
@@ -131,7 +243,7 @@
       };
       return navigator.locks?await navigator.locks.request('burgerblox:cloud-sync',run):await run();
     }catch(error){if(form)show('Kunde inte synka just nu. Sparningen finns kvar här. '+error.message);return false;}
-    finally{syncing=false;}
+    finally{syncing=false;if(sync.again){sync.again=false;setTimeout(()=>sync(),100)}}
   }
   if(form){
     const name=form.querySelector('#burger-name-input');
@@ -146,7 +258,7 @@
       name.value=session?.name||localStorage.getItem(displayKey)||'';
       if(session)show('Inloggad som '+session.name);
     }
-    render();
+    render();offerRecovery();
     const edit=document.querySelector('#edit-profile'),panel=document.querySelector('#profile');
     if(edit&&panel&&session){
       const f=panel.querySelector('form'),msg=f.querySelector('[role=alert]');
