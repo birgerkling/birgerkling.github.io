@@ -1133,26 +1133,31 @@ if(opt[4]&&!o.life&&k!='part')draw(small,x,floor(x,z)+.035,z,r*1.25,.025,r*1.1,'
 if(o.practice){draw(box,x,y+h+.25,z,.58,.08,.08,'45223b');draw(box,x,y+h+.26,z,.58*max(.01,o.hp/15),.085,.095,'55ff8c')}
 if(k=='p'||k=='enemy'||k=='ally'){
 if(o.hp<=0){part(0,.15,0,1,.25,.85,'fff1aa');return}
-let p=k=='p',bird=i==17||i==18,robot=i==13,s=h/1.75,run=home?.15:!p||hypot(o.mx||0,o.mz||0)>.4?1:0,walk=sin(t*12)*run,c=p?o.flash>0?'ff6746':o.cold>1?'75ceff':o.peel?'fff2ac':'ffb950':bird?i==18?'ffe137':cream:i==9?'91ba54':i==8?'81ec87':i==10?'ac4532':robot?'96abbf':i==16?'bbcddb':i==14?o.color:'52bf85'
+let p=k=='p',bird=i==17||i==18,robot=i==13,s=h/1.75,v=o.motion||{},run=v.stride||0,phase=v.phase||0,walk=sin(phase)*run,air=v.air||0,land=v.land||0,c=p?o.flash>0?'ff6746':o.cold>1?'75ceff':o.peel?'fff2ac':'ffb950':bird?i==18?'ffe137':cream:i==9?'91ba54':i==8?'81ec87':i==10?'ac4532':robot?'96abbf':i==16?'bbcddb':i==14?o.color:'52bf85'
 if(p&&o.fall)a+=t*11
 if(home)a=PI+.22*sin(t)
 if(o.stop>S.t||o.ice>S.t){walk=run=0;t=0;c=o.stop>S.t?'ffda61':'a0f4ff';if(o.stop>S.t){part(0,h+.5,0,.32,.32,.065,gold);part(0,h+.5,-.075,.026,.26,.026,ink,o.stop-S.t,box)}else draw(box,x,y+h/2,z,r,h*.51,r,'8ae8ff',0,0,.4)}
 if(o.hot>S.t)c='f65a32';if(o.mash>S.t)c='fff4c2'
 if(o.boogie>S.t||o.slip>S.t){a+=t*(6+(i||0)%7);y+=.32*abs(sin(t*(8+(i||0)%4)));c=palette[~~(t*7)%6]}
-y+=s*(abs(walk)*.09+.025*sin(t*4));if(o.cold>1)x+=.026*sin(50*t)
-let f=(u,v,w,l,h,d,c,b=0,g=ball)=>part(u*s,v*s,w*s,l*s,h*s,d*s,c,b,g)
-f(0,.98,0,.566,.72,.51,c,0,robot||i==16?box:p?potato:ball)
+let bob=.046*(1-cos(phase*2))*run+.019*sin(t*3.4+o.id)
+let stretch=1+.055*air-.135*land,wide=1/M.sqrt(stretch)
+let blink=1-.91*max(0,cos(t*1.65+o.id*3.1))**180
+y+=s*(bob+.26*(stretch-1));if(o.cold>1)x+=.026*sin(50*t)
+let f=(u,v,w,l,h,d,c,b=0,g=ball)=>part(u*s,(v+(v>=.55?stretch-1:0))*s,w*s,l*s,h*s,d*s,c,b,g)
+f(0,.98-.28*(stretch-1),0,.566*wide,.72*stretch,.51*wide,c,0,robot||i==16?box:p?potato:ball)
 
 for(let j of [-1,1]){
-f(.235*j,.29,walk*j*.18,.122,.29,.135,c,j*.25)
-f(.29*j,.11,.08+walk*j*.26,.185,.126,.22,c)
-let high=home||o.fall||o.st>0
-f(.6*j,.94,0,.13,.26,.14,c,j*(high?-1.1:.7))
-f(.766*j,high?1.12:.75,.1+walk*j*.22,.16,.18,.17,c)
-f(.185*j,1.19,.432,.156,.195,.065,ink)
-f(.185*j,1.19,.444,.14,.18,.07,cream)
-f(.148*j,1.185,.503,.075,.132,.045,ink)
-f(.148*j-.024,1.25,.542,.026,.032,.016,'ffffff')
+let liftFoot=max(0,cos(phase)*j)*run*.2+air*(j>0?.19:.06)-bob
+let stepZ=walk*j*.31+air*j*.16
+f(.235*j,.29+liftFoot*.5,stepZ*.5,.122,.29,.135,c,j*.25)
+f(.29*j,.12+liftFoot,.08+stepZ,.185,.126,.22,c)
+let high=v.reach||0
+f(.6*j,.94,-walk*j*.115,.13,.26,.14,c,j*(.7-1.8*high))
+f(.766*j,.75+.37*high,.1-walk*j*.23,.16,.18,.17,c)
+f(.185*j,1.19,.432,.156,.195*blink,.065,ink)
+f(.185*j,1.19,.444,.14,.18*blink,.07,cream)
+f(.148*j,1.185,.503,.075,.132*blink,.045,ink)
+f(.148*j-.024,1.185+.065*blink,.542,.026,.032*blink,.016,'ffffff')
 f(.205*j,1.445,.329,.139,.04,.05,ink,j*(p?-.26:.28))
 if(home){for(let m=-1;m<=1;m++)f(.76*j+m*.075,1.17,.225,.067,.078,.058,c);f(.65*j,1.09,.216,.092,.084,.085,c)}
 if(p)for(let l=0;l<5;l++)f(j*(.18+.08*sin(l*4)),.58+l*.15,-.48+.034*abs(l-2),.027+l*.003,.024,.021,'bc6e2f')
@@ -1165,9 +1170,9 @@ if([12,22,23].includes(i))f(0,.83,-.76,.24,.21,.7,c)
 if(o.soap>S.t)draw(ball,x,y+1,z,1.2,1.4,1.2,'75deff',0,0,.38)
 if(o.st>0&&!o.stop&&!o.boogie)for(let j=0;j<3;j++)f(sin(t*6+j*2.1)*.52,1.94,cos(t*6+j*2.1)*.52,.092,.092,.092,'ffe342',t,box)
 if(p&&!home&&allowed(10)){
- let age=S.t-(o.fired??-2),u=sin(PI*clamp(age/max(.12,min(.62,cds[o.w]*.77)),0,1)),side=o.sw%2?-1:1
+ let age=v.shot??10,progress=clamp(age/max(.12,min(.62,cds[o.w]*.77)),0,1),u=sin(PI*progress**.78)**2,side=o.sw%2?-1:1
  let hand=o.w==1?side:1
- if(o.w!=4||age>1.35)gun(o.w,x+.78*hand*cos(a)+.21*sin(a),y+.86+(o.caught>S.t-.2?.3:0),z-.78*hand*sin(a)+.21*cos(a),a,t,u,1,side)
+ let grip=.21-walk*hand*.23;if(o.w!=4||age>1.35)gun(o.w,x+.78*hand*cos(a)+grip*sin(a),y+.86+.37*(v.reach||0)+stretch-1+(o.caught>S.t-.2?.3:0),z-.78*hand*sin(a)+grip*cos(a),a,t,u,1,side)
 }
 return}
 if(k=='log'){part(0,.35,0,2,.34,.34,'8f542c',0,box);return}
@@ -1374,10 +1379,59 @@ function cards(p){
 }
 
 let flowers
+// Display poses live outside the authoritative world and network snapshots.
+const poses=new Map(),priorTick=new WeakMap()
+let poseRound,animLast,animTime=0,animDt=0,poseFrame=0
+function rememberPose(o){
+ let v=priorTick.get(o)
+ if(!v){v={};priorTick.set(o,v)}
+ v.x=o.x;v.y=o.y;v.z=o.z
+}
+function animateWorld(t,home){
+ if(poseRound!==S.round){poses.clear();poseRound=S.round;animLast=t;animTime=0}
+ animDt=!home&&(S.pause||mode==='pause'&&!online)?0:clamp(t-animLast,0,.1)
+ animTime+=animDt;animLast=t;poseFrame++
+ if(poseFrame%60===0)for(let [id,v] of poses)if(v.frame<poseFrame-2)poses.delete(id)
+}
+function visual(o,home){
+ let v=poses.get(o.id),dt=animDt
+ if(!v){
+ v={x:o.x,y:o.y,z:o.z,ang:o.ang,phase:o.id*2.4,stride:0,air:0,land:0,vy:0,reach:0,frame:-1,stamp:S.t,age:0,shot:10}
+ poses.set(o.id,v)
+ }
+ if(v.frame===poseFrame)return v.view
+ v.frame=poseFrame
+ let own=o.k==='p'&&o.id===me&&!watch,old=host&&priorTick.get(o),mix=clamp(acc*60,0,1)
+ let remote=!host&&!own,dx=o.x-v.x,dz=o.z-v.z,dy=o.y-v.y
+ let warp=hypot(dx,dy,dz)>(remote?6:1.75)
+ let x=o.x,y=o.y,z=o.z
+ if(remote&&!warp){
+ if(S.t!==v.stamp){v.span=clamp(S.t-v.stamp,.045,.18);v.stamp=S.t}
+ let f=1-M.exp(-dt*3/(v.span||.1))
+ x=v.x+dx*f;y=v.y+dy*f;z=v.z+dz*f
+ }else if(old&&!warp&&!home&&!build&&!o.seat&&!S.pause){
+ x=old.x+(x-old.x)*mix;y=old.y+(y-old.y)*mix;z=old.z+(z-old.z)*mix
+ }
+ let speed=home||warp||o.seat||o.st>0?0:o.k==='p'?hypot(o.mx||0,o.mz||0):hypot(x-v.x,z-v.z)/max(.001,dt)
+ let air=home||o.seat?0:abs(o.vy)>.35?1:o.vy===0?0:v.air
+ if(v.vy< -2&&o.vy>=0&&!warp)v.land=min(1,-v.vy/7)
+ v.land*=M.exp(-dt*12);v.vy=o.vy
+ v.air+=(air-v.air)*(1-M.exp(-dt*14))
+ v.stride+=(min(1,speed/3.6)*(1-v.air)-v.stride)*(1-M.exp(-dt*15))
+ v.phase+=dt*(6+min(speed,8)*1.48)
+ v.reach+=((home||o.fall||o.st>0?1:v.air*.83)-v.reach)*(1-M.exp(-dt*17))
+ let turn=o.ang-v.ang
+ v.ang+=M.atan2(sin(turn),cos(turn))*(1-M.exp(-dt*22))
+ if(o.fired!==v.fired){v.fired=o.fired;v.shot=remote?0:max(0,S.t-o.fired)}else v.shot+=dt
+ v.x=x;v.y=y;v.z=z
+ return v.view={...o,x,y,z,ang:own||warp?o.ang:v.ang,motion:v}
+}
+
 function render(t){
 let canvas=$('c'),scale=min(devicePixelRatio,[.65,1,1.45,2][opt[2]]),W=~~(innerWidth*scale),H=~~(innerHeight*scale)
 if(canvas.width!=W||canvas.height!=H){canvas.width=W;canvas.height=H;if(gl)gl.viewport(0,0,W,H)}
-let home=!$('hud').hidden?false:true,p=watch?alive()[0]||player():!home&&localPose||player()||S.p[0],snow=S.d.some(d=>d.i==4),a=home?0:yaw,b=home?.08:pitch,L=home?2.45:3+opt[7]*.066,shake=!build&&opt[5]&&(p.flash>0||S.d.some(d=>d.i==2&&d.age%4<.45))?rand(.16):0
+let home=!$('hud').hidden?false:true,p=watch?alive()[0]||player():!home&&localPose||player()||S.p[0],snow=S.d.some(d=>d.i==4),a=home?0:yaw,b=home?.08:pitch,L=home?2.45:3+opt[7]*.066,shake=!build&&opt[5]&&(p.flash>0||S.d.some(d=>d.i==2&&d.age%4<.45))?.055*(sin(t*47)+sin(t*78)):0
+animateWorld(t,home);t=animTime;p=visual(p,home)
 if(gl){gl.clearColor(.44,.81,.98,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
 gl.uniform3f(gl.getUniformLocation(prog,'eye'),p.x-L*sin(a)*cos(b)-(home?.62*W/H:0),p.y+(home?.84:2.25)+L*sin(b)+shake,p.z-L*cos(a)*cos(b))
 gl.uniform4f(gl.getUniformLocation(prog,'view'),sin(a),cos(a),sin(b),cos(b));gl.uniform3f(gl.getUniformLocation(prog,'fog'),H/W,snow?4:22,snow?22:96)
@@ -1388,7 +1442,7 @@ if(!flowers||flowers.key!==S.holes.length){
  for(let j=0;j<330;j++){let x=sin(j*52)*44,z=cos(j*27)*44;if(hypot(x,z)<48)flowers.points.push([x,floor(x,z)+.04,z,.13,.115,.13,j%4?'63b73f':'fff890'])}
 }
 for(let args of flowers.points)draw(small,...args)
-for(let o of S.o)model(o,t,false);for(let e of S.shots)paintShot(e,t);for(let o of S.p)model(!home&&localPose&&o.id===me?localPose:o,t,home)
+for(let o of S.o)model(o.k==="enemy"||o.k==="ally"?visual(o,false):o,t,false);for(let e of S.shots)paintShot(e,t);for(let o of S.p)model(o.id===p.id?p:visual(o,home),t,home)
 for(let d of S.d){let {i,x,z,ang:a}=d
 if(i==0)for(let j=0;j<=skyEntry;j++){let v=min(j,15),a=t*7+j*.6;draw(small,x+sin(a)*v*.17,j,z+cos(a)*v*.17,1+v*.32,1.3,1+v*.32,j%2?'666b87':'98a8bf')}
 if(i==1)draw(ghostMesh,sin(a)*d.front,3,cos(a)*d.front,60,5,1.5,'51deff',a,0,.77)
@@ -1782,11 +1836,16 @@ function releasePointer(e){
 onpointerup=onpointercancel=releasePointer
 document.addEventListener('lostpointercapture',releasePointer,true)
 let outbox=[],last=0,acc=0,net=0,ui=0
-function frame(now){requestAnimationFrame(frame);if(!$("hop").hidden)return;if(opt[3]&&now-last<1000/opt[3]-1)return
+let nextDraw=0
+function frame(now){requestAnimationFrame(frame);if(!$("hop").hidden)return
+let interval=opt[3]?1000/opt[3]:0
+if(interval&&now<nextDraw-.75&&nextDraw-now<=interval)return
+nextDraw=interval?max(now-interval+.1,nextDraw)+interval:now
+if(nextDraw<=now+.75)nextDraw=now+interval
 let dt=min(.2,(now-last)/1000);last=now
 if(!$('hud').hidden&&(online||mode!='pause')){
 let q=input();net+=dt;predictPose(q,dt);if(online&&host)ws?.checkInput?.()
-if(mode!='play'){q.fire=q.jump=false;q.r=q.f=0;actions=[]}if(host){q.actions=actions;inputs[me]=q;acc+=dt;while(acc>=1/60){step(1/60);acc-=1/60}actions=q.actions}
+if(mode!='play'){q.fire=q.jump=false;q.r=q.f=0;actions=[]}if(host){q.actions=actions;inputs[me]=q;acc+=dt;while(acc>=1/60){if(acc<2/60){for(let o of S.p)rememberPose(o);for(let o of S.o)if(o.k==="enemy"||o.k==="ally")rememberPose(o)}step(1/60);acc-=1/60}actions=q.actions}
 if(online&&host)outbox=outbox.concat(events).slice(-30);if(online&&net>.05){if(host){send({state:S,events:outbox});outbox=[]}else{q.actions=actions;send({q});actions=[]}net=0}
 for(let [f,d,e] of events)if(f==-1)weaponSound(d,e);else beep(f,d,e,'triangle');events=[]
 if(!S.pause&&player()?.hp>0){let a=player(),t=S.t
