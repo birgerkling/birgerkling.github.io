@@ -145,6 +145,8 @@
  const loader=document.getElementById('loader'),enter=document.getElementById('enterGame')
  let generated=0,won=false,y=0,v=0,score=0,spikes=[],total=0,lost=false,started=false,last=0,delay=0,buffer=0,high=0
  try{high=Number(localStorage.hopBest)||0}catch{}
+ window.refreshHopScore=()=>{try{high=maxScore()}catch{}}
+ function maxScore(){return Math.max(high,Number(localStorage.hopBest)||0)}
  function jump(){
  if(lost&&delay>0)return
  if(lost||won||!started){
@@ -213,6 +215,7 @@
 })()
 </script>
 <canvas id=c></canvas><div id=hud hidden><aside id="guide" hidden></aside><div class="at tag" id=status></div><div class="at center tag" id=clock></div><div class="at tag" id=chaos></div><button class=at style="right:6px;top:6px" onclick="key('escape')" aria-label="Pause">II</button><div class="at center" id=cross>+</div><div class=at id=bag hidden></div><div class="at center" id=tools hidden></div><div class="at center" id=bar></div><div class="at center" id=notice></div><div class=at id=joy><i></i></div><div class=at id=touch></div></div><div id=menu><section class=panel><h2>🥔 POTATO PANIC</h2>Loading…<p>If this message stays here, open the game in a browser with JavaScript enabled. File previews may block the game.</p></section></div><audio id=song loop src="./potato-orchestra.mp3"></audio>
+<script src="./account-sync.js?v=panicGold1" data-panic-sync></script>
 <audio id=disco src="./potato-disco.mp3"></audio><script>
 const $=id=>document.getElementById(id),M=Math,{sin,cos,hypot,max,min,abs,random,PI}=M,rand=n=>random()*n,pick=a=>a[~~rand(a.length)],shuffle=a=>a.map(x=>[random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),clamp=(x,a,b)=>max(a,min(x,b)),dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),time=t=>~~(t/60)+':'+String(~~t%60).padStart(2,0),mobile=navigator.maxTouchPoints>0
 const disasters='Tornado|Tsunami|Earthquake|Meteor Shower|Snowstorm|UFO Invasion|Black Hole|Low Gravity|Alien Invasion|Zombie Potatoes|Giant Ants|Fungal Infection|Dinosaur Attack|Robot Uprising|Satellite Rain|Runaway Trains|Giant Potato Peeler|Mega Chicken|Duck Apocalypse|Banana Chaos|MOAI|Potato Rain'.split('|')
@@ -272,7 +275,7 @@ function commitGold(v){
  if(!nat(v.balance)||!validKit(profile(v)))return false
  let data=JSON.stringify(v)
  try{localStorage.setItem(walletKey,data);saveFailed=false}catch{saveFailed=true;return false}
- wallet=v
+ wallet=v;globalThis.panicPush?.()
  try{localStorage.setItem(walletKey+'.backup',data)}catch{}
  return true
 }
@@ -1501,7 +1504,7 @@ function storefront(){
  let n=wallet.owned.filter(Boolean).length
  market('SHOPPY POTATO','home()', '<h2>THE GOLDEN POTATO UPDATE</h2>Earn 1 🥔 for every 10 seconds you survive each active disaster.'+
  btn('UNLOCKITOS<small>Unlock new building parts!</small>'+progressBar(n,57)+'<small>'+n+' / 57 owned</small>','catalog(0,0)','mint feature')+
- btn('STARTY PARTY<small>Start bigger. Build crazier.</small>','party()','gold feature')+'<p>Progress is saved in this browser.</p>')
+ btn('STARTY PARTY<small>Start bigger. Build crazier.</small>','party()','gold feature')+'<p>'+(window.panicPush?'BurgerBlox account • Automatic sync':'Guest save on this browser • Sign in on BurgerBlox to sync.')+'</p>')
 }
 function party(){
  market('STARTY PARTY','storefront()','<h2>+'+profile(wallet).extra.reduce((a,b)=>a+b,0)+' parts at every start</h2>Permanent extras on top of your 20 starter parts. No extra minute drops.'+
@@ -1578,7 +1581,7 @@ function settings(){panel('<h2>SETTINGS SCHMETTINGS</h2>'+(mode=='home'?wide('TU
 function back(){if(mode=='pause')pause();else home()}
 function pause(){if(lesson)return practicePause();mode='pause';panel('<h2>'+(online?'MATCH STILL LIVE':'PAUSEY PAUSE')+'</h2><p>WASD move • Shift sprint • Space jump<br>Right-drag to look • Left click to attack • E use<br>B build • R rotate • G snap • X recycle<br>F link source then target • Scroll for reach</p>'+wide('KEEP COOKING','resume()')+wide('SETTINGS SCHMETTINGS','settings()')+wide('LOBBY BLOBBY','leave()')+wide('LEAVITOS','leavitos()'))}
 function resume(){mode='play';panel('')}
-function record(){if(lesson||saved||$('hud').hidden||!player())return;let j=+online;scores[j]=scores[j].map((n,i)=>i?n+player().stats[i]:max(n,player().stats[i]));saved=true;save()}
+function record(){if(lesson||saved||$('hud').hidden||!player())return;let j=+online;scores[j]=scores[j].map((n,i)=>i?n+player().stats[i]:max(n,player().stats[i]));saved=true;save();window.panicPush?.()}
 function leavitos(confirmed=false){
  if(!confirmed&&!$('hud').hidden){
  let msg=lesson?'Your practice island will be cleared.':online&&host?'Leaving ends the match for everyone.':'You will leave this match.'
@@ -1859,7 +1862,13 @@ for(let d of S.d)if(d.age%2.1<dt)beep([92,75,60,1300,620,890,170,490,540,95,900,
 if(now-ui>85){hud();ui=now}}
 render(now*.001)}
 let running=false;window.startPanic=()=>{held=false;keys={};playMusic();if(!running){running=true;requestAnimationFrame(frame)}}
-save()
+async function launchPanic(){
+ if(window.panicReady){
+   window.progressPanic?.(45,'Syncing BurgerBlox account')
+   await window.panicReady;window.refreshHopScore?.()
+   try{[opt,scores]=JSON.parse(localStorage.panic1)||[def.slice(),[zero(),zero()]]}catch{}
+ }
+ $('song').volume=opt[0]*.005
 if(window.readyHop){
  requestAnimationFrame(()=>{
  home();window.progressPanic(60,'Drawing island')
@@ -1869,4 +1878,6 @@ if(window.readyHop){
  })
  })
 }else{home();document.getElementById("loader").remove();requestAnimationFrame(frame)}
+}
+launchPanic()
 </script>
