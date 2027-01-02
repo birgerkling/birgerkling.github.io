@@ -214,8 +214,14 @@
  window.addEventListener('error',()=>{if(root.isConnected&&go.disabled)go.textContent='GAME FAILED TO LOAD • REOPEN IN BROWSER'})
 })()
 </script>
-<canvas id=c></canvas><div id=hud hidden><aside id="guide" hidden></aside><div class="at tag" id=status></div><div class="at center tag" id=clock></div><div class="at tag" id=chaos></div><button class=at style="right:6px;top:6px" onclick="key('escape')" aria-label="Pause">II</button><div class="at center" id=cross>+</div><div class=at id=bag hidden></div><div class="at center" id=tools hidden></div><div class="at center" id=bar></div><div class="at center" id=notice></div><div class=at id=joy><i></i></div><div class=at id=touch></div></div><div id=menu><section class=panel><h2>🥔 POTATO PANIC</h2>Loading…<p>If this message stays here, open the game in a browser with JavaScript enabled. File previews may block the game.</p></section></div><audio id=song loop src="./potato-orchestra.mp3"></audio>
-<script src="./account-sync.js?v=panicGold1" data-panic-sync></script>
+<style>
+#bag .partRow{display:grid;grid-template-columns:1fr 38px;align-items:center;margin-bottom:5px}
+#bag .partRow button{margin:0;min-height:40px;width:100%;overflow-wrap:anywhere}
+#bag .partRow .star{font:900 23px Arial;padding:0;background:#403453;color:white;border:1px solid #9687ad}
+#bag .partRow .activeStar,.favTitle{color:#ffda35}
+.favTitle{padding:5px 0}
+</style><canvas id=c></canvas><div id=hud hidden><aside id="guide" hidden></aside><div class="at tag" id=status></div><div class="at center tag" id=clock></div><div class="at tag" id=chaos></div><button class=at style="right:6px;top:6px" onclick="key('escape')" aria-label="Pause">II</button><div class="at center" id=cross>+</div><div class=at id=bag hidden></div><div class="at center" id=tools hidden></div><div class="at center" id=bar></div><div class="at center" id=notice></div><div class=at id=joy><i></i></div><div class=at id=touch></div></div><div id=menu><section class=panel><h2>🥔 POTATO PANIC</h2>Loading…<p>If this message stays here, open the game in a browser with JavaScript enabled. File previews may block the game.</p></section></div><audio id=song loop src="./potato-orchestra.mp3"></audio>
+<script src="./account-sync.js?v=bugfix2" data-panic-sync></script>
 <audio id=disco src="./potato-disco.mp3"></audio><script>
 const $=id=>document.getElementById(id),M=Math,{sin,cos,hypot,max,min,abs,random,PI}=M,rand=n=>random()*n,pick=a=>a[~~rand(a.length)],shuffle=a=>a.map(x=>[random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),clamp=(x,a,b)=>max(a,min(x,b)),dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),time=t=>~~(t/60)+':'+String(~~t%60).padStart(2,0),mobile=navigator.maxTouchPoints>0
 const disasters='Tornado|Tsunami|Earthquake|Meteor Shower|Snowstorm|UFO Invasion|Black Hole|Low Gravity|Alien Invasion|Zombie Potatoes|Giant Ants|Fungal Infection|Dinosaur Attack|Robot Uprising|Satellite Rain|Runaway Trains|Giant Potato Peeler|Mega Chicken|Duck Apocalypse|Banana Chaos|MOAI|Potato Rain'.split('|')
@@ -228,7 +234,10 @@ try{[opt,scores]=JSON.parse(localStorage.panic1)||[opt,scores]}catch{}
 function playMusic(){const music=$('song');if(music.paused)music.play().catch(()=>{})}
 document.addEventListener('click',playMusic,true)
 document.addEventListener('keydown',playMusic,true)
-function save(){try{localStorage.panic1=JSON.stringify([opt,scores])}catch{}$('song').volume=opt[0]*.005}
+function save(result){try{
+ let current=JSON.parse(localStorage.panic1||'null'),meta=current?.[2]||{}
+ if(result)logOp(meta,result,128)
+ localStorage.panic1=JSON.stringify([opt,scores,meta])}catch{}$('song').volume=opt[0]*.005}
 let ac
 function beep(f=440,d=.12,end=f*1.6,type='sine',v=.08){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(max(1,end),t+d);g.gain.value=v*opt[1]/100;g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}
 document.addEventListener('pointerdown',()=>{ac??=new AudioContext();ac.resume();if($('menu').innerHTML)beep()},true)
@@ -286,10 +295,14 @@ function quote(w,type,i,n=1){
  if(type==='unlock'&&!w.owned[i]&&n===1)return prices[i]
  if(type==='extra'&&w.owned[i])return unit(i)*(n===5?4:1)
 }
+function logOp(w,op,limit=256){
+ (w.ops??=[]).push(op)
+ if(w.ops.length>limit){w.ops=w.ops.slice(-limit);w.trimmed=true}
+}
 function purchase(type,i,n){
  let w=loadGold(),cost=quote(w,type,i,n)
  if(!cost||w.balance<cost)return false
- w.balance-=cost
+ w.balance-=cost;logOp(w,[crypto.randomUUID(),type,i,n,cost])
  if(type==='unlock')w.owned[i]=true
  else if(type==='extra')w.single[i]+=n
  else w.packs[i]++
@@ -302,7 +315,7 @@ function credit(){
  if(last&&last[1]>=p.earned)return
  let w=loadGold(),old=w.receipts.find(r=>r[0]===id)?.[1]||0
  if(p.earned<=old){wallet=w;return}
- w.balance+=p.earned-old
+ w.balance+=p.earned-old;logOp(w,[id+"."+p.earned,"earn",id,p.earned])
  w.receipts=[[id,p.earned],...w.receipts.filter(r=>r[0]!==id)].slice(0,128)
  commitGold(w)
 }
@@ -325,7 +338,7 @@ function accrue(dt){
  credit()
 }
 
-function init(ids){wallet=loadGold();kits={[me]:profile(wallet)};S={round:Date.now().toString(36)+random().toString(36).slice(2),lasers:[],uid:10,shots:[],t:0,m:0,p:[],o:[],d:[],holes:[],water:-1,low:false,pause:0,ff:!!lobby?.ff};inputs={};events=[];for(let id of ids){let p=obj('p',{x:id*2,z:5},{id,h:1.75,earned:0,inv:Array(57).fill(0),w:0,stats:zero(),air:5,cold:0,last:-10,seat:0,fall:0});pack(p,true);p.stats[5]=1;S.p.push(p)}
+function init(ids){wallet=loadGold();kits={[me]:profile(wallet)};S={round:Date.now().toString(36)+random().toString(36).slice(2),lasers:[],uid:10,shots:[],t:0,m:0,p:[],o:[],d:[],holes:[],water:-1,low:false,pause:0,ff:!!lobby?.ff};inputs={};events=[];for(let id of ids){let p=obj('p',{x:id*2,z:5},{id,h:1.75,earned:0,inv:Array(57).fill(0),w:0,stats:zero(),air:5,cold:0,last:-10,seat:0,fall:0});if(!online||host&&id===me)pack(p,true);p.stats[5]=1;S.p.push(p)}
 for(let i=0;i<78;i++){let a=spot(49);if(hypot(a.x,a.z)>9)add(i%3?'tree':'rock',a,{root:true,h:i%3?4:1.4,r:.9,hp:80})}}
 function cue(f,d=.15,e=70){events.push([f,d,e]);if(events.length>30)events.shift()}
 function fx(a,color='ffcd32',r=1,d=.36,k='pop'){return add(k,a,{color,r,life:d,total:d,h:0})}
@@ -340,10 +353,63 @@ function begin(i,num){let d={...spot(30),i,left:60+10*(num-1),age:0,next:0,count
 const mobs={8:[50,10,3],9:[75,15,1.8],10:[40,5,5],12:[250,50,2.4],13:[100,20,1.7],14:[60,10,3],16:[250,50,2],17:[400,80,2.4],18:[50,10,3.8],22:[150,35,2.5],23:[75,15,5.3]}
 function spawn(d,i,a,j){let [hp,n,s]=mobs[i],h=({10:.8,12:4,16:5,17:6,18:1,22:3,23:1.3})[i]||1.7;add('enemy',a,{i,hp,n:i==13&&j%2?10:n,s,h,r:h*.34,bot:i==13,range:i==8||i==13&&j%2,owner:d.id,cd:1+rand(2),color:pick(palette)})}
 function hole(a,w,l,d){S.holes.push({x:a.x,z:a.z,w,l,d})}
-function roof(a){return S.o.find(b=>b.k=='part'&&b.y>=a.y+a.h-.15&&abs(a.x-b.x)<b.X+.15&&abs(a.z-b.z)<b.Z+.15)}
-function near(a,r,i){return S.o.find(b=>b.k=='part'&&b.on&&b.i==i&&hypot(dist(a,b),a.y-b.y)<=r)}
-function sealed(a){return roof(a)&&[0,1,2,3].every(j=>S.o.some(b=>b.k=='part'&&!b.open&&abs(a.x+sin(j*PI/2)*1.25-b.x)<b.X+.6&&abs(a.z+cos(j*PI/2)*1.25-b.z)<b.Z+.6&&b.y<=a.y+.5&&b.y+b.h>a.y+1.4))}
-
+function solid(b){return b.k==='part'&&b.hp>0&&!b.open}
+function roof(a){
+ let top=a.y+a.h,best
+ for(let b of S.o)if(b!==a&&solid(b)&&b.y>=top-.15&&b.y<=top+6&&abs(a.x-b.x)<=b.X&&abs(a.z-b.z)<=b.Z&&(!best||b.y<best.y))best=b
+ return best
+}
+function near(a,r,i){return S.o.find(b=>b.k=='part'&&b.hp>0&&b.on&&b.i==i&&hypot(dist(a,b),a.y-b.y)<=r)}
+// Segment vs box, returning the earliest contact fraction.
+function entry(a,dx,dy,dz,b){
+ let lo=0,hi=1
+ for(let j=0;j<3;j++){
+ let d=j===0?dx:j===1?dy:dz,offset=j===0?b.x-a.x:j===1?b.y+b.h/2-a.y:b.z-a.z
+ let half=j===0?b.X:j===1?b.h/2:b.Z
+ if(abs(d)<1e-9){if(abs(offset)>half)return Infinity;continue}
+ let u=(offset-half)/d,v=(offset+half)/d
+ lo=max(lo,min(u,v));hi=min(hi,max(u,v));if(hi<lo)return Infinity
+ }
+ return lo
+}
+function sealed(a){
+ let top=roof(a)
+ if(!top)return false
+ let walls=S.o.filter(b=>b!==a&&solid(b)&&b.i<10&&b.i!==5&&abs(b.x-a.x)<=13+b.X&&abs(b.z-a.z)<=13+b.Z&&b.y<top.y+.1&&b.y+b.h>a.y)
+ // Trace a ring of vertical slices, checking continuous wall height and roof coverage.
+ let point={x:a.x,y:a.y+.35,z:a.z}
+ for(let i=0;i<32;i++){
+ let dx=12*sin(i*PI/16),dz=12*cos(i*PI/16),end=Infinity
+ for(let b of walls)end=min(end,entry(point,dx,0,dz,b))
+ if(!Number.isFinite(end))return false
+ let x=a.x+dx*end,z=a.z+dz*end,y=point.y
+ for(let j=0;j<=walls.length&&y<top.y-.12;j++){
+ let last=y
+ for(let b of walls)if(b.y<=y+.12&&abs(b.x-x)<=b.X+.06&&abs(b.z-z)<=b.Z+.06)y=max(y,b.y+b.h)
+ if(y===last)return false
+ }
+ for(let d=.025;d<end;d+=.035)if(!walls.some(b=>abs(b.y-top.y)<.13&&abs(b.x-a.x-dx*d)<=b.X+.03&&abs(b.z-a.z-dz*d)<=b.Z+.03))return false
+ }
+ return true
+}
+function advanceLaser(laser,target,dt){
+ let dx=target.x-laser.x,dy=target.y+target.h*.55-laser.y,dz=target.z-laser.z
+ let fraction=min(1,22*dt/max(.001,hypot(dx,dz)))
+ laser.ang=M.atan2(dx,dz)
+ dx*=fraction;dy*=fraction;dz*=fraction
+ let victim=null,first=Infinity
+ for(let b of S.o)if(solid(b)){
+ let hit=entry(laser,dx,dy,dz,b)
+ if(hit<first){first=hit;victim=b}
+ }
+ if(target.k!=='part'&&target.hp>0){
+ let hit=entry(laser,dx,dy,dz,{...target,X:target.r,Z:target.r})
+ if(hit<first)victim=target
+ }
+ if(victim){hurt(victim,laser.n);laser.life=0;return}
+ laser.x+=dx;laser.y+=dy;laser.z+=dz
+ if(fraction===1)laser.life=0
+}
 function disaster(d,dt){
 let power=d.power||1,i=d.i,t=d.age+=dt,period=d.left+t;d.left-=dt;let fire=t>=d.next,j=d.count
 if(i==8&&j>=3||[14,21].includes(i)&&j>=15||i==19&&j>=100)fire=false;if(fire){d.count++;d.next+=[2,2,4,.72,2,3,2,3,period/3,9999,9999,3,9999,9999,period/15,4,9999,9999,9999,period/100,9999,period/15][i]}
@@ -528,9 +594,7 @@ function effects(dt){
  laser.life-=dt
  let target=[...S.p,...S.o].find(b=>b.id==laser.target)
  if(!target){laser.life=0;continue}
- let l=dist(laser,target);laser.ang=M.atan2(target.x-laser.x,target.z-laser.z)
- if(l<.55){hurt(target,laser.n);laser.life=0}
- else{Object.assign(laser,at(laser,dt*22));laser.y+=(target.y+target.h*.55-laser.y)*min(1,dt*22/l)}
+ advanceLaser(laser,target,dt)
 }
 S.lasers=S.lasers.filter(l=>l.life>0)
 let cache=new Map(),junk
@@ -623,7 +687,12 @@ function travel(p,a){
  Object.assign(p,{x,y,z,vx:0,vy:0,vz:0});b.cd=a.cd=teleDelay;cue(610);return
  }}
 let topology=new WeakMap()
-function detach(b){if(b.k==='part')b.group=-b.id}
+function detach(b){
+ if(b.k!=='part')return
+ b.group=-b.id
+ if(b.i>=10&&b.i<=13)delete b.link
+ for(let a of S.o)if(a.k==='part'&&a.i>=10&&a.i<=13&&a.link===b.id)delete a.link
+}
 function components(list){
  let groups=new Map(),dirty=new Set()
  for(let b of list){
@@ -648,15 +717,80 @@ function components(list){
  }}
  return out
 }
+// The snap islands remain independent. Rebuild the joint graph from live links.
+const jointState=new WeakMap(),motionHistory=new WeakMap()
+function assemblies(islands,index,dt){
+ const owner=new Map(),edges=new Map()
+ for(let g of islands){edges.set(g,[]);for(let b of g)owner.set(b,g)}
+ for(let [a,g] of owner){
+ let b=index.get(a.link),other=owner.get(b)
+ if(a.i<10||a.i>13||!other||g===other)continue
+ let edge={a,b}
+ edges.get(g).push([edge,other]);edges.get(other).push([edge,g])
+ }
+ let visited=new Set(),out=[]
+ for(let g of islands){
+ if(visited.has(g))continue
+ if(!edges.get(g).length){out.push(g);continue}
+ let group=[],queue=[g],links=new Set()
+ visited.add(g)
+ for(let node of queue){
+ for(let b of node)group.push(b)
+ for(let [edge,next] of edges.get(node)){
+ links.add(edge)
+ if(!visited.has(next)){visited.add(next);queue.push(next)}
+ }}
+ for(let edge of links){
+ let {a,b}=edge
+ if(a.i===10||!a.on)continue
+ let moving=new Set([owner.get(b)])
+ for(let node of moving)for(let [e,next] of edges.get(node))if(e!==edge)moving.add(next)
+ if(moving.has(owner.get(a)))continue
+ let state=jointState.get(a)
+ if(state?.b!==b){state={b,offset:b.y-a.y,velocity:0};jointState.set(a,state)}
+ let angle=0,dy=0
+ if(a.i===11)angle=dt
+ if(a.i===13)dy=a.y+state.offset+sin(S.t*3)- (b.y)
+ if(a.i===12){
+ state.velocity+=((a.y+state.offset-b.y)*35-state.velocity*5)*dt
+ state.velocity+=clamp(b.vy-a.vy,-8,8)*.2
+ dy=clamp(state.velocity*dt,-.12,.12)
+ }
+ let pivot=a
+ if([...moving].some(n=>n.some(o=>o.i===15&&o.on))){
+ moving=new Set(queue.filter(n=>!moving.has(n)))
+ if([...moving].some(n=>n.some(o=>o.i===15&&o.on)))continue
+ dy=-dy;angle=-angle;pivot=b
+ }
+ for(let node of moving)for(let o of node){
+ let dx=o.x-pivot.x,dz=o.z-pivot.z
+ o.x=pivot.x+dx*cos(angle)+dz*sin(angle);o.z=pivot.z+dz*cos(angle)-dx*sin(angle);o.ang+=angle;o.y+=dy
+ }
+ }
+ out.push(group)
+ }
+ return out
+}
+function movingNear(sensor,o){
+ if(o.hp<=0||separation(sensor,o)>=radius[18])return false
+ let old=motionHistory.get(o)
+ return hypot(o.mx||0,o.mz||0,o.vx,o.vy,o.vz)>.035||!!old&&hypot(o.x-old.x,o.y-old.y,o.z-old.z)>.0005
+}
+function attract(a,o,dt){
+ let dx=a.x-o.x,dy=a.y+a.h/2-o.y-o.h/2,dz=a.z-o.z,l=hypot(dx,dy,dz)
+ if(l<.001||l>radius[14])return
+ let f=12*dt/l;o.vx+=dx*f;o.vy+=dy*f;o.vz+=dz*f
+}
 function signalsFor(list,index,enemies){
- let values=new Map()
+ let values=new Map(),moving=list.some(a=>a.i===18)?[...S.p,...enemies]:[]
  for(let a of list){
  let i=a.i,b=index.get(a.link)
  if(i===17)a.on=S.t%4<2
- if(i===18)a.on=enemies.some(e=>e.hp>0&&separation(a,e)<radius[i])
- if(i===16&&a.cd<=0&&b?.i!==50)a.on=false
+ if(i===18)a.on=moving.some(e=>movingNear(a,e))
+ if(i===16)a.on=a.cd>1e-8
  if(b&&i>=16&&i<=19&&!(b.i>=16&&b.i<=19))values.set(b,!!(values.get(b)||a.on))
  }
+ for(let o of moving)motionHistory.set(o,{x:o.x,y:o.y,z:o.z})
  for(let a of list){
  if(values.has(a)){a.on=values.get(a);a.controlled=true}
  else if(a.controlled){a.controlled=false;a.on=false}
@@ -777,9 +911,12 @@ let o=add('part',b,{...b,hp,maxhp:hp,mass:weight(i),master:p.id,on:![16,31,35,36
 if(k=='x'&&a){if(lesson&&lesson.n==4&&a.i==0){lesson.old={x:a.x,y:a.y,z:a.z};complete(4,0)}
 a.hp=0;p.inv[a.i]++;cue(300)
 components(S.o.filter(o=>o.k==='part'&&o.hp>0))}
-if(k=='f'&&a){let b=S.o.find(o=>o.id==p.link&&o.hp>0);if(b&&a!=b){if(a.i==16&&b.i==50)[a,b]=[b,a]
+if(k==='f'&&!a)p.link=0;
+if(k=='f'&&a){if(p.link===a.id){p.link=0;return}let b=S.o.find(o=>o.id==p.link&&o.hp>0);if(b&&a!=b){if(a.i==16&&b.i==50)[a,b]=[b,a]
+if(b.i===53&&b.link!==a.id){let old=S.o.find(o=>o.id===b.link);if(old?.link===b.id)delete old.link}
+if(b.link===a.id){delete b.link;if(a.i===53&&a.link===b.id)delete a.link;p.link=0;cue(360);return}
 if(a.i===53&&b.i===53)pairPads(a,b);else b.link=a.id;p.link=0;cue(1200)
-if(lesson&&b.i==16&&a.i==50){lesson.lamp=a.id;lesson.pressed=false;b.on=a.on=false;complete(7,0)}}else{p.link=a.id;cue(540)}}
+if(lesson?.n===7&&b.i==16&&a.i==50){lesson.lamp=a.id;lesson.pressed=false;b.on=a.on=false;complete(7,0)}}else{p.link=a.id;cue(540)}}
 if(k=='e'){if(p.seat){p.seat=0;p.vy=5;return}
 a=nearest({x:p.x+sin(p.ang)*1.6,z:p.z+cos(p.ang)*1.6},S.o.filter(o=>(o.k=='part'&&(o.i==6||o.i>=10)||o.k=='yam'&&!o.bomb&&o.bites)&&o.hp>0&&(o.k==="part"?partGap(p,o)<2.25&&abs(p.y+p.h/2-o.y-o.h/2)<2.6:separation(p,o)<3)));if(!a)return
 if(a.k=='yam'){heal(p,15);if(!--a.bites){a.hp=0;p.stats[8]++}cue(310,.22,760)}
@@ -787,19 +924,21 @@ else if(a.i==32)p.seat=a.id
 else if(a.i==6){a.open=!a.open;cue(260);if(lesson?.n==6&&nearHouse(a)){
 if(a.open){lesson.opened=a.id;complete(6,1)}else if(lesson.opened==a.id)complete(6,2)}}
 else if(a.i==53)travel(p,a)
-else{a.on=!a.on;if(a.i==16){a.cd=.7;let lamp=S.o.find(o=>o.i==50&&o.id==a.link);if(lamp&&lesson&&a.on&&lesson.lamp==lamp.id)lesson.pressed=true}cue(630)}}}
+else{a.on=a.i===16||!a.on;if(a.i==16){a.cd=.7;let lamp=S.o.find(o=>o.i==50&&o.id==a.link);if(lamp&&lesson&&a.on&&lesson.lamp==lamp.id)lesson.pressed=true}cue(630)}}}
 
 function machines(dt){
 let parts=S.o.filter(a=>a.k=='part'&&a.hp>0),groups=components(parts),enemies=S.o.filter(o=>o.k=='enemy')
-let index=new Map(parts.map(a=>[a.id,a]));signalsFor(parts,index,enemies)
+let index=new Map(parts.map(a=>[a.id,a]));
+for(let a of parts)if(a.link&&!index.has(a.link))delete a.link
+for(let p of S.p)if(p.link&&!index.has(p.link))p.link=0
+signalsFor(parts,index,enemies);groups=assemblies(groups,index,dt)
 for(let a of parts){let i=a.i
 
 if(i==6)a.swing=clamp((a.swing||0)+(a.open?1:-1)*dt*4,0,1)
-let b=index.get(a.link);if(b){if(i==11&&a.on){let dx=b.x-a.x,dz=b.z-a.z;b.x=a.x+dx*cos(dt)+dz*sin(dt);b.z=a.z+dz*cos(dt)-dx*sin(dt);b.ang+=dt}if(i==13&&a.on)b.y=a.y+1+sin(S.t*3)}
 if(!a.on)continue
 if(i==56&&S.t%.25<dt)cue([330,495,660,440][~~(S.t*4)%4],.16,520)
 if(i==31&&S.t%.4<dt)cue(98,.19,82)
-if(i==14)for(let o of parts)if([1,9].includes(o.i)&&dist(o,a)<radius[i])push(o,a,-dt*12)
+if(i==14)for(let o of parts)if([1,9].includes(o.i)&&o.hp>0&&o.group!==a.group)attract(a,o,dt)
 if(i==52)for(let o of parts)if(separation(a,o)<=radius[i])o.hp=min(o.maxhp,o.hp+dt*repairRate)
 if(i==24||i==51)for(let o of S.o)if(dist(a,o)<radius[i]){if(i==24&&o.k=='fungus')o.hp=0;if(i==51&&o.i==24)o.on=false}
 if(i>=20&&i<30&&a.cd<=0)for(let b of enemies)if(dist(a,b)<trigger&&abs(a.y-b.y)<2){a.cd=trapDelay[i-20];hurt(b,trapDamage[i-20]*([23,24].includes(i)?dt:1),S.p.find(p=>p.id==a.master));if(i==21||i==28)b.st=5;if([22,26,27,29].includes(i))push(b,a,13,i==26?15:3);if(i==27)a.hp=0;if(a.cd)break}
@@ -809,15 +948,15 @@ let has=i=>g.some(b=>b.i==i&&b.on),seat=g.find(b=>b.i==32),p=seat&&alive().find(
 let speed=((has(31)?has(30)||has(33)||has(34)?10:3:0)+(has(44)?5:0)+(has(36)&&S.water>0?9:0)+(has(47)?17:0))*power
 let lift=g.reduce((v,b)=>v+(b.on?({40:950,41:280,42:1450,46:1900}[b.i]||0):0),0)*power/mass
 let anchor=has(15),float=has(37)||has(8),base=g.reduce((a,b)=>a.y<b.y?a:b),ground=max(...g.map(b=>floor(b.x,b.z)+base.y-b.y)),ang=q?q.yaw+q.r*(has(45)?1.45:has(33)?.95:.45):base.ang
-let dy=0,vel=g.reduce((s,b)=>s+b.vy,0)/g.length
+let dy=0,vel=g.reduce((s,b)=>s+b.vy*b.mass,0)/mass
 vel+=dt*(lift*(q&&!q.jump?0:1)-(S.low?4:18));vel=min(10,vel);if(base.y>=flightLimit)vel=min(0,vel);if(has(43))vel=max(-2,vel)
 if(float&&S.water>ground)ground=S.water-.1
 if(base.y+vel*dt<=ground){dy=ground-base.y;vel=has(12)&&vel<-3?-vel*.7:0}else dy=vel*dt
 let vx=0,vz=0
-for(let b of g){vx+=b.vx/g.length;vz+=b.vz/g.length}
+for(let b of g){vx+=b.vx*b.mass/mass;vz+=b.vz*b.mass/mass}
 let drive=has(35)?0:speed*(q?q.f:1),grip=has(35)?12:S.low?1:3
 vx+=(sin(ang)*drive-vx)*dt*grip;vz+=(cos(ang)*drive-vz)*dt*grip
-for(let b of g){b.anchor=anchor;b.float=float;if(anchor)continue;b.vy=vel;b.vx=vx;b.vz=vz;b.y+=dy;b.x+=vx*dt;b.z+=vz*dt;if(hypot(b.x,b.z)>58)b.hp=0;if(abs(vx)+abs(vz)>8&&b.y-base.y>2&&!has(10)){detach(b);b.ang+=dt*4}}
+for(let b of g){b.anchor=anchor;b.float=float;if(anchor){b.vx=b.vy=b.vz=0;continue}b.vy=vel;b.vx=vx;b.vz=vz;b.y+=dy;b.x+=vx*dt;b.z+=vz*dt;if(hypot(b.x,b.z)>58)b.hp=0;if(abs(vx)+abs(vz)>8&&b.y-base.y>2&&!has(10)){detach(b);b.ang+=dt*4}}
 }}
 function physics(b,dt){
 let k=b.k;if(k=='enemy'&&locked(b,dt)||b.carried)return
@@ -846,7 +985,7 @@ if(b.crush){blast(b,4,80);b.crush=false}
 if(['train','moai','yam','banana','scrap','fungus'].includes(k))for(let a of [...alive(),...S.o.filter(o=>o.k=='part'||o.k=='enemy'||o.k==k&&o.id<b.id&&['train','moai'].includes(k))]){
 if(dist(a,b)>(k=='fungus'?3:b.r+(a.X||a.r))||a.y>b.y+b.h||a.y+a.h<b.y)continue
 if(k=='fungus'){if(!sealed(a))hurt(a,5*dt);continue}
-if(k=='scrap'){if(a.inv){a.inv[1]++;b.hp=0}continue}
+if(k=='scrap'){if(b.hp>0&&a.inv&&(lesson?.n>=8||kits[a.id]?.owned[1])){b.hp=0;a.inv[1]++;break}continue}
 if(k=='banana'){if(a.k=='part'){a.vx+=30;a.vz-=24}else{hurt(a,20);push(a,b,17,4);a.st=.65}b.hp=0;break}
 if(a.k==k){[a.vx,b.vx]=[b.vx,a.vx];[a.vz,b.vz]=[b.vz,a.vz];if(k=='train'){a.hp=b.hp=0;blast(a,4,60)}}
 else if(b.cd<=0&&(k!='yam'||abs(b.vy)>3||hypot(b.vx,b.vz)>2)){hurt(a,a.k=='part'?250:k=='train'?60:k=='moai'?50:b.size*15);push(a,b,16,6);if(k=='moai')a.st=2;b.cd=.7}
@@ -899,14 +1038,14 @@ function predictPose(q,dt){
  poseAge+=dt
 }
 function walk(p,q,dt,snow,restore){
-p.ang=q.yaw;p.flash=(p.flash||0)-dt;p.st-=dt;p.cd=max(-.01666,p.cd-dt)
+if(q.linkMode===false)p.link=0;p.ang=q.yaw;p.flash=(p.flash||0)-dt;p.st-=dt;p.cd=max(-.01666,p.cd-dt)
 p.spin=p.w==21&&q.fire?(p.spin||0)+dt:0
 if(p.st<=0){for(let k of q.actions)action(p,q,k);if(q.fire&&allowed(10)){let extra=p.cd;attack(p);if(p.cd>0&&extra<0&&[18,21].includes(p.w))p.cd+=extra}}q.actions=[]
 let seat=S.o.find(a=>a.id==p.seat&&a.hp>0),ox=p.x,oz=p.z
 if(locked(p,dt)){}else if(seat){p.x=seat.x;p.z=seat.z;p.y=seat.y+1;p.vy=0}else{
 movePotato(p,q,dt,snow,restore,false)
 }
-if(p.y+1.5<S.water&&!(sealed(p)&&(near(p,radius[49],49)||p.wave))){p.air=max(0,p.air-dt);if(!p.air)hurt(p,10*dt)}else p.air=5
+if(p.y+1.5<S.water&&!(near(p,radius[49],49)&&sealed(p))){p.air=max(0,p.air-dt);if(!p.air)hurt(p,10*dt)}else p.air=5
 p.cold=clamp(p.cold+(snow&&!near(p,radius[48],48)&&!near(p,4,24)&&!(sealed(p)&&near(p,4,4))?dt:-dt),0,5)
 if(p.cold>=5)hurt(p,5*dt)
 if(p.hp>0){if(S.t-p.last>=5)heal(p,3*dt);if(near(p,radius[55],55))heal(p,stationRate*dt)}
@@ -916,7 +1055,7 @@ function choose(p,w){if(p?.choices?.includes(w)){p.w=w;p.choices=null;p.cd=0;if(
 function step(dt){
 if(!alive().length||lesson?.n==13)return
 if(S.waiting){
- if(alive().some(p=>p.id&&!p.equipped))return
+ if(pendingKits().length)return
  delete S.waiting
 }
 if(S.pause){if(online)S.pause-=dt;if(S.pause<=0)for(let p of alive())if(p.choices)choose(p,pick(p.choices));if(alive().every(p=>!p.choices))S.pause=0;return}
@@ -937,7 +1076,7 @@ if(lesson)practiceTick(dt)
 let lesson=null,seenOffer=false
 const titles='MOVEY MOVEY|BUILDY BUILDY|ROTATITOS|DESTROYITOS|SNAPPY SNAPPY|DOORY DOORY|CONNECTITOS|EXPERIMENTITOS|FIRSTY PANIC|BONKY BONKY|UPGRADEY WADEY|CHAOS SCHMAOS|GRADUATITOS'.split('|')
 const tasks=['','Look around|Walk around|Jump|Sprint','Open build menu|Place a wooden block|Build your own small shelter','Rotate a building part|Place a glass panel|Add a window to your shelter','Dismantle a wooden block|Place it somewhere else','Place a block with snap enabled|Disable snap|Place a block freely','Place a door in your shelter|Open the door|Close the door','Connect the button to the spotlight|Activate the spotlight','','Prepare for the disaster|Survive the disaster','Attack an enemy|Defeat the training zombie','Choose a new weapon|Try your new weapon','Experience two disasters at once|Survive the chaos']
-const helpText='A stackable shelter block.|Heavy, tough armor.|Heavy structural support.|Rotate upright for windows.|Keeps sealed shelters warm.|Hold Jump to climb. Stack ladders to climb higher.|Use to swing open or close. Blocks movement when shut.|Bounce on landing.|Float your build on high water.|Span gaps with a beam.|Prevent tall parts breaking off at high speed.|Link a part to rotate it around this hinge.|Bounce after a hard landing and dampen quake shocks.|Link a part to move it up and down.|Pull metal blocks and beams closer.|Hold your build in place.|Use to pulse a device. Spotlights stay toggled.|Alternate between on and off.|Keep a linked device on while enemies are nearby.|Toggle a linked device until switched back.|Pierce enemies on contact.|Hold enemies for 5s.|Punch enemies away.|Shock on contact.|Burn enemies and fungi.|Spin through enemies.|Launch enemies.|Knock an enemy away. Breaks on impact.|Freeze enemies for 5s.|Deliver a heavy blow.|Add wheels to a motor.|Turn on for forward drive. Add wheels or tracks for speed.|Use to drive, use again to leave.|Steer with movement controls.|Give motors traction.|Stop a vehicle.|Drive on water.|Float on high water.|Boost drive speed and lift by 50%.|Reduce earthquake impacts within 3 m.|Switch on for lift. Hold Jump when piloting.|Give light builds lift.|Switch on for vertical lift. Hold Jump when piloting.|Slow a fall.|Push a build forward.|Improve steering.|Lift heavier builds. Hold Jump when piloting.|Boost forward speed.|Reverse freezing in a snowstorm.|Breathe inside a sealed shelter.|Switch on to project a light beam.|Disable nearby fire traps.|Repair nearby parts.|Link two pads. Use either end when the exit is clear.|Lure zombies away from your shelter.|Restore the health of nearby players.|Party lights and sound!'.split('|')
+const helpText='A stackable shelter block.|Heavy, tough armor.|Heavy structural support.|Rotate upright for windows.|Keeps sealed shelters warm.|Hold Jump to climb. Stack ladders to climb higher.|Use to swing open or close. Blocks movement when shut.|Bounce on landing.|Float your build on high water.|Span gaps with a beam.|Prevent tall parts breaking off at high speed.|Link a part to rotate it around this hinge.|Bounce after a hard landing and dampen quake shocks.|Link a part to move it up and down.|Pull metal blocks and beams toward the magnet in all three dimensions.|Hold your build in place.|Send a 0.7s pulse to a linked device.|Alternate between on and off.|Detect moving players and enemies nearby.|Toggle a linked device until switched back.|Pierce enemies on contact.|Hold enemies for 5s.|Punch enemies away.|Shock on contact.|Burn enemies and fungi.|Spin through enemies.|Launch enemies.|Knock an enemy away. Breaks on impact.|Freeze enemies for 5s.|Deliver a heavy blow.|Add wheels to a motor.|Turn on for forward drive. Add wheels or tracks for speed.|Use to drive, use again to leave.|Steer with movement controls.|Give motors traction.|Stop a vehicle.|Drive on water.|Float on high water.|Boost drive speed and lift by 50%.|Reduce earthquake impacts within 3 m.|Switch on for lift. Hold Jump when piloting.|Give light builds lift.|Switch on for vertical lift. Hold Jump when piloting.|Slow a fall.|Push a build forward.|Improve steering.|Lift heavier builds. Hold Jump when piloting.|Boost forward speed.|Reverse freezing in a snowstorm.|Breathe inside a sealed shelter.|Switch on to project a light beam.|Disable nearby fire traps.|Repair nearby parts.|Link two pads. Use either end when the exit is clear.|Lure zombies away from your shelter.|Restore the health of nearby players.|Party lights and sound!'.split('|')
 function flag(k,v){try{if(v)localStorage.setItem('panicTutor.'+k,'1');return localStorage.getItem('panicTutor.'+k)==='1'}catch{return false}}
 function offer(next){
  if(seenOffer||flag('seen'))return next==='solo'?solo():netMenu()
@@ -1462,11 +1601,7 @@ if(!home&&!build&&[31,32,33,36,40,44,45,50,52,53].includes(p.w)){
 }
 if(S.water>0)draw(ghostMesh,0,S.water,0,60,.06,60,'419bff',0,0,.58)
 if(build&&!home){let q=input(),o=preview(p,q);
-if(lesson&&lesson.n>=4){let a=aimPart(p,q);for(let b of ownParts()){
- if(b===a||b.id==p.link)draw(ghostMesh,b.x,b.y+b.h/2,b.z,b.X+.045,b.h/2+.045,b.Z+.045,b.id==p.link?'ffdc23':'58dfff',0,0,.4)
- let c=b.link&&S.o.find(o=>o.id==b.link)
- if(c)for(let j=0;j<=12;j++){let v=j/12;draw(small,b.x+(c.x-b.x)*v,b.y+1.24+(c.y-b.y)*v,b.z+(c.z-b.z)*v,.056,.056,.056,b.on?'5fff79':'ffbf32')}
-}}draw(ghostMesh,o.x,o.y+o.h/2,o.z,o.X,o.h/2,o.Z,o.valid?'3bff78':'ff3434',0,0,.64)}
+if(wire||lesson&&lesson.n>=4)showWires(p,q);if(!wire)draw(ghostMesh,o.x,o.y+o.h/2,o.z,o.X,o.h/2,o.Z,o.valid?'3bff78':'ff3434',0,0,.64)}
 if(!gl)return liteScene(canvas,p.x-L*sin(a)*cos(b)-(home?.62*W/H:0),p.y+(home?.84:2.25)+L*sin(b)+shake,p.z-L*cos(a)*cos(b),a,b)
 flush(box);flush(potato);flush(small);flush(ball);flush(ghostMesh)}
 let lobby=null,ws,jo=[0,0],actions=[],lift=0,held=false,run=false,prev='',saved=false,waiting=false
@@ -1581,7 +1716,7 @@ function settings(){panel('<h2>SETTINGS SCHMETTINGS</h2>'+(mode=='home'?wide('TU
 function back(){if(mode=='pause')pause();else home()}
 function pause(){if(lesson)return practicePause();mode='pause';panel('<h2>'+(online?'MATCH STILL LIVE':'PAUSEY PAUSE')+'</h2><p>WASD move • Shift sprint • Space jump<br>Right-drag to look • Left click to attack • E use<br>B build • R rotate • G snap • X recycle<br>F link source then target • Scroll for reach</p>'+wide('KEEP COOKING','resume()')+wide('SETTINGS SCHMETTINGS','settings()')+wide('LOBBY BLOBBY','leave()')+wide('LEAVITOS','leavitos()'))}
 function resume(){mode='play';panel('')}
-function record(){if(lesson||saved||$('hud').hidden||!player())return;let j=+online;scores[j]=scores[j].map((n,i)=>i?n+player().stats[i]:max(n,player().stats[i]));saved=true;save();window.panicPush?.()}
+function record(){if(lesson||saved||$('hud').hidden||!player())return;if(S.waiting)return;let j=+online;scores[j]=scores[j].map((n,i)=>i?n+player().stats[i]:max(n,player().stats[i]));saved=true;save([S.round,j,player().stats.slice()]);window.panicPush?.()}
 function leavitos(confirmed=false){
  if(!confirmed&&!$('hud').hidden){
  let msg=lesson?'Your practice island will be cleared.':online&&host?'Leaving ends the match for everyone.':'You will leave this match.'
@@ -1592,7 +1727,7 @@ function leavitos(confirmed=false){
 }
 function leave(){record();home()}
 function solo(){init([0]);start()}
-function start(){resetControls();acc=net=0;outbox=[];localPose=previousWorld=null;watch=0;build=false;rot=[0,0,0];lift=yaw=0;pitch=.32;actions=[];saved=false;prev='';waiting=false;playMusic();$('hud').hidden=false;sel=player().inv.findIndex(Boolean);resume();controls()}
+function start(){wire=0;waitSince=performance.now();resetControls();acc=net=0;outbox=[];localPose=previousWorld=null;watch=0;build=false;rot=[0,0,0];lift=yaw=0;pitch=.32;actions=[];saved=false;prev='';waiting=false;playMusic();$('hud').hidden=false;sel=max(0,player().inv.findIndex(Boolean));resume();controls()}
 function netMenu(){if(ws){ws.close();ws=null}panel('<h2>ONLINEA</h2><p>2–4 potatoes • Share your code with friends only.<br>Keep the host’s screen open.</p>'+(location.protocol=='file:'?'<p>Open the game through the included server for online play.</p>':wide('CREATEY CREWY','room(1)')+wide('JOINI A SOUPI','room(0)'))+backBtn())}
 function dice(){$('code').value=pick(['POTATOBURP','ANGRYDUCK','BANANABONK','SOUPITOS','MOAIPANIC','DISCOPOTATO','BONKASAURUS','QUACKATTACK','BONGOPOTATO'])}
 function room(create){panel('<h2>'+(create?'CREATEY CREWY':'JOINI A SOUPI')+'</h2><input placeholder="Lobby code" id=code maxlength=15 oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,\'\')">'+(create?btn('🎲','dice()'):'')+wide(create?'CREATE':'JOIN','connect('+create+')')+'<div id=err></div>'+wide('BACKY BACKY','netMenu()'));if(create)dice()}
@@ -1619,7 +1754,7 @@ function connect(create){
  $('err').textContent='Connecting…'
  let key=crypto.randomUUID(),timer,ctrl,live=false,lastLobby='',lastGood=Date.now(),seq=0,batch=null,seen={},lastState=-1
  let request=(data,opts)=>fetch(relayURL,{method:'POST',credentials:'omit',body:JSON.stringify({code,key,...data}),...opts}).then(r=>r.json())
- let w=ws={next:create?{create:true}:{join:true},sounds:[],todo:[],close(){for(let pc of Object.values(peers))pc.close();clearTimeout(timer);ctrl?.abort();request({leave:true},{keepalive:true}).catch(()=>{})}}
+ let w=ws={next:create?{create:true}:{join:true},sounds:[],todo:[],close(){for(let pc of Object.values(peers))pc.close();clearTimeout(timer);ctrl?.abort();return request({leave:true},{keepalive:true}).catch(()=>{})}}
  let contact={},gaps={}
  w.checkInput=()=>{
  for(let k in contact){
@@ -1640,11 +1775,7 @@ function connect(create){
  if(!valid(q)||!Number.isSafeInteger(g.seq)||!Number.isSafeInteger(g.frame)||g.frame<=(rx[id]||0))return
  let at=performance.now()
  let guest=S.p.find(p=>p.id===id)
- if(guest&&!guest.equipped&&S.t===0&&!validKit(q.kit))guest.equipped=true
- if(guest&&!guest.equipped&&S.t===0&&validKit(q.kit)){
- kits[id]={owned:q.kit.owned.slice(),extra:q.kit.extra.slice()}
- guest.inv.fill(0);pack(guest,true);guest.equipped=true
- }
+ if(guest?.hp>0&&acceptKit(guest,q.kit))w.wake()
  delete q.kit
  if(contact[id])gaps[id]=at-contact[id]
  contact[id]=at
@@ -1657,7 +1788,7 @@ function connect(create){
  if(!a.p.some(p=>p.id===me)||!Array.isArray(a.o)||!Array.isArray(a.d)||!a.p.every(p=>Number.isInteger(p.id)&&Array.isArray(p.inv)&&Array.isArray(p.stats))||!Array.isArray(g.events))return
  let first=lastState<0
  lastState=g.seq;if(a.compact)a.o=a.o.map(o=>({...defaults,...o}));S=a;events=g.events;credit()
- if(first)sel=player().inv.findIndex(Boolean)
+ if(first||sel<0||S.waiting||!player().inv[sel]&&S.t<1)sel=max(0,player().inv.findIndex(Boolean))
  if(batch&&a.onlineAck?.[me]>=batch.seq)batch=null
  if(!player()?.choices)w.pick=null
  }}
@@ -1729,14 +1860,18 @@ function connect(create){
 addEventListener('pagehide',()=>ws?.close())
 async function copyCode(el){try{await navigator.clipboard.writeText(lobby.code);el.textContent='COPIED'}catch{prompt('Copy code',lobby.code)}}
 function selectWeapon(w){if(host)choose(player(),w);else send({pick:w});waiting=true}
-function input(){return{pitch,mark:clamp(2.25/M.tan(max(.023,pitch)),2,100),f:+!!keys.w-!!keys.s-jo[1],r:+!!keys.d-!!keys.a+jo[0],yaw,sprint:!!keys.shift||run,jump:!!keys[' '],fire:held&&!build,sel,rot,snap,aim,lift,actions:[]}}
-function key(k){if($('hud').hidden)return;if(k=='escape'){if(mode=='pause')resume();else if(mode=='play')pause();return}if(mode!='play'||!permit(k))return
-if(k==' ')actions.push('hop');if(k=='b'){build=!build;controls()}
+function input(){return{linkMode:!!wire,pitch,mark:clamp(2.25/M.tan(max(.023,pitch)),2,100),f:+!!keys.w-!!keys.s-jo[1],r:+!!keys.d-!!keys.a+jo[0],yaw,sprint:!!keys.shift||run,jump:!!keys[' '],fire:held&&!build,sel,rot,snap,aim,lift,actions:[]}}
+function key(k){if($('hud').hidden)return;if(k=='escape'){if(mode=='pause')resume();else if(mode=='play')pause();return}if(mode!='play'||!permit(k)||S.waiting)return
+if(k==' ')actions.push('hop');if(k=='b'){build=!build;wire=0;controls()}
+if(k==='f'){
+ if(wire&&!aimPart(player(),input()))wire=0;else wire=1
+ build=true;controls()
+}
 if(k=='g'){snap=!snap;if(!snap&&lesson?.n==5&&lesson.done[0])complete(5,1)}
 if(k=='r'&&build)turn(1)
-if(['e','f','x','place'].includes(k))actions.push(k)
+if(k==='place'&&wire){wire=0;controls();return}if(['e','f','x','place'].includes(k))actions.push(k)
 if(k=='g')controls()}
-function selectPart(i){if(!allowed(2)||!player().inv[i])return;sel=i;build=true;controls()}
+function selectPart(i){if(!allowed(2)||!player().inv[i])return;sel=i;wire=0;build=true;controls()}
 function reachBy(d){
  let p=player(),b=preview(p,input())
  aim=clamp(dist(p,b)+d,1.5,8)
@@ -1744,17 +1879,75 @@ function reachBy(d){
  pitch=clamp(M.atan2(p.y+2.25-max(floor(a.x,a.z)+b.h/2,b.y+b.h/2),aim),-.4,PI/2)
 }
 function turn(i){if(!allowed(3))return;rot[i]=(rot[i]+1)%4;if(lesson)complete(3,0)}
+function favorites(w){return Array.isArray(w.favorites)?w.favorites.filter(i=>nat(i)&&i<57):[]}
+function favoritePart(i){
+ if(!nat(i)||i>=57)return
+ let w=loadGold(),set=new Set(favorites(w))
+ if(set.has(i))set.delete(i);else set.add(i)
+ w.favorites=[...set].sort((a,b)=>a-b)
+ if(commitGold(w)){prev='';beep(set.has(i)?820:440,.09,630);hud()}
+}
+function inventoryRows(list,item){
+ let fav=new Set(favorites(wallet)),available=list.filter(i=>fav.has(i))
+ const row=i=>'<div class="partRow">'+item(i)+btn(fav.has(i)?'★':'☆','favoritePart('+i+')',fav.has(i)?'star activeStar':'star')+'</div>'
+ return (allowed(8)?'<div class="favTitle">★ FAVORITOS</div>'+available.map(row).join(''):'')+categories.map((s,j)=>{
+ let ids=list.filter(i=>category(i)===j)
+ return ids.length?(allowed(8)?s:'')+ids.map(allowed(8)?row:item).join(''):''
+ }).join('')
+}
+function showWires(p,q){
+ let target=aimPart(p,q),list=S.o.filter(b=>b.k==='part'&&b.hp>0),byId=new Map(list.map(o=>[o.id,o]))
+ for(let b of list){
+ if(b===target||wire&&b.id===p.link)draw(ghostMesh,b.x,b.y+b.h/2,b.z,b.X+.045,b.h/2+.045,b.Z+.045,b.id===p.link?'ffdc23':'58dfff',0,0,.5)
+ if(!wire)continue
+ let c=byId.get(b.link)
+ if(!c||b.i===53&&b.id>c.id&&c.link===b.id)continue
+ let color=b.i>=16&&b.i<=19?(b.on?'51ff89':'ff8929'):b.i>=10&&b.i<=13?'83cfff':'df9aff'
+ let y=b.y+b.h+.09,dy=c.y+c.h+.09-y,dx=c.x-b.x,dz=c.z-b.z
+ let n=clamp(M.ceil(hypot(dx,dy,dz)*9),4,110)
+ for(let j=0;j<=n;j++){
+ let t=j/n;draw(small,b.x+dx*t,y+dy*t+.15*sin(t*PI),b.z+dz*t,.052,.052,.052,color)
+ }
+ }
+}
+let waitSince=0
+function pendingKits(){return S.p.filter(p=>p.id&&!p.equipped)}
+function acceptKit(guest,k){
+ if(!guest||!S.waiting||guest.equipped||S.t!==0||!validKit(k))return false
+ kits[guest.id]={owned:k.owned.slice(),extra:k.extra.slice()}
+ guest.inv.fill(0);pack(guest,true);guest.equipped=true;return true
+}
+function retryKits(){
+ waitSince=performance.now();resume();ws?.wake()
+}
+async function kitLobby(){
+ let code=lobby?.code,leader=host,old=ws
+ ws=null;home();netMenu();if(!leader)old?.close()
+ if(!leader||!code)return
+ panel('<h2>LOBBY BLOBBY</h2>Reopening the lobby…'+wide('BACKY BACKY','netMenu()'))
+ await Promise.race([old?.close(),new Promise(r=>setTimeout(r,3500))])
+ if(!ws&&$('menu').textContent.includes('Reopening')){room(1);$('code').value=code;connect(true)}
+}
+function kitNotice(){
+ let pending=pendingKits().map(p=>'P'+(p.id+1)).join(', ')
+ let label='Syncing starter kits… '+pending
+ if(performance.now()-waitSince>=12000&&mode==='play'){
+ mode='sync'
+ panel('<h2>CREW CONNECTION</h2><p>Waiting for '+pending+'. Check that everyone has the latest game open.</p>'+wide('TRY AGAIN','retryKits()')+wide(host?'REOPEN LOBBY • CREW MUST REJOIN':'BACK TO ONLINEA','kitLobby()'))
+ }
+ return label
+}
 function controls(){
 for(let [id,kind] of touches)releasePointer({pointerId:id})
 
 $('bag').hidden=$('tools').hidden=!build;$('touch').hidden=$('joy').hidden=!mobile
-$('tools').innerHTML=['X','Y','Z'].map((v,i)=>btn('↻'+v,'turn('+i+')')).join('')+btn('Snap '+(snap?'ON':'OFF'),"key('g')")+btn('Link',"key('f')")+btn('Recycle',"key('x')")+'<br>'+btn('−','reachBy(-.5)')+btn('+','reachBy(.5)')+btn('↑','pitch=max(-.4,pitch-.06)')+btn('↓','pitch=min(1.2,pitch+.06)')
+$('tools').innerHTML=['X','Y','Z'].map((v,i)=>btn('↻'+v,'turn('+i+')')).join('')+btn('Snap '+(snap?'ON':'OFF'),"key('g')")+btn('Link',"key('f')",wire?'mint':'')+btn('Recycle',"key('x')")+'<br>'+btn('−','reachBy(-.5)')+btn('+','reachBy(.5)')+btn('↑','pitch=max(-.4,pitch-.06)')+btn('↓','pitch=min(1.2,pitch+.06)')
 $('touch').innerHTML=btn('RUN','run=!run;this.classList.toggle(\'mint\')')+btn('USE',"key('e')")+'<br><button data-hold="jump">JUMP</button><button class=gold data-hold="fire">'+(build?'PLACE':'HIT')+'</button>'
 $('touch').querySelector('button').classList.toggle('mint',run);prev='';tutorControls()}
 function updateText(id,html){let el=$(id);if(lesson||el.cached!==html){el.innerHTML=html;el.cached=lesson?null:html}}
 function hud(){
 let p=player();if(!p)return
-if(!p.hp&&!watch&&mode!='dead'){record();mode='dead';panel('<h2>YOU GOT MASHED!</h2><p>'+time(p.stats[0])+' • '+p.stats[2]+' enemies mashed • 🥔 +'+p.earned+'</p>'+(alive().length?wide('SPECETAAA','watch=1;resume()'):'')+wide('LOBBY BLOBBY','leave()')+wide('LEAVITOS','leavitos()'))}
+if(!S.waiting&&mode==='sync')resume();if(!p.hp&&!watch&&mode!='dead'){record();mode='dead';panel('<h2>YOU GOT MASHED!</h2><p>'+time(p.stats[0])+' • '+p.stats[2]+' enemies mashed • 🥔 +'+p.earned+'</p>'+(alive().length?wide('SPECETAAA','watch=1;resume()'):'')+wide('LOBBY BLOBBY','leave()')+wide('LEAVITOS','leavitos()'))}
 if(watch&&!alive().length){watch=0;mode='play'}
 if(S.pause&&(p.hp||watch)){if(mode!='choice'){mode='choice';waiting=false}
 cards(p)}
@@ -1763,7 +1956,7 @@ if(watch)p=alive()[0]||p
 updateText('status','<div id=hp style="--hp:'+p.hp+'%">'+M.ceil(p.hp)+' HP</div><small>'+weapons[p.w]+(p.grab?' • THROW':p.spin>0&&p.spin<.4?' • SPIN':'')+' '+(p.cd>0?p.cd.toFixed(1)+'s':'✓')+(p.cold?' ❄ '+M.ceil(p.cold):'')+(p.air<5?' O₂ '+p.air.toFixed(1):'')+S.p.filter(o=>o!=p).map(o=>'<br>P'+(o.id+1)+' • '+M.ceil(o.hp)+' HP').join('')+'</small>')
 updateText('clock',time(S.t)+(lesson?'':'<br><small>🥔 +'+player().earned+(saveFailed?' • Save failed':'')+'</small>')+'<br><small>'+(S.m<2?'Prep '+time(M.ceil(120-S.t-1e-8)):'Next in '+M.ceil((S.m+1)*60-S.t-1e-8)+'s')+'</small>')
 updateText('chaos','ACTIVE CHAOS<br><small>'+(S.d.map(d=>disasters[d.i]+' '+M.ceil(d.left)+'s').join('<br>')||'All quiet')+'</small>')
-$('notice').textContent=S.waiting?'Syncing starter kits…':watch?'SPECTATING':p.link?'Select target • F':p.seat?'Driving • E to leave':build?parts[sel]+' ×'+p.inv[sel]:S.t<8?'Build a shelter!':''
+$('notice').textContent=S.waiting?kitNotice():watch?'SPECTATING':wire?(p.link?'Select target':'Link • Select source'):p.seat?'Driving • E to leave':build?parts[sel]+' ×'+p.inv[sel]:S.t<8?'Build a shelter!':''
 if(lesson){
  if(lesson.n==9)$('status').innerHTML='<div id=hp style="--hp:'+p.hp+'%">'+M.ceil(p.hp)+' HP</div>'
  if(lesson.n==12){let t=S.t-lesson.at;$('clock').textContent=t<30?'Next in '+M.ceil((t<15?15:30)-t)+'s':'Final wave';$('chaos').innerHTML='ACTIVE CHAOS<br>'+S.d.map(d=>'Mini '+disasters[d.i]+' '+M.ceil(d.left)+'s').join('<br>')}
@@ -1771,9 +1964,9 @@ if(lesson){
  drawGuide()
 }
 if(mode!='play')return
-let sig=p.inv.join()+sel+build;if(sig!=prev){prev=sig;let list=p.inv.map((n,i)=>n?i:-1).filter(i=>i>=0),item=i=>btn(parts[i]+' ×'+(lesson?'∞':p.inv[i]),'selectPart('+i+')',i==sel?'mint':'')
+let sig=p.inv.join()+sel+build+favorites(wallet).join(',');if(sig!=prev){prev=sig;let list=p.inv.map((n,i)=>n?i:-1).filter(i=>i>=0),item=i=>btn(parts[i]+' ×'+(lesson?'∞':p.inv[i]),'selectPart('+i+')',i==sel?'mint':'')
 $('bar').innerHTML=btn(build?'CLOSE':mobile?'BUILD':'BUILD • B',"key('b')")+list.slice(0,innerWidth<900?1:3).map(item).join('')
-let top=$('bag').scrollTop;$('bag').innerHTML=['Basic','Mechanics','Traps','Transport','Flight','Special'].map((s,j)=>{let ids=list.filter(i=>category(i)===j);return ids.length?(lesson&&lesson.n<8?'':s)+ids.map(item).join(''):''}).join('');$('bag').scrollTop=top}}
+let top=$('bag').scrollTop;$('bag').innerHTML=inventoryRows(list,item);$('bag').scrollTop=top}}
 
 let drag=null,stick=null
 onkeydown=e=>{let k=e.key.toLowerCase();keys[k]=true;if(!e.repeat)key(k)}
@@ -1848,7 +2041,7 @@ if(nextDraw<=now+.75)nextDraw=now+interval
 let dt=min(.2,(now-last)/1000);last=now
 if(!$('hud').hidden&&(online||mode!='pause')){
 let q=input();net+=dt;predictPose(q,dt);if(online&&host)ws?.checkInput?.()
-if(mode!='play'){q.fire=q.jump=false;q.r=q.f=0;actions=[]}if(host){q.actions=actions;inputs[me]=q;acc+=dt;while(acc>=1/60){if(acc<2/60){for(let o of S.p)rememberPose(o);for(let o of S.o)if(o.k==="enemy"||o.k==="ally")rememberPose(o)}step(1/60);acc-=1/60}actions=q.actions}
+if(mode!='play'||S.waiting){q.fire=q.jump=false;q.r=q.f=0;actions=[]}if(host){q.actions=actions;inputs[me]=q;acc+=dt;while(acc>=1/60){if(acc<2/60){for(let o of S.p)rememberPose(o);for(let o of S.o)if(o.k==="enemy"||o.k==="ally")rememberPose(o)}step(1/60);acc-=1/60}actions=q.actions}
 if(online&&host)outbox=outbox.concat(events).slice(-30);if(online&&net>.05){if(host){send({state:S,events:outbox});outbox=[]}else{q.actions=actions;send({q});actions=[]}net=0}
 for(let [f,d,e] of events)if(f==-1)weaponSound(d,e);else beep(f,d,e,'triangle');events=[]
 if(!S.pause&&player()?.hp>0){let a=player(),t=S.t
@@ -1862,6 +2055,14 @@ for(let d of S.d)if(d.age%2.1<dt)beep([92,75,60,1300,620,890,170,490,540,95,900,
 if(now-ui>85){hud();ui=now}}
 render(now*.001)}
 let running=false;window.startPanic=()=>{held=false;keys={};playMusic();if(!running){running=true;requestAnimationFrame(frame)}}
+function refreshPanic(){
+ wallet=loadGold();prev=''
+ try{[opt,scores]=JSON.parse(localStorage.panic1)||[def.slice(),[zero(),zero()]]}catch{}
+ if(mode==='home'&&$('menu').classList.contains('home'))home()
+ else if($('menu').querySelector('.market'))storefront()
+}
+addEventListener('panicMerged',refreshPanic)
+addEventListener('storage',e=>{if(e.key===walletKey||e.key==='panic1')refreshPanic()})
 async function launchPanic(){
  if(window.panicReady){
    window.progressPanic?.(45,'Syncing BurgerBlox account')
