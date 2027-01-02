@@ -4,13 +4,18 @@
   const sessionKey='burgerblox:cloud-account:v1', syncKey='burgerblox:cloud-revision:v1', guestKey='burgerblox:guest-backup:v1';
   const displayKey='burgerblox:display-name';
   const steel='steelborn.tier1.v1';
-  const keys=[steel,'burgerblox:advent:2026','burgerblox:christmas-skins','burgerblox:bongo-progress:v1','burgerblox:bongo-settings:v1',
+  const panic=['panic.gold.v1','panic1','panicTutor.seen','panicTutor.complete','hopBest'];
+  const game=!!document.querySelector('script[data-panic-sync]');
+  const keys=[...panic,steel,'burgerblox:advent:2026','burgerblox:christmas-skins','burgerblox:bongo-progress:v1','burgerblox:bongo-settings:v1',
     'garden-defense.profile.v1','garden-defense.match.v1','garden-defense.cucumber-owned','garden-defense.juice-owned',
     'legend-of-bloo.accounts.v1','legend-of-bloo.seeds','legend-of-bloo.progress','gilowise.save','snackdown-save','snackdown-accounts-v1','burgerblox:advent:2026:snackdown:2'];
   function read(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
   function write(key,value){localStorage.setItem(key,JSON.stringify(value));}
   const localSaves=()=>Object.fromEntries(keys.flatMap(key=>{const value=localStorage.getItem(key);return value===null?[]:[[key,value]]}));
   function installSaves(data) {
+    // A recovery copy belongs to the same player as the primary save.
+    localStorage.removeItem('panic.gold.v1.backup');
+    if(data['panic.gold.v1'])localStorage.setItem('panic.gold.v1.backup',data['panic.gold.v1']);
     for(const key of keys){
       if(Object.hasOwn(data,key))localStorage.setItem(key,data[key]);
       else localStorage.removeItem(key);
@@ -41,7 +46,7 @@
     return {ok:response.ok,data};
   }
   async function sync(pull=false){
-    if(syncing||!session||read(sessionKey)?.token!==session.token)return false;
+    if(sync.blocked||syncing||!session||read(sessionKey)?.token!==session.token)return false;
     syncing=true;
     try{
       const run=async()=>{
@@ -61,6 +66,8 @@
               if(form)show('Inloggad som '+session.name+' · Sparat i molnet');
               return true;
             }
+            // Identical writes or independent changes from another device.
+            for(const key of Object.keys(changes))if((data.saves[key]??null)===changes[key])delete changes[key];
             const conflicts=Object.keys(changes).filter(key=>(data.saves[key]??null)!==(baseline.saves[key]??null));
             // A friend may accept during a bot match. Apply only the new win
             // to the current inventory, never restore fighters already sent away.
@@ -82,11 +89,32 @@
               if(!window.steelWarned)alert('STEELBORN har olika sparningar här och på kontot. Din lokala sparning finns kvar. Öppna BurgerBlox-menyn för att kontrollera synkningen.');
               window.steelWarned=true;
             }
+            if(conflicts.length&&conflicts.every(k=>panic.includes(k))){
+              if(!conflicts.every(k=>localStorage.getItem(k)===changes[k]))return false;
+              const useCloud=confirm(game?'Different Potato Panic saves. Load the account version? Cancel to review the local version.':'Olika POTATO PANIC-sparningar. Hämta kontots version? Avbryt för att välja om du vill använda den lokala versionen.');
+              if(read(sessionKey)?.token!==session.token)return false;
+              if(!useCloud&&!confirm(game?'Replace the account save with this device’s version? Cancel leaves both unchanged.':'Ersätt kontots sparning med den lokala versionen? Avbryt för att lämna båda oförändrade.')){sync.blocked=true;return false}
+              write('burgerblox:panic-conflict:'+session.name,Object.fromEntries(panic.map(k=>[k,useCloud?localStorage.getItem(k):data.saves[k]])));
+              if(useCloud){
+                for(const k of panic){
+                  delete changes[k];
+                  if(k in data.saves)localStorage.setItem(k,data.saves[k]);else localStorage.removeItem(k);
+                }
+                localStorage.removeItem('panic.gold.v1.backup');
+              }
+              conflicts.length=0;
+            }
             if(conflicts.length){
               if(form)show('Kontot har nya sparningar från en annan enhet. Dina lokala sparningar finns kvar. Logga in igen för att hämta molnversionen.');
               return false;
             }
-            baseline={token:session.token,revision:data.revision,saves:baseline.saves};
+            for(const k of keys)if(!(k in changes)&&localStorage.getItem(k)===(baseline.saves[k]??null)){
+              if(k in data.saves)localStorage.setItem(k,data.saves[k]);else localStorage.removeItem(k);
+              if(k===panic[0])localStorage.removeItem(k+'.backup');
+            }
+            baseline={token:session.token,revision:data.revision,saves:data.saves};
+            write(syncKey,baseline);
+            if(!Object.keys(changes).length)return true;
           }
           return false;
         }
@@ -172,12 +200,25 @@
         write(guestKey,guest);
         if(!create){
           const transfer=guest[steel]&&!data.saves[steel]&&confirm('Det finns en lokal STEELBORN-sparning på den här enheten. Vill du kopiera den till '+data.name+'?');
-          installSaves(transfer?{...data.saves,[steel]:guest[steel]}:data.saves);
+          const next={...data.saves};
+          if(transfer)next[steel]=guest[steel];
+          if(!panic.some(k=>k in next)&&panic.some(k=>k in guest)&&confirm('Vill du kopiera dina lokala POTATO PANIC-framsteg till '+data.name+'?')){
+            for(const k of panic)if(k in guest)next[k]=guest[k];
+          }
+          installSaves(next);
         }
         session={name:data.name,token:data.token};
         write(sessionKey,session);
         write(syncKey,{token:session.token,revision:data.revision,saves:data.saves});
         localStorage.setItem(displayKey,data.name);
+        // Keep a guest's launch order when setting up a new account.
+        const orderKey='burgerblox.menu.recentGames',order=read(orderKey);
+        if(create&&Array.isArray(order)){
+          const known=new Set(Array.from(document.querySelectorAll('[data-game]'),el=>el.dataset.game));
+          const times={},at=Date.now();
+          [...new Set(order)].filter(id=>known.has(id)).forEach((id,j)=>times[id]=at-j);
+          write(orderKey+'.account',{session:session.token.slice(-24),times,pending:{...times}});
+        }
         pin.value='';
         location.reload();
       }catch(error){show(error.message||'Kontotjänsten är inte tillgänglig just nu.');}
@@ -193,7 +234,7 @@
       localStorage.removeItem(guestKey);
       session=null;location.reload();
     };
-    saveButton.onclick=()=>{void sync();};
+    saveButton.onclick=()=>{sync.blocked=false;void sync();};
     if(session)void sync(true);
   }
   if(!form){
@@ -212,11 +253,28 @@
       return sync(true);
     };
   }
+  if(game&&session){
+    window.panicReady=sync(true);
+    window.panicPush=()=>{void sync()};
+    const recent='burgerblox.menu.recentGames.account',at=Date.now();
+    const cache=read(recent);
+    const c=cache?.session===session.token.slice(-24)?cache:{session:session.token.slice(-24),times:{},pending:{}};
+    c.pending['potato-panic']=c.times['potato-panic']=at;
+    write(recent,c);
+    request('/api/recent','POST',{id:'potato-panic',at},session.token).then(({data})=>{
+      const state=read(recent);
+      if(read(sessionKey)?.token!==session.token||state?.session!==c.session||state.pending['potato-panic']!==at)return;
+      delete state.pending['potato-panic'];
+      state.times['potato-panic']=data.recent['potato-panic'];
+      write(recent,state);
+    }).catch(()=>{});
+  }
   if(session){
     setInterval(()=>{void sync();},3000);
     addEventListener('visibilitychange',()=>{if(document.hidden)void sync();});
     addEventListener('pagehide',()=>{void sync();});
   }
 })();
+
 
 
