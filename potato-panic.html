@@ -394,7 +394,7 @@ if(wall){if([10,18].includes(i))b.vy=5;else{b.x-=sin(ang)*dt*s;b.z-=cos(ang)*dt*
 if(i==17&&b.y<=floor(b.x,b.z)+.05&&S.t%6<dt){b.vy=13;b.crush=true}
 if(b.cd<=0){let food=[10,18,17].includes(i)&&localParts(b).find(o=>o.k=='part'&&o.hp>0&&!o.open&&o.mass<=15&&dist(b,o)<b.r+1&&partGap(b,o)<=.25)
 if(food){food.hp=0;b.loot=i==10;b.cd=2;cue(650)}
-else if(!b.practice&&a.hp>0&&(a.k=='part'?(!a.open&&partGap(b,a)<=(b.range?15:.35)):(l<b.r+1||b.range&&l<15)&&abs(b.y-a.y)<(b.range?10:2.3))){b.cd=b.range?2.8:1.45;if(b.range)S.lasers.push({x:b.x,y:b.y+1,z:b.z,source:b.id,target:a.id,n:b.n,ang:b.ang,life:1.35});else hurt(a,b.n);if(i==16)a.peel=true;if(i==18||i==17)cue(810,.38,230)}
+else if(!b.practice&&a.hp>0&&(a.k=='part'?(!a.open&&partGap(b,a)<=(b.range?15:.35)):(l<b.r+1||b.range&&l<15)&&(b.range?abs(b.y-a.y)<10:a.y-b.y<=.35&&b.y-a.y<2.3))){b.cd=b.range?2.8:1.45;if(b.range)S.lasers.push({x:b.x,y:b.y+1,z:b.z,source:b.id,target:a.id,n:b.n,ang:b.ang,life:1.35});else hurt(a,b.n);if(i==16)a.peel=true;if(i==18||i==17)cue(810,.38,230)}
 }}
 function beam(p,b,color){let a=fx({x:(p.x+b.x)/2,y:p.y+1,z:(p.z+b.z)/2},color,dist(p,b),.16,'beam');a.ang=M.atan2(b.x-p.x,b.z-p.z)}
 const cds=[.5,.45,.9,.65,1.5,.4,.6,.7,.85,.5,.8,.25,1.2,1.8,0,1.5,1.8,.9,.12,.65,2,.08,3.5,1.5,3,2,1.8,1.4,2.5,2.5,1.6,4,5,5,4,4.5,5,10,5,6,5,4,3.5,2.8,8,7,20,10,5,5,15,14,10,10,15,6]
